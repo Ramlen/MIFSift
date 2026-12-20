@@ -4,7 +4,7 @@ MIFSift selects features for classification from tables, event logs and arrays o
 
 The library includes 37 tabular selectors, window and category selection for event histories, and scikit-learn transformers. For rare binary events, the default model comparison uses Average Precision (AP). You can supply an existing model, out-of-sample scores or a Python scoring function.
 
-[API reference](https://github.com/Ramlen/MIFSift/blob/v0.10.2/docs/reference/API.md) · [Download the searchable HTML reference](https://github.com/Ramlen/MIFSift/releases/download/v0.10.2/MIFSift-0.10.2-reference.html) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.10.2/examples) · [Release notes](https://github.com/Ramlen/MIFSift/releases/tag/v0.10.2)
+[API reference](https://github.com/Ramlen/MIFSift/blob/main/docs/reference/API.md) · [Searchable HTML reference](https://github.com/Ramlen/MIFSift/blob/main/docs/reference/index.html) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.10.2/examples) · [Release notes](https://github.com/Ramlen/MIFSift/releases/tag/v0.10.2)
 
 ## Install
 
@@ -12,11 +12,9 @@ The library includes 37 tabular selectors, window and category selection for eve
 python -m pip install -U mifsift
 ```
 
-Requires Python 3.10 or later. The base package uses NumPy, pandas, SciPy, scikit-learn and threadpoolctl. The examples below run with the base installation. For larger inputs, use [early chronological sampling](https://github.com/Ramlen/MIFSift/blob/v0.10.2/docs/LARGE.md) or [streamed statistics](https://github.com/Ramlen/MIFSift/blob/v0.10.2/docs/STREAMING.md).
+Requires Python 3.10 or later. The base package uses NumPy, pandas, SciPy, scikit-learn and threadpoolctl. For large inputs, see [early sampling](https://github.com/Ramlen/MIFSift/blob/v0.10.2/docs/LARGE.md), [streaming](https://github.com/Ramlen/MIFSift/blob/main/docs/STREAMING.md) and [connecting to S3](https://github.com/Ramlen/MIFSift/blob/main/docs/S3.md).
 
-Version 0.10.2 adds `select_stream`, `resource_info` and [`BatchSource`](https://github.com/Ramlen/MIFSift/blob/v0.10.2/docs/SOURCES.md) for local CSV, compressed CSV and Parquet or read-only S3 input. Install `mifsift[io]` for Parquet or S3. Automatic fitting on a file stages fixed-width columns on local disk and keeps variable-width columns in memory. Use [checkpoints](https://github.com/Ramlen/MIFSift/blob/v0.10.2/docs/CHECKPOINTS.md) to continue a long transform.
-
-Use `mifsift[torch]` for accelerated histograms and neural selectors, `mifsift[catboost]` for CatBoost, `mifsift[viz]` for plots and HTML reports, or `mifsift[all]` for all three.
+Use `mifsift[io]` for Parquet and S3, `mifsift[torch]` for accelerated histograms and neural selectors, `mifsift[catboost]` for CatBoost, `mifsift[viz]` for plots and HTML reports, or `mifsift[all]` for all optional integrations.
 
 ## Start with a table
 
@@ -63,6 +61,46 @@ Start with `light` for MI, ANOVA and simple historical features. The default `me
 For a scikit-learn pipeline, use `ms.AutoSelector(effort="medium")`. It preserves the original types, missing values and row index of selected input columns. Apply any required encoders and imputers downstream. Ambiguous event keys require a `schema`. Unconfirmed proposals are returned with a warning and an empty `confirmed_features_` list. The base package includes offline HTML for automatic selection. Protect exported reports and fitted estimators as they can contain category names and recent event history.
 
 [Guide](https://github.com/Ramlen/MIFSift/blob/v0.10.2/docs/AUTO.md) · [Executable pipeline](https://github.com/Ramlen/MIFSift/blob/v0.10.2/examples/automatic.py) · [Benchmark](https://github.com/Ramlen/MIFSift/blob/v0.10.2/docs/BENCHMARK_0102.md)
+
+## Streaming feature selection
+
+Use `select_stream` for whole-file statistics. This example uses the table above. For an existing CSV, pass the path directly to `BatchSource`.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import mifsift as ms
+
+with TemporaryDirectory() as folder:
+    path = Path(folder) / "train.csv"
+    data.iloc[:4800].to_csv(path, index=False)
+    source = ms.BatchSource(path, batch_size=1000)
+    scores = ms.select_stream(
+        source, "fraud", method=["mi", "anova"], top_k=1, fit_rows=2000
+    )
+print(scores[["method", "feature", "rank", "score", "selected"]])
+print(scores.attrs["mifsift"])
+```
+
+MI and ANOVA share one scan. The initial calibration rows also contribute to the final statistics. For mRMR, supply a repeatable source and allow extra passes. [Streaming guide](https://github.com/Ramlen/MIFSift/blob/main/docs/STREAMING.md).
+
+For an automatic tournament, `auto_select(source, "fraud")` stages fixed-width NumPy columns on local disk. Variable-width and extension columns must fit in memory. Use `transform_batches` for incremental output and [local checkpoints](https://github.com/Ramlen/MIFSift/blob/main/docs/CHECKPOINTS.md) to resume a transform.
+
+## Read-only S3 access and authentication
+
+Install `python -m pip install "mifsift[io]"`. With an existing AWS role or default profile, replace the example object URI and column names with your own.
+
+```python
+import mifsift as ms
+
+source = ms.BatchSource(
+    "s3://example-bucket/fraud/train.parquet",
+    columns=["amount", "channel", "fraud"],
+)
+scores = ms.select_stream(source, "fraud", method="mi", categorical=["channel"])
+```
+
+For a named profile, create a client with `boto3.Session(profile_name="analytics-read").client("s3")` and pass it to `BatchSource` using the `client` argument. Configure a custom endpoint on the client. MIFSift reads a single object using HEAD and GET. Keep credentials out of the URI and source code. [Profiles, SSO, temporary credentials, access policies and troubleshooting](https://github.com/Ramlen/MIFSift/blob/main/docs/S3.md).
 
 ## Discover interactions and event patterns
 

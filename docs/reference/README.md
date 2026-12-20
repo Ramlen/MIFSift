@@ -2,7 +2,15 @@
 
 [Справочник для GitHub](API.md) · [Автономный HTML](index.html)
 
-[Потоковые оценки](API.md#select_stream) · [Чтение файлов и S3](API.md#BatchSource) · [Ресурсы](API.md#resource_info) · [Состояние расчёта](API.md#AutoSelector.checkpoint_status)
+| Задача | Пример в справочнике | Подробное руководство |
+|---|---|---|
+| Рассчитать статистики по всей таблице | [Потоковая обработка](API.md#streaming) · [select_stream](API.md#select_stream) | [Проходы, калибровка и память](../STREAMING.md) |
+| Подключиться к S3 через роль, профиль AWS или собственный клиент | [S3 и авторизация](API.md#s3) · [BatchSource](API.md#BatchSource) | [Настройка S3](../S3.md) · [Форматы файлов](../SOURCES.md) |
+| Применить формулы к новым порциям | [transform_batches](API.md#AutoSelector.transform_batches) · [checkpoint_status](API.md#AutoSelector.checkpoint_status) | [Контрольные точки](../CHECKPOINTS.md) |
+
+В автономном HTML откройте `#streaming` или `#s3`. Пример потоковой обработки использует временные файлы CSV. В разделе S3 показана функция для своего хранилища. Проверка справочника запускает её с имитацией ответов S3, поэтому облачные учётные данные не требуются.
+
+[Ресурсы процесса](API.md#resource_info)
 
 [Автоматический отбор](API.md#auto_select) · [Pipeline](API.md#AutoSelector) · [Состояния](API.md#discover_states) · [Графы](API.md#discover_graphs) · [Стоимость](../COST_SEARCH.md)
 

@@ -5,7 +5,8 @@ import tempfile
 import warnings
 from contextlib import redirect_stdout
 from dataclasses import replace
-from io import StringIO
+from io import BytesIO, StringIO
+from unittest.mock import patch
 
 import history
 import numpy as np
@@ -590,6 +591,34 @@ def segment_scenarios():
     )
 
 
+def check_s3_example(rank_object):
+    """Exercise default and named clients without consulting local AWS credentials."""
+    payload = b"amount,channel,fraud\n10,web,0\n50,app,1\n20,web,0\n70,app,1\n"
+    location = dict(Bucket="example-bucket", Key="data/train.csv")
+    options = dict(profile="storage", endpoint_url="https://s3.example.org", region="us-east-1")
+    for named in (False, True):
+        with patch("boto3.Session") as session, patch("boto3.client") as default:
+            custom = session.return_value.client
+            client = (custom if named else default).return_value
+            client.head_object.return_value = {"ETag": '"v1"', "ContentLength": len(payload)}
+            client.get_object.return_value = {"Body": BytesIO(payload)}
+            report = rank_object("s3://example-bucket/data/train.csv", **(options if named else {}))
+            if named:
+                session.assert_called_once_with(profile_name=options["profile"])
+                custom.assert_called_once_with(
+                    "s3", endpoint_url=options["endpoint_url"], region_name=options["region"]
+                )
+                default.assert_not_called()
+            else:
+                session.assert_not_called()
+                default.assert_called_once_with("s3")
+            client.head_object.assert_called_once_with(**location)
+            client.get_object.assert_called_once_with(**location, IfMatch='"v1"')
+            assert report.attrs["mifsift"]["n_rows"] == 4
+            assert set(report.feature) == {"amount", "channel"}
+            assert set(report.method) == {"mi", "anova"}
+
+
 def main():
     pages = build_pages()
     source = os.getcwd()
@@ -605,6 +634,8 @@ def main():
                     with redirect_stdout(StringIO()):
                         exec(page.setup, ns)
                         exec(page.example, ns)
+                        if page.key == "s3":
+                            check_s3_example(ns["rank_object"])
                 except Exception as exc:
                     failed[page.key] = repr(exc)
                     print(page.key, repr(exc), flush=True)

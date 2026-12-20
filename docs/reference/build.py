@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 
 from automatic import GROUP as AUTO
+from file_io import GROUP as FLOW
 from generation import GROUP as DISCOVERY
 from history import GROUP as HISTORY
 from intelligence import GROUP as INTEL
@@ -25,6 +26,16 @@ ROUTES = [
         "AutoSelector",
         "Нужен готовый трансформер",
         "Обучить отбор внутри Pipeline и применять формулы на новых строках.",
+    ),
+    (
+        "streaming",
+        "Потоковая обработка",
+        "Оценить колонки на всех строках или применить обученный отбор порциями.",
+    ),
+    (
+        "s3",
+        "Подключение и авторизация в S3",
+        "Прочитать объект через роль, профиль AWS или клиент boto3 со своим адресом.",
     ),
     (
         "discover_states",
@@ -77,6 +88,19 @@ ROUTES = [
 ]
 
 SHORTCUTS = {
+    "BatchSource": [
+        ("s3", "Подключение и авторизация в S3"),
+        ("streaming", "Потоковая обработка"),
+    ],
+    "select_stream": [
+        ("streaming", "Обработка по частям"),
+        ("BatchSource", "Источник данных"),
+        ("s3", "Настройка S3"),
+    ],
+    "AutoSelector.transform_batches": [
+        ("streaming", "Пример с файлами"),
+        ("AutoSelector.checkpoint_status", "Состояние обработки"),
+    ],
     "select": [
         ("METHODS", "Все методы"),
         ("report", "Поля отчёта"),
@@ -185,7 +209,7 @@ def render_page(p, names):
             md.append(f"**[{key}](#{key})**. {desc}")
         html.append("</div>")
         heading("Установка")
-        setup = "Python 3.10+ · Базовая установка из каталога проекта командой `python -m pip install .`. Для всех дополнений — `python -m pip install '.[all]'`."
+        setup = "Для Python 3.10+ выполните `python -m pip install mifsift`. Для чтения из S3 и Parquet установите `python -m pip install 'mifsift[io]'`, для всех дополнений — `python -m pip install 'mifsift[all]'`."
         html.append("<p>" + inline(setup) + "</p>")
         md.append(setup)
     if p.key == "METHODS":
@@ -228,13 +252,13 @@ def render_page(p, names):
         html.append("<p>" + inline(value) + "</p>")
         md.append(value)
     heading("Пример", "example")
-    if p.key not in {"data", "sequence_data"}:
+    if p.setup and p.key not in {"data", "sequence_data"}:
         html.append(
             "<details><summary>Подготовка данных для примера</summary>"
             + code(p.setup)
             + "</details>"
         )
-        anchor = "sequence_data" if p.group in (HISTORY, DISCOVERY, AUTO, INTEL) else "data"
+        anchor = "sequence_data" if p.group in (HISTORY, DISCOVERY, AUTO, INTEL, FLOW) else "data"
         md.append(f"Используется [таблица из примера](#{anchor}).")
     html.append(code(p.example))
     md.append(mdcode(p.example))
@@ -247,6 +271,19 @@ def render_page(p, names):
         md.append("[Многомерная взаимная информация](../MULTIVARIATE_MI.md)")
     if p.key in {"wide_mi", "loco", "masked_mine"}:
         md.append("[Вклад признаков в широких таблицах](../WIDE_MI.md)")
+    if p.group == FLOW or p.key in {
+        "auto_select",
+        "AutoSelector.fit",
+        "AutoSelector.transform_batches",
+        "AutoSelector.checkpoint_status",
+    }:
+        md.append(
+            "[Потоковая обработка](../STREAMING.md) · [Подключение и авторизация в S3](../S3.md) · [Файлы](../SOURCES.md) · [Контрольные точки](../CHECKPOINTS.md)"
+        )
+    if p.key == "s3":
+        md.append(
+            "[Учётные данные boto3](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html) · [AWS CLI и SSO](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html) · [HeadObject](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/head_object.html) · [GetObject](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/get_object.html)"
+        )
     if p.group == AUTO:
         md.append("[Руководство по автоматическому отбору](../AUTO.md)")
     if p.group == INTEL:
@@ -300,7 +337,7 @@ def build():
         blocks.append(block)
     markdown = (
         f'# MIFSift {VERSION} · Справочник API\n\n<a id="contents"></a>\n\n'
-        + "[Начало работы](#start) · [Готовые признаки](#select) · [История событий](#select_sequences) · [Сегменты](#segments) · [Каталог методов](#METHODS)"
+        + "[Начало работы](#start) · [Потоковая обработка](#streaming) · [Авторизация в S3](#s3) · [Готовые признаки](#select) · [История событий](#select_sequences) · [Сегменты](#segments) · [Каталог методов](#METHODS)"
         + "".join(menu)
         + "\n\n"
         + "\n\n".join(parts)

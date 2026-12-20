@@ -6,6 +6,7 @@ from textwrap import fill
 
 import automatic
 import catalog
+import file_io
 import generation
 import history
 import intelligence
@@ -152,7 +153,9 @@ def make_api(key, used):
     sig, params = signature(key, used)
     parent = key.split(".")[0]
     group = (
-        automatic.GROUP
+        file_io.GROUP
+        if key in file_io.API_KEYS
+        else automatic.GROUP
         if key in automatic.API
         else intelligence.GROUP
         if key in intelligence.API
@@ -288,6 +291,20 @@ def build_pages():
             ],
         )
     ]
+    for key, (name, intro, sections, code, links) in file_io.PAGES.items():
+        pages.append(
+            Page(
+                key,
+                file_io.GROUP,
+                name,
+                "Практика",
+                intro,
+                code,
+                links.split(),
+                sections=sections,
+                setup="",
+            )
+        )
     for key, (title, intro, sections, code, links, tables) in history.PAGES.items():
         pages.append(
             Page(
@@ -370,6 +387,7 @@ def build_pages():
     compile(history.DATA, "sequence_data", "exec")
     order = [
         ENTRY,
+        file_io.GROUP,
         CALLS,
         automatic.GROUP,
         history.GROUP,
