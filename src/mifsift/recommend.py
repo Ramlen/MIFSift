@@ -11,6 +11,8 @@ from .api import RANKING, _display, select
 from .consensus import FAMILY, aggregate, annotate
 from .data import Config, Data
 from .models import external_margin
+from .temporal import ForwardCV, decision, mode, protect_target, within_time
+from .tournament import compete
 from .validation import Evaluator, audit_fixed, model_plan, partitions
 
 
@@ -29,9 +31,18 @@ class Recommendation:
 
     @property
     def features_to_add(self):
-        """Keep the locked proposal only when the independent audit shows improvement."""
+        """The policy result. An unconfirmed proposal is flagged in audit.fallback."""
+        if self.audit.iloc[0].get("fallback", False):
+            return list(self.selected_features)
+        return self.confirmed_features
+
+    @property
+    def confirmed_features(self):
+        """Return only the locked set that passed validation, irrespective of policy."""
         row = self.audit.iloc[0]
-        if row.status != "improved" or row.get("quick_rejected", False):
+        if not row.get(
+            "confirmed", row.status == "improved" and not row.get("quick_rejected", False)
+        ):
             return []
         return list(self.selected_features)
 
@@ -69,6 +80,7 @@ def _search(
     stability,
     *,
     single_pass=False,
+    allow_fallback=False,
 ):
     """Compare equal-budget proposals, greedy additions and backward pruning."""
     eligible = [c for c in ranking.loc[ranking.support > 0, "feature"] if c not in duplicate]
@@ -93,6 +105,7 @@ def _search(
                 score=evaluator.score(names),
                 gain=evaluator.delta(names),
                 penalized_gain=quality(names),
+                window_gains=evaluator.window_gains(names),
             )
         )
 
@@ -110,6 +123,7 @@ def _search(
                 score=evaluator.score(names),
                 gain=evaluator.delta(names),
                 penalized_gain=quality(names),
+                window_gains=evaluator.window_gains(names),
             )
         )
         record(source, names)
@@ -121,6 +135,14 @@ def _search(
         alternatives.append(proposal(method, FAMILY.get(method, "diagnostic"), names, len(names)))
     alternatives.append(proposal("combined", "aggregate", eligible, len(eligible)))
 
+    if "within_time_mi" in ranking:
+        local = (
+            ranking.loc[ranking.within_time_mi > 0]
+            .sort_values("within_time_mi", ascending=False, kind="stable")["feature"]
+            .tolist()
+        )
+        if local:
+            alternatives.append(proposal("within_time_mi", "temporal", local, len(local)))
     greedy = ()
     if single_pass:
         # Keep the number of forward trials linear in the shortlist length.
@@ -168,6 +190,18 @@ def _search(
             reason=removed[weakest],
         )
 
+    weak_tuning = False
+    if not chosen and allow_fallback and eligible:
+        # The winner is frozen here, before reading any audit outcome. Keep hard
+        # screening constraints, including target-proxy, redundancy and q filters.
+        viable = [names for names in evaluator.cache if names]
+        if viable:
+            chosen = max(viable, key=preferable)
+            weak_tuning = True
+            record("best_nonempty", chosen)
+            reduced = {c: tuple(x for x in chosen if x != c) for c in chosen}
+            contribution = {c: evaluator.delta(chosen, subset) for c, subset in reduced.items()}
+            spread = {c: evaluator.spread(chosen, subset) for c, subset in reduced.items()}
     rank = dict(zip(ranking.feature, ranking.combined_rank))
     selected = sorted(chosen, key=lambda x: (-contribution[x], rank[x]))
     proposal("final", "validated", selected, len(selected))
@@ -197,7 +231,7 @@ def _search(
         ignore_index=True,
     )
     ranking.insert(0, "rank", np.arange(1, len(ranking) + 1))
-    return selected, ranking, pd.DataFrame(overview), pd.DataFrame(trace)
+    return selected, ranking, pd.DataFrame(overview), pd.DataFrame(trace), weak_tuning
 
 
 def recommend(
@@ -206,7 +240,11 @@ def recommend(
     features=None,
     conditional=None,
     *,
-    method=("mi", "raw_ap", "newton"),
+    method=None,
+    strategy="search",
+    chronological=None,
+    time_windows=3,
+    on_failure="warn",
     categorical=None,
     positive_label=None,
     baseline=None,
@@ -237,7 +275,16 @@ def recommend(
 
     split: positional (screen, tune, audit) indices or boolean masks. Internal cv is
         relative to the screening sample. Pass chronological splits for time series.
-        With temporal categorical encoding, defaults are contiguous and chronological.
+        With ordered rows the defaults are contiguous and chronological.
+    strategy: "search" compares proposals and individual changes. "tournament"
+        refits each competing selector on expanding history and chooses one
+        policy by its weighted future gains. Its last refit excludes the audit.
+    chronological: None detects ordered explicit splits and uses time order by
+        default on ungrouped data. False requests independent observations.
+    time_windows: maximum tuning periods, weighted from 1 to n in time order.
+        Use 1 for a pooled score. No audit labels participate in subset search.
+    on_failure: "warn" allows a flagged provisional answer only when starting
+        from scratch. "reject" always requires a successful independent audit.
     top_k: maximum number of new features per proposal and final set.
     shortlist_size: limit for greedy search. Each method's top-k is also tested jointly.
     min_gain: penalty per retained feature in units of the final metric.
@@ -281,13 +328,33 @@ def recommend(
         device,
         random_state,
         config or Config(),
+        defer_object_types=True,
     )
     if d.k != 2:
         raise ValueError("recommend requires a binary target. Use select for multiclass screening")
+    if strategy not in ("search", "tournament"):
+        raise ValueError("strategy must be 'search' or 'tournament'")
+    if method is None:
+        method = (
+            ("mi", "mrmr", "jmi", "anova", "sklearn_mi", "extra_trees")
+            if strategy == "tournament"
+            else ("mi", "raw_ap", "newton", "anova", "jmi")
+        )
+    d.temporal = mode(d, split, chronological)
+    parts = partitions(d, split)
+    d.resolve_types(parts[0])
+    if strategy == "tournament":
+        if not d.temporal:
+            raise ValueError("A tournament requires chronological splits")
+        if not isinstance(cv, int) and not hasattr(cv, "split"):
+            d.cv = list(cv)
     return _run(
         d,
-        partitions(d, split),
+        parts,
         method=method,
+        strategy=strategy,
+        time_windows=time_windows,
+        on_failure=on_failure,
         final_model=final_model,
         final_metric=final_metric,
         top_k=top_k,
@@ -326,81 +393,143 @@ def _run(
     selected_only,
     columns,
     screen_options,
+    time_windows,
+    on_failure,
     screen_hook=None,
+    strategy="search",
 ):
     """Run on absolute row positions so subsampled reports retain their original scope."""
+    if (
+        not isinstance(time_windows, int)
+        or isinstance(time_windows, bool)
+        or not 1 <= time_windows <= 32
+    ):
+        raise ValueError("time_windows must be an integer in [1,32]")
+    if on_failure not in ("warn", "reject"):
+        raise ValueError("on_failure must be 'warn' or 'reject'")
     screen, tune, audit = parts
+    time_windows = time_windows if d.temporal else 1
+    scratch = not d.given and d.base_margin is None and d.base_model is None
+    allow_fallback = scratch and on_failure == "warn"
+
     model, plan = model_plan(final_model, d.device)
     d.infer, d.B, d.level, d.alpha = p_value, n_bootstrap, confidence_level, alpha
     margin = external_margin(d)
     cols = d.features + d.given
-    frame = d.frame.loc[:, cols].iloc[screen]
-    report = select(
-        frame,
-        d.labels[d.y[screen]],
-        d.features,
-        d.given,
-        method=method,
-        categorical=d.cats.intersection(cols),
-        positive_label=d.labels[1],
-        baseline=None if margin is None else margin[screen],
-        cv=d.cv,
-        groups=None if d.groups is None else d.groups[screen],
-        device=d.device,
-        top_k=shortlist_size if screen_hook is None else None,
-        p_value=p_value,
-        n_bootstrap=n_bootstrap,
-        confidence_level=confidence_level,
-        filter_by_q=filter_by_q,
-        alpha=alpha,
-        random_state=d.seed,
-        config=d.cfg,
-        **screen_options,
-    )
-    if screen_hook is not None:
-        screen_hook(report, frame, d.y[screen], shortlist_size)
-    if screen_hook is not None or "combined_rank" not in report:
+
+    def discover(rows, final):
+        frame = d.subset_frame(rows, cols)
+        # A later tournament refit must retain the original discovery schema.
+        for col in d.numeric_objects:
+            frame[col] = d.numeric_values(col, frame[col])
+        proxies = protect_target(d.features, frame, d.y[rows])
+        if proxies:
+            # A target copy can suppress every other candidate on a greedy path.
+            # Neutralize before the first selector sees it, preserving a report row.
+            frame = frame.copy(deep=False)
+            for col in proxies:
+                frame[col] = 0
+        report = select(
+            frame,
+            d.labels[d.y[rows]],
+            d.features,
+            d.given,
+            method=method,
+            categorical=d.cats.intersection(cols),
+            positive_label=d.labels[1],
+            baseline=None if margin is None else margin[rows],
+            cv=ForwardCV(d.cv) if d.temporal else d.cv,
+            groups=None if d.groups is None else d.groups[rows],
+            device=d.device,
+            top_k=shortlist_size if screen_hook is None else None,
+            p_value=p_value if final or filter_by_q else False,
+            n_bootstrap=n_bootstrap,
+            confidence_level=confidence_level,
+            filter_by_q=filter_by_q,
+            alpha=alpha,
+            random_state=d.seed,
+            config=d.cfg,
+            **screen_options,
+        )
+        if proxies:
+            bad = report.feature.isin(proxies)
+            report.loc[bad, ["selected", "reason"]] = [False, "target_proxy"]
+            report.loc[bad, "score"] = np.nan
+        if screen_hook is not None:
+            screen_hook(report, shortlist_size)
         ranking = aggregate(report, d.features)
         annotate(report, ranking)
-    else:
-        ranking = (
-            report.drop_duplicates("feature")
-            .loc[
-                :,
-                [
-                    "feature",
-                    "combined_rank",
-                    "combined_score",
-                    "support",
-                    "family_support",
-                    "available_families",
-                ],
-            ]
-            .sort_values("combined_rank", ignore_index=True)
+        eligible = ranking.loc[ranking.support > 0, "feature"].tolist()
+        duplicate = _unique(frame, eligible)
+        return report, ranking, duplicate, proxies
+
+    winner = None
+    profile_rows = screen
+    if strategy == "tournament":
+        chosen, ranking, overview, report, trace, winner, weak_tuning, fits = compete(
+            d,
+            screen,
+            tune,
+            discover,
+            model,
+            plan,
+            final_metric,
+            top_k,
+            time_windows,
+            min_gain,
+            stability,
+            allow_fallback and min_gain == 0 and stability == 0,
         )
-    duplicate = _unique(frame, ranking.loc[ranking.support > 0, "feature"])
-    del frame
-    shown = _display(report, selected_only, columns, p_value)
-    evaluator = Evaluator(
-        d, screen, tune, model, plan, final_metric, stability_blocks if stability else 1
-    )
-    chosen, ranking, overview, trace = _search(
-        evaluator,
-        report,
-        ranking,
-        duplicate,
-        top_k,
-        shortlist_size,
-        min_gain,
-        stability,
-        single_pass=screen_hook is not None,
-    )
-    overview["stability_blocks"] = len(evaluator.parts)
-    overview["model"] = model
-    overview["n_scored"] = len(tune)
-    overview["positives"] = int(d.y[tune].sum())
-    fits = len(evaluator.cache)
-    del evaluator
+        n_windows = int(overview.time_windows.iloc[0])
+        shown = _display(report, selected_only, columns, p_value)
+        profile_rows = np.concatenate((screen, tune))
+    else:
+        report, ranking, duplicate, proxies = discover(screen, True)
+        eligible = ranking.loc[ranking.support > 0, "feature"].tolist()
+        if time_windows > 1 and scratch and report.method.nunique() > 1:
+            frame = d.subset_frame(screen, cols)
+            scores = within_time(
+                d, frame, screen, [c for c in eligible if c not in duplicate], time_windows
+            )
+            if scores:
+                ranking["within_time_mi"] = ranking.feature.map(scores)
+                report["within_time_mi"] = report.feature.map(scores)
+            del frame
+        shown = _display(report, selected_only, columns, p_value)
+        evaluator = Evaluator(
+            d,
+            screen,
+            tune,
+            model,
+            plan,
+            final_metric,
+            stability_blocks if stability else 1,
+            time_windows=time_windows,
+        )
+        chosen, ranking, overview, trace, weak_tuning = _search(
+            evaluator,
+            report,
+            ranking,
+            duplicate,
+            top_k,
+            shortlist_size,
+            min_gain,
+            stability,
+            single_pass=screen_hook is not None,
+            allow_fallback=allow_fallback
+            and min_gain == 0
+            and (not stability or screen_hook is not None),
+        )
+        ranking.loc[ranking.feature.isin(proxies), "decision"] = "target_proxy"
+        overview["stability_blocks"] = len(evaluator.parts)
+        n_windows = max(1, len(evaluator.windows))
+        overview["time_windows"] = n_windows
+        overview["window_weights"] = [tuple(evaluator.weights) or (1.0,)] * len(overview)
+        overview["model"] = model
+        overview["n_scored"] = len(tune)
+        overview["positives"] = int(d.y[tune].sum())
+        fits = len(evaluator.cache)
+        del evaluator
     row = audit_fixed(
         d,
         np.concatenate([screen, tune]),
@@ -412,6 +541,19 @@ def _run(
         quick=screen_hook is not None,
     )
     row.update(n_screen=len(screen), n_tune=len(tune), n_subsets_evaluated=fits)
+    row.update(
+        strategy=strategy,
+        winner=winner,
+        chronological=d.temporal,
+        time_windows=n_windows,
+        screen_prevalence=float(d.y[screen].mean()),
+        tune_prevalence=float(d.y[tune].mean()),
+        audit_prevalence=float(d.y[audit].mean()),
+        on_failure=on_failure,
+    )
+    decision(row, allow_fallback, weak_tuning)
     if selected_only:
         ranking = ranking.loc[ranking.recommended].reset_index(drop=True)
-    return Recommendation(chosen, ranking, overview, shown, pd.DataFrame([row]), trace, screen, d.n)
+    return Recommendation(
+        chosen, ranking, overview, shown, pd.DataFrame([row]), trace, profile_rows, d.n
+    )

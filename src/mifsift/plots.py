@@ -135,9 +135,9 @@ def _ranking(view):
     r = view.ranking
     if "combined_score" not in r:
         return _scores(view, None)
-    if view._quick_rejected:
+    if view._unconfirmed:
         colors = [WARM if b else PALE for b in r.recommended]
-        text = "Выделены признаки проверенного набора. По результатам контроля добавление не рекомендовано"
+        text = "Выделено предложение, которое не прошло контроль. Проверьте его на новых данных"
     elif "recommended" in r:
         colors = [TEAL if b else PALE for b in r.recommended]
         text = "Порядок итоговой рекомендации. Зелёным отмечены признаки в выбранном наборе"
@@ -196,18 +196,26 @@ def _methods(view):
     if view.overview is None:
         raise ValueError("Method gains require recommend()")
     g = view.overview
+    winner = view.audit.iloc[0].get("winner") if view.audit is not None else None
     colors = [
-        TEAL if m == "final" else WARM if v < 0 else BLUE if m == "combined" else PALE
+        TEAL if m in ("final", winner) else WARM if v < 0 else BLUE if m == "combined" else PALE
         for m, v in zip(g.method, g.gain)
     ]
     names = [
-        "Итог" if m == "final" else "Общий рейтинг" if m == "combined" else m for m in g.method
+        "Итог"
+        if m == "final"
+        else "Общий рейтинг"
+        if m == "combined"
+        else f"{m} · лидер"
+        if m == winner
+        else m
+        for m in g.method
     ]
     return _bars(
         names,
         g.gain,
         colors,
-        "Прирост по наборам",
+        "Турнир селекторов" if "winner" in g else "Прирост по наборам",
         f"Проверочная выборка    ·    {g.model.iloc[0]}    ·    {g.metric.iloc[0]}    ·    Положительное значение означает улучшение",
     )
 
@@ -217,6 +225,8 @@ def _audit(view):
         raise ValueError("An independent audit requires recommend()")
     row = view.audit.iloc[0]
     subtitle = f"Контрольная выборка    ·    {row.model}    ·    {row.metric}    ·    Событий {int(row.positives):,} из {int(row.n_scored):,}"
+    if row.get("fallback", False):
+        subtitle += "    ·    Предварительный набор"
     fig = _fig("Проверка итогового набора", subtitle, 3.8)
     a = fig.add_axes([0.15, 0.22, 0.33, 0.46])
     b = fig.add_axes([0.61, 0.22, 0.33, 0.46])

@@ -320,7 +320,7 @@ def render(v):
             "no_gain": "На контроле выигрыш не подтвердился.",
         }[row.status]
         message = f"Рекомендованы — {_text(chosen)}" if chosen else "Сохранить базовую модель"
-        if v._quick_rejected:
+        if v._unconfirmed:
             message = f"Проверены — {_text(chosen)}" if chosen else "Сохранить базовую модель"
             status = (
                 "Быстрый отбор вернул пустой список, поскольку на контроле нет прироста."
@@ -331,9 +331,21 @@ def render(v):
                 if row.get("quick_reason") == "insufficient_blocks"
                 else "Прирост AP недостаточно устойчив по контрольным блокам. Быстрый отбор вернул пустой список."
             )
+            if row.get("fallback", False):
+                message = f"Предварительный набор — {_text(chosen)}"
+                status = (
+                    "Прирост не подтверждён. Набор возвращён с предупреждением. "
+                    "Проверьте его на новых данных перед использованием."
+                )
+            elif not row.get("quick", False):
+                status = (
+                    "Прирост относительно исходного скора не подтверждён."
+                    if row.get("gain_vs_frozen", 1) <= 0
+                    else "На контроле выигрыш не подтвердился."
+                )
             candidates = v.ranking.copy()
             candidates.loc[candidates.recommended, "decision"] = "not_confirmed"
-        warn = "" if row.status == "improved" and not v._quick_rejected else " warn"
+        warn = "" if row.status == "improved" and not v._unconfirmed else " warn"
         notice = f'<div class="notice{warn}"><b>{message}</b><p>{status} Модель — {_text(row.model)}. Событий на контроле — {int(row.positives)}.</p></div>'
     cards = "".join(
         f'<div><span>{_text(k)}</span><b class="{color}">{_text(val)}</b></div>'
@@ -366,7 +378,7 @@ def render(v):
             ("reason", "Решение"),
         ],
         links,
-        "recommended" if v.audit is not None and not v._quick_rejected else None,
+        "recommended" if v.audit is not None and not v._unconfirmed else None,
     )
     lead = (
         "Нажмите на имя признака, чтобы открыть его карточку."
@@ -398,6 +410,8 @@ def render(v):
             v.audit,
             [
                 ("model", "Модель"),
+                ("winner", "Победитель"),
+                ("time_windows", "Окон"),
                 ("metric", "Метрика"),
                 ("baseline", "База"),
                 ("score", "Итог"),
@@ -416,9 +430,12 @@ def render(v):
             )
             extra = f'<p class="small">Кодирование при итоговом обучении · {selected}</p>'
         check += f"<article><h2>Контрольный период</h2>{stats}{extra}</article>"
-        check += _chart(
-            v, "methods", "Подбор наборов на втором периоде. Эти оценки зависят от поиска."
+        note = (
+            "Турнир на прошлых окнах. Баллы относятся к методу, а наборы получены после повторного отбора на всей истории до контроля."
+            if row.get("strategy") == "tournament"
+            else "Подбор наборов на втором периоде. Эти оценки зависят от поиска."
         )
+        check += _chart(v, "methods", note)
         overview = _table(
             v.overview,
             [

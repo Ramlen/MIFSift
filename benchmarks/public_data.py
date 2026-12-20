@@ -53,8 +53,8 @@ METHODS = (
 K, SEED = 5, 42
 
 
-def source(folder, name, download):
-    file, url, expected = FILES[name]
+def source(folder, name, download, *, files=FILES):
+    file, url, expected = files[name]
     path = folder / file
     if not path.exists() and download:
         folder.mkdir(parents=True, exist_ok=True)

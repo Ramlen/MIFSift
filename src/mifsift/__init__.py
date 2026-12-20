@@ -5,14 +5,16 @@ from .data import Config
 from .devices import device_info
 from .quick import quick_select
 from .recommend import Recommendation, recommend
+from .temporal import UnconfirmedSelectionWarning
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 __all__ = [
     "METHODS",
     "Config",
     "FeatureReport",
     "Recommendation",
+    "UnconfirmedSelectionWarning",
     "device_info",
     "quick_select",
     "recommend",

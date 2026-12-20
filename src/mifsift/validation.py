@@ -15,6 +15,7 @@ from .inference import adjusted
 from .metrics import evaluate
 from .models import _cat_frame, _design, _fit, _varies, binary, cat_classifier, gain
 from .paired import combine, model_evidence, prepare
+from .temporal import periods
 
 
 def partitions(d, split):
@@ -111,7 +112,7 @@ def stability_parts(d, va, requested):
 class Evaluator:
     """A fixed model family and a fixed split. Cache scalar scores, never candidate predictions."""
 
-    def __init__(self, data, tr, va, model, plan, metric, blocks=1):
+    def __init__(self, data, tr, va, model, plan, metric, blocks=1, time_windows=1):
         self.model, self.plan, self.metric = model, plan, metric
         self.source = data
         self.encoders = {}
@@ -123,6 +124,11 @@ class Evaluator:
         self.offset = None if data.base_margin is None else data.base_margin[self.rows]
         self.cache, self.by_block = {}, {}
         self.parts = stability_parts(data, va, blocks)
+        self.windows = periods(data, va, time_windows)
+        self.window_scores = {}
+        self.weights = np.arange(1, len(self.windows) + 1, dtype=float)
+        if self.windows:
+            self.weights /= self.weights.sum()
         self.order = {name: i for i, name in enumerate(data.features)}
         self.reference = self.predict(())
         self.base = self._store((), self.reference)
@@ -164,7 +170,7 @@ class Evaluator:
             return _fit(d, tr, va, (x, mask), "boost", predict_train=False)[1]
         from catboost import Pool
 
-        d.frame = self.source.frame.loc[:, cols].iloc[self.rows]
+        d.frame = self.source.subset_frame(self.rows, cols)
         frame = _cat_frame(d, cols)
         if not cols or not _varies(frame, tr):
             if self.offset is not None:
@@ -197,8 +203,26 @@ class Evaluator:
                 for idx in self.parts
             ]
         )
-        self.cache[key] = self.measure(prob)
+        if self.windows:
+            scores = np.array(
+                [
+                    evaluate(self.y[w], prob[w], self.source.cfg, self.metric != "logloss")[
+                        self.metric
+                    ]
+                    for w in self.windows
+                ]
+            )
+            self.window_scores[key] = scores
+            self.cache[key] = float(self.weights @ scores)
+        else:
+            self.cache[key] = self.measure(prob)
         return self.cache[key]
+
+    def window_gains(self, names):
+        if not self.windows:
+            return (self.delta(names),)
+        values = self.window_scores[self.canonical(names)] - self.window_scores[()]
+        return tuple(float(x) for x in (-values if self.metric == "logloss" else values))
 
     def spread(self, full, reduced):
         if not self.parts:

@@ -6,13 +6,13 @@ import numpy as np
 import pandas as pd
 
 _FAMILIES = {
-    "information": ("mi", "stats", "g_test"),
+    "information": ("mi", "stats", "g_test", "sklearn_mi"),
     "association": ("chi2", "hellinger"),
     "sequential": ("mrmr", "cmim", "jmi"),
-    "correlation": ("pearson", "spearman", "kendall"),
+    "correlation": ("pearson", "spearman", "kendall", "anova"),
     "direct": ("raw_roc_auc", "raw_ap", "raw_pr_auc"),
     "newton": ("newton", "ap", "roc_auc", "pr_auc", "precision_at_k", "recall_at_fpr"),
-    "trees": ("tree", "boost"),
+    "trees": ("tree", "boost", "extra_trees"),
     "catboost": ("catboost", "catboost_batch"),
     "neural": ("mine", "minerva"),
 }

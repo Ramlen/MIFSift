@@ -39,7 +39,7 @@ def test_quick_no_gain_shows_checked_set_and_only_discovery_profiles():
     x = y + np.random.default_rng(42).normal(0, 0.12, len(y))
     x[800:] = 1 - x[800:]
     df = pd.DataFrame({"x": x, "proxy": y, "y": y})
-    r = quick_select(df, "y", max_rows=200, device="cpu", return_report=True)
+    r = quick_select(df, "y", max_rows=200, device="cpu", return_report=True, on_failure="reject")
     rows = r._screen
     assert r.audit.status.iloc[0] == "no_gain" and r.selected_features == ["x"]
     view = visualize(r, df, "y")

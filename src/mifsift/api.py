@@ -8,10 +8,12 @@ import numpy as np
 import pandas as pd
 
 from .association import ASSOCIATION, association
+from .classical import CLASSICAL, classical
 from .consensus import aggregate, annotate
 from .data import Config, Data
 from .devices import describe, resolve, row_workers, torch_module
 from .direct import DIRECT, direct
+from .forest import extra_trees
 from .inference import FIELDS, adjusted, greedy_tests, screen_tests
 from .information import Screen, forward
 from .metrics import statistics
@@ -24,7 +26,17 @@ FORWARD = ("mrmr", "jmi", "cmim")
 RANKING = ("roc_auc", "ap", "pr_auc", "precision_at_k", "recall_at_fpr")
 PROBES = ("tree", "boost", "newton", "catboost", "catboost_batch")
 NEURAL = ("mine", "minerva")
-METHODS = FILTERS + ASSOCIATION + FORWARD + DIRECT + RANKING + PROBES + NEURAL
+METHODS = (
+    FILTERS
+    + ASSOCIATION
+    + CLASSICAL
+    + ("extra_trees",)
+    + FORWARD
+    + DIRECT
+    + RANKING
+    + PROBES
+    + NEURAL
+)
 
 
 def _duplicates(d):
@@ -155,6 +167,8 @@ def select(
     features/conditional: candidates and protected predictors (names or integer array columns).
     method: selector name or ordered sequence. Each method has its own ranking and cutoff.
     chi2/g_test/hellinger: rank by bias-corrected Cramer's V, normalized G or Hellinger distance.
+    sklearn_mi/anova: CPU estimates of MI over residual target entropy or partial eta-squared.
+    extra_trees: joint CPU impurity importance. Its permutation test uses the global null.
     Config(cat_encoding="auto"): select training-only encoders per sklearn feature and fold.
         With cat_order="time" and categorical inputs, keep rows in chronological order.
     baseline: held-out raw binary margins, probabilities (set baseline_kind), or a fitted
@@ -243,10 +257,21 @@ def select(
         d.given = [key]
     d.prevalence = float(d.y.mean()) if d.k == 2 else None
     if d.k != 2:
-        allowed = {"mi", "entropy", "chi2", "g_test", "tree", "boost", *FORWARD, *NEURAL}
+        allowed = {
+            "mi",
+            "entropy",
+            "chi2",
+            "g_test",
+            "tree",
+            "boost",
+            *CLASSICAL,
+            "extra_trees",
+            *FORWARD,
+            *NEURAL,
+        }
         if set(methods) - allowed or (metric != "logloss" and set(methods) & {"tree", "boost"}):
             raise ValueError(
-                "Multiclass supports mi/entropy/chi2/g_test/mrmr/jmi/cmim, tree/boost with logloss and neural methods"
+                "Multiclass supports mi/entropy/chi2/g_test/sklearn_mi/anova/extra_trees/mrmr/jmi/cmim, tree/boost with logloss and neural methods"
             )
     requested = set(methods)
     d.infer = bool(p_value)
@@ -265,7 +290,9 @@ def select(
     if (
         d.infer
         and d.groups is not None
-        and requested.intersection((*FILTERS, *ASSOCIATION, *FORWARD, *DIRECT))
+        and requested.intersection(
+            (*FILTERS, *ASSOCIATION, *CLASSICAL, "extra_trees", *FORWARD, *DIRECT)
+        )
     ):
         import warnings
 
@@ -288,12 +315,16 @@ def select(
     tested_mi = None
     all_rows = []
     for name in methods:
-        if name in (*FILTERS, *ASSOCIATION) and screen is None:
+        if name in (*FILTERS, *ASSOCIATION, *CLASSICAL) and screen is None:
             screen = Screen(d, backend)
             screen.share_tables = bool(
                 requested.intersection(FILTERS) and requested.intersection(ASSOCIATION)
             )
-        if name in ASSOCIATION:
+        if name == "extra_trees":
+            rows = extra_trees(d)
+        elif name in CLASSICAL:
+            rows = classical(screen, name)
+        elif name in ASSOCIATION:
             if associations is None:
                 associations = association(screen, requested)
             rows = associations[name]

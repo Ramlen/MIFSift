@@ -189,10 +189,12 @@ class FeatureReport:
     prevalence: float | None
 
     @property
-    def _quick_rejected(self):
+    def _unconfirmed(self):
         if self.audit is None:
             return False
         row = self.audit.iloc[0]
+        if "confirmed" in row:
+            return bool(row.features) and not bool(row.confirmed)
         return bool(row.get("quick_rejected", False)) or (
             row.get("quick", False)
             and (

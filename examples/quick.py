@@ -35,7 +35,7 @@ def run(rows=100_000, repeats=1, start=2000):
             elapsed = perf_counter() - t
             proposed = set(r.selected_features)
             a = r.audit.iloc[0]
-            accepted = set(r.features_to_add) if method == "quick" else proposed
+            accepted = set(r.features_to_add)
             records.append(
                 dict(
                     seed=seed,

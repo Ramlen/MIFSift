@@ -4,7 +4,7 @@ MIFSift ranks candidate features for classification and measures how much they
 add to a baseline. It supports numeric and categorical columns, missing values,
 rare events, frozen binary scores and fitted classifiers. The input must fit in memory.
 
-[User guide](https://github.com/Ramlen/MIFSift#readme) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.5.0/docs/BENCHMARK.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.5.0/examples)
+[User guide](https://github.com/Ramlen/MIFSift#readme) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.6.0/docs/BENCHMARK_060.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.6.0/examples)
 
 ## Install
 
@@ -56,6 +56,10 @@ print(result.audit)
   `features_to_add`, the proposal before the final check in `selected_features`
   and the reason in `audit.quick_reason`. An empty list is a valid outcome.
   Remove any columns unavailable at prediction time before calling the function.
+- When starting from scratch, `quick_select` and `recommend` can return a
+  provisional list with `UnconfirmedSelectionWarning` after a failed audit.
+  Set `on_failure="reject"` or read `confirmed_features` for strict acceptance.
+  Additions to an existing baseline always require a positive validation result.
 - `select` returns a pandas table with per-method ranks. Multiple selectors also
   produce a family-balanced rank. Direct metrics such as `raw_ap` evaluate both
   feature directions. The predictive selector `ap` measures held-out improvement.
@@ -65,6 +69,12 @@ print(result.audit)
   The search is heuristic. Noise may be selected on finite samples. The audit can
   show a loss, even for the winning set. Set `stability=1.0` for more conservative
   pruning based on variability across validation blocks.
+- `recommend(df, "event", strategy="tournament")` compares selectors on
+  expanding histories, refits on all pre-audit rows and checks the chosen set
+  once. Recent tuning windows receive higher weights. Use `time_windows=1`
+  for a single tuning period. Sort observations chronologically before calling.
+- The library includes `sklearn_mi`, `anova` and `extra_trees`. Normalized mRMR
+  is the default in 0.6. Use `Config(mrmr_variant="mid")` for the earlier rule.
 - Set `p_value=True` to request tests and confidence intervals. The separate
   `filter_by_q=True` option filters screening results using per-method adjusted
   p-values. Screening inference does not cover the adaptive subset search.

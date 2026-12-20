@@ -301,7 +301,7 @@ def test_full_catalogue_no_inference_changes_score():
     )
     plain = select(x, y, **kw)
     r = select(x, y, p_value=True, n_bootstrap=29, **kw)
-    assert len(r) == len(METHODS) * 3 and len(METHODS) == 27
+    assert len(r) == len(METHODS) * 3 and len(METHODS) == 30
     assert r.p_value.between(0, 1).all() and r.q_value.between(0, 1).all()
     assert (r.ci_low <= r.ci_high).all()
     pd.testing.assert_frame_equal(

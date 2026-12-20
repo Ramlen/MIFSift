@@ -35,7 +35,7 @@ def test_two_argument_call_and_issue_explanations():
 
 def test_all_numeric_time_order_and_control_never_changes_search():
     df = demo()[["x", "event"]]
-    options = dict(device="cpu", return_report=True, max_rows=1200)
+    options = dict(device="cpu", return_report=True, max_rows=1200, on_failure="reject")
     a = quick_select(df, "event", **options)
     df.loc[2400:, "x"] = 1 - df.loc[2400:, "x"]
     b = quick_select(df, "event", **options)
@@ -49,7 +49,7 @@ def test_all_numeric_time_order_and_control_never_changes_search():
     assert (np.diff(a._screen) > 0).all() and a._screen.max() < 1800
     view = visualize(a, df, "event")
     assert view.profiles["x"].n == 720
-    assert quick_select(df, "event", max_rows=1200, device="cpu") == []
+    assert quick_select(df, "event", max_rows=1200, device="cpu", on_failure="reject") == []
 
 
 def test_explicit_splits_and_categories_are_training_only():
@@ -190,7 +190,7 @@ def test_few_events_and_concentrated_gain_cannot_be_rubber_stamped():
     df.loc[2400:, "event"] = 0
     df.loc[2400:, "x"] = 0.0
     df.loc[2400, ["x", "event"]] = 1
-    r = quick_select(df, "event", ["x"], return_report=True, device="cpu")
+    r = quick_select(df, "event", ["x"], return_report=True, device="cpu", on_failure="reject")
     assert r.audit.quick_reason.item() == "insufficient_blocks"
     assert r.selected_features == ["x"] and r.features_to_add == []
 

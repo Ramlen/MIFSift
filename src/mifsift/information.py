@@ -178,96 +178,163 @@ class Screen:
         return records
 
 
+def mrmr_components(mi, null_mi, hx, hy, mean_pair, max_pair):
+    """Bounded relevance times the average fraction of X entropy left by one reference."""
+    relevance = np.clip((mi - null_mi) / hy, 0.0, 1.0)
+    fraction = np.clip(mean_pair / np.maximum(hx, 1e-12), 0.0, 1.0)
+    # A single deterministic copy must not be rescued by averaging over weak references.
+    score = np.where(hx - max_pair < 1e-12, 0.0, relevance * (1.0 - fraction))
+    return relevance, fraction, score
+
+
+def _mrmr_trace(pairs, n_given, mi, null, hx, hy, normalized):
+    """Reconstruct every prefix from pair contributions, including the empty prefix."""
+    refs = [(None, 0.0, 0.0), *pairs]
+    pair_mi = np.array([v for _, v, _ in refs])
+    maximum = np.maximum.accumulate(pair_mi)
+    means = np.cumsum(pair_mi) / np.arange(len(refs)).clip(min=1)
+    mid = mi - means
+    _, fraction, score = mrmr_components(mi, null, hx, hy, means, maximum)
+    if not normalized:
+        score = mid / hy
+    return tuple(
+        dict(
+            reference_count=j,
+            reference=name,
+            source="marginal" if not j else "conditional" if j <= n_given else "selected",
+            pair_mi=float(v) if j else None,
+            cmi=float(cmi) if j else None,
+            mid_nats=float(mid[j]),
+            redundancy_fraction=float(fraction[j]),
+            redundant=bool(hx - maximum[j] < 1e-12),
+            score=float(score[j]),
+        )
+        for j, (name, v, cmi) in enumerate(refs)
+    )
+
+
 def forward(d, method, top_k, min_score, device):
-    """Greedy MID/JMI/CMIM. One update per reference, no full pairwise matrix."""
+    """Greedy mRMR/JMI/CMIM. One update per reference, no full pairwise matrix by default."""
     cfg = d.cfg
     names = d.features
+    normalized = method == "mrmr" and cfg.mrmr_variant == "normalized"
+    correct = normalized and cfg.bias_correction
+    metric = {
+        "mrmr": "normalized_mrmr" if normalized else "mid_over_hy",
+        "jmi": "mean_cmi_over_hy",
+        "cmim": "min_cmi_over_hy",
+    }[method]
     # Greedy passes reuse the same compact columns many times.
     xs = [d.codes(c) for c in names]
-    rel, hx = [], []
+    rel, hx, null = [], [], []
     for cols in chunks(xs, cfg.feature_batch_size):
-        v, h, _ = info(tables(cols, d.y, d.k, cfg, device))
+        tab = tables(cols, d.y, d.k, cfg, device)
+        v, h, _ = info(tab)
         rel.extend(v)
         hx.extend(h)
+        if correct:
+            null.extend(expected(tab))
     rel, hx = np.array(rel), np.array(hx)
+    null = np.array(null) if correct else np.zeros(len(names))
     hy = ent(np.bincount(d.y))
     total = np.zeros(len(names))
     pair_conditional = np.zeros(len(names))
     smallest = np.full(len(names), np.inf)
+    largest = np.zeros(len(names))
+    strongest = np.full(len(names), -1, dtype=int)
+    trace = [[] for _ in names] if method == "mrmr" and cfg.mrmr_trace else None
     exhausted = hx < 1e-12
     remaining = list(range(len(names)))
-    size = 0
+    refs = []
 
-    def update(z):
-        nonlocal size
-        size += 1
+    def update(name, z):
+        refs.append(name)
         for idx in chunks(remaining, cfg.feature_batch_size):
             cols = [xs[i] for i in idx]
+            cube = tables(cols, d.y, d.k, cfg, device, z)
             if method == "mrmr":
-                # Audit the MID approximation on the very same counts. For each S:
-                # I(X;Y|S) - (I(X;Y)-I(X;S)) = I(X;S|Y).
-                cube = tables(cols, d.y, d.k, cfg, device, z)
-                pair_conditional[idx] += info(cube)[0]
+                # I(X;Y|S) - (I(X;Y)-I(X;S)) = I(X;S|Y) for raw MI in both modes.
+                cmi = info(cube)[0]
+                pair_conditional[idx] += cmi
                 x_s = cube.sum(axis=3).transpose(0, 2, 1)[:, None, :, :]
-                v, _, _ = info(x_s)
+                v = info(x_s)[0]
+                strongest[idx] = np.where(v > largest[idx], len(refs) - 1, strongest[idx])
+                largest[idx] = np.maximum(largest[idx], v)
                 exhausted[idx] |= hx[idx] - v < 1e-12
+                if trace is not None:
+                    for i, pair, cond in zip(idx, v, cmi):
+                        trace[i].append((name, pair, cond))
             else:
-                v, residual_h, _ = info(tables(cols, d.y, d.k, cfg, device, z))
+                v, residual_h, _ = info(cube)
                 exhausted[idx] |= residual_h < 1e-12
+                smallest[idx] = np.minimum(smallest[idx], v)
             total[idx] += v
-            smallest[idx] = np.minimum(smallest[idx], v)
 
     for name in d.given:
-        update(d.codes(name))
+        update(name, d.codes(name))
     records = []
     while remaining:
-        if not size:
-            value = rel
-        elif method == "mrmr":
-            value = rel - total / size
-        elif method == "jmi":
-            value = total / size
+        size = len(refs)
+        if method == "mrmr":
+            mean_pair = total / max(1, size)
+            mid = rel - mean_pair
+            relevance, fraction, adjusted = mrmr_components(rel, null, hx, hy, mean_pair, largest)
+            scores = adjusted if normalized else mid / hy
+            value = scores * hy if normalized else mid
         else:
-            value = smallest
-        scores = value / hy
-        ranked = sorted(remaining, key=lambda i: (exhausted[i], -scores[i], i))
-        best = ranked[0]
+            value = rel if not size else total / size if method == "jmi" else smallest
+            scores = value / hy
+
+        def order(i, scores=scores):
+            return exhausted[i], -scores[i], i
+
+        best = min(remaining, key=order)
         stop = (
             exhausted[best]
             or scores[best] <= min_score
             or (top_k is not None and len(records) >= top_k)
         )
-        for i in ranked if stop else [best]:
-            records.append(
-                dict(
-                    feature=names[i],
-                    score=scores[i],
-                    metric={
-                        "mrmr": "mid_over_hy",
-                        "jmi": "mean_cmi_over_hy",
-                        "cmim": "min_cmi_over_hy",
-                    }[method],
-                    mi=rel[i],
-                    nmi=rel[i] / hy,
-                    target_entropy=hy,
-                    feature_entropy=hx[i],
-                    redundancy=total[i] / size if size and method == "mrmr" else np.nan,
-                    mean_cmi=pair_conditional[i] / size if size and method == "mrmr" else np.nan,
-                    omitted_term=max(0.0, pair_conditional[i] / size - value[i])
-                    if size and method == "mrmr"
-                    else np.nan,
-                    criterion_nats=value[i],
-                    reference_count=size,
-                    redundant=bool(exhausted[i]),
-                    conditioning="pairwise" if size else "marginal",
-                    selected=not stop,
-                    n_scored=d.n,
-                    device=device,
-                )
+        for i in sorted(remaining, key=order) if stop else [best]:
+            record = dict(
+                feature=names[i],
+                score=scores[i],
+                metric=metric,
+                mi=rel[i],
+                nmi=rel[i] / hy,
+                target_entropy=hy,
+                feature_entropy=hx[i],
+                redundancy=total[i] / size if size and method == "mrmr" else np.nan,
+                mean_cmi=pair_conditional[i] / size if size and method == "mrmr" else np.nan,
+                omitted_term=max(0.0, pair_conditional[i] / size - mid[i])
+                if size and method == "mrmr"
+                else np.nan,
+                criterion_nats=value[i],
+                reference_count=size,
+                redundant=bool(exhausted[i]),
+                conditioning="pairwise" if size else "marginal",
+                selected=not stop,
+                n_scored=d.n,
+                device=device,
             )
+            if method == "mrmr":
+                record.update(
+                    mrmr_variant=cfg.mrmr_variant,
+                    null_mi=null[i] if correct else np.nan,
+                    relevance=relevance[i],
+                    redundancy_fraction=fraction[i],
+                    max_redundancy=largest[i] if size else np.nan,
+                    most_redundant_with=refs[strongest[i]] if strongest[i] >= 0 else None,
+                    mid_nats=mid[i],
+                )
+                if trace is not None:
+                    record["mrmr_trace"] = _mrmr_trace(
+                        trace[i], len(d.given), rel[i], null[i], hx[i], hy, normalized
+                    )
+                    trace[i].clear()
+            records.append(record)
         if stop:
             break
         remaining.remove(best)
         if remaining:
-            update(xs[best])
+            update(names[best], xs[best])
     return records

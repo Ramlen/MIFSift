@@ -7,7 +7,7 @@ from scipy import stats
 from scipy.special import xlogy
 
 from .direct import both_directions
-from .information import expected, info
+from .information import expected, info, mrmr_components
 from .metrics import _correlation, _eta, _kendall, _pearson_values
 
 FIELDS = ["p_value", "q_value", "ci_low", "ci_high", "passes_fdr", "p_method", "ci_method"]
@@ -384,7 +384,7 @@ def screen_tests(screen, rows, method):
         r.update(test)
 
 
-def _criterion(x, y, refs, k, hy, method):
+def _criterion(x, y, refs, k, hy, method, cfg):
     """Fixed-reference greedy criterion in a bootstrap sample."""
     terms = []
     for s in refs:
@@ -394,8 +394,12 @@ def _criterion(x, y, refs, k, hy, method):
         else:
             terms.append(info(a[None])[0][0])
     if method == "mrmr":
-        rel = info(contingency(x, y, None, k)[None])[0][0]
-        return (rel - np.mean(terms)) / hy
+        tab = contingency(x, y, None, k)[None]
+        rel, hx, _ = info(tab)
+        if cfg.mrmr_variant == "normalized":
+            null = expected(tab)[0] if cfg.bias_correction else 0.0
+            return float(mrmr_components(rel[0], null, hx[0], hy, np.mean(terms), max(terms))[2])
+        return (rel[0] - np.mean(terms)) / hy
     return (np.mean(terms) if method == "jmi" else min(terms)) / hy
 
 
@@ -421,7 +425,16 @@ def greedy_tests(d, rows, method):
         r["inference_scope"] = "fixed_references"
         if not refs or (len(refs) == 1 and method != "mrmr"):
             a = contingency(x, d.y, refs[0] if refs else None, d.k)
-            r.update(table_test(d, a, r["score"], "nmi", hy_total=hy))
+            if r.get("mrmr_variant") == "normalized" and d.cfg.bias_correction:
+                # The first score is the positive part of corrected NMI. Transform
+                # its signed interval by the same monotone projection as the score.
+                signed = (r["mi"] - r["null_mi"]) / hy
+                test = table_test(d, a, signed, "corrected_nmi", hy_total=hy)
+                test["ci_low"] = max(0.0, test["ci_low"])
+                test["ci_high"] = max(0.0, test["ci_high"])
+                r.update(test)
+            else:
+                r.update(table_test(d, a, r["score"], "nmi", hy_total=hy))
         else:
             if groups is None:
                 # Singletons cannot supply a different X under the fitted conditional null.
@@ -433,11 +446,16 @@ def greedy_tests(d, rows, method):
             draws = np.empty(d.B)
             null = np.empty(d.B)
             for i, idx in enumerate(stratified(d.y, d.seed, d.B)):
-                draws[i] = _criterion(x[idx], d.y[idx], [s[idx] for s in refs], d.k, hy, method)
+                draws[i] = _criterion(
+                    x[idx], d.y[idx], [s[idx] for s in refs], d.k, hy, method, d.cfg
+                )
                 sim = x[order[first + rng.integers(length)]]
-                null[i] = _criterion(sim, d.y, refs, d.k, hy, method)
+                null[i] = _criterion(sim, d.y, refs, d.k, hy, method, d.cfg)
             ci = deviation_interval(
-                draws, r["score"], d.level, (-np.inf if method == "mrmr" else 0.0, 1.0)
+                draws,
+                r["score"],
+                d.level,
+                (-np.inf if r.get("mrmr_variant") == "mid" else 0.0, 1.0),
             )
             r.update(
                 result(

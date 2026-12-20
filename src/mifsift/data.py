@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -57,6 +58,8 @@ class Config:
     cat_onehot_limit: int = 12
     cat_pilot_size: int = 50_000
     cat_metric: str = "ap"
+    mrmr_variant: str = "normalized"
+    mrmr_trace: bool = False
 
     @property
     def temporal(self):
@@ -94,6 +97,10 @@ class Config:
             not isinstance(self.bin_sample, int) or self.bin_sample < 2
         ):
             raise ValueError("bin_sample must be None or an integer >= 2")
+        if self.mrmr_variant not in ("normalized", "mid"):
+            raise ValueError("Choose mrmr_variant='normalized' or 'mid'")
+        if not isinstance(self.mrmr_trace, (bool, np.bool_)):
+            raise ValueError("mrmr_trace must be boolean")
         options = ("native", "auto", "ordered", "frequency", "onehot")
         if (
             not isinstance(self.cat_overrides, Mapping)
@@ -181,6 +188,8 @@ class Data:
         device,
         random_state,
         config,
+        *,
+        defer_object_types=False,
     ):
         if not isinstance(data, pd.DataFrame):
             if hasattr(data, "to_pandas"):
@@ -269,23 +278,53 @@ class Data:
         self.cats = set(_names(categorical))
         if not self.cats.issubset(data.columns):
             raise ValueError("Unknown categorical feature")
+        self.pending_types = []
+        self.numeric_objects = set()
+        self._warned_types = set()
         for col in cols:
             s = data[col]
-            if is_bool_dtype(s.dtype) or not is_numeric_dtype(s.dtype):
-                # Object arrays often mix real numbers and text in separate columns.
-                if s.dtype == object and pd.api.types.infer_dtype(s, skipna=True) in (
-                    "integer",
-                    "floating",
-                    "mixed-integer-float",
-                    "decimal",
-                ):
-                    continue
+            if s.dtype == object and col not in self.cats:
+                # With a holdout, even the type of an object array is learned on discovery.
+                self.pending_types.append(col)
+            elif is_bool_dtype(s.dtype) or not is_numeric_dtype(s.dtype):
                 self.cats.add(col)
-        if set(self.cfg.cat_overrides) - self.cats:
-            raise ValueError("cat_overrides keys must identify categorical inputs")
+        if not defer_object_types:
+            self.resolve_types()
         self.temporal = self.cfg.temporal and bool(self.cats.intersection(cols))
         self._profile = {}
         self.bin_device = "cpu"
+
+    def subset_frame(self, rows, columns):
+        """Take only the requested cells, without copying unused history or audit rows."""
+        return pd.DataFrame(
+            {col: self.frame[col].array.take(rows) for col in columns},
+            index=self.frame.index.take(rows),
+            copy=False,
+        )
+
+    def resolve_types(self, screen=None):
+        """Lock ambiguous column roles on discovery, before any tuning or audit."""
+        for col in self.pending_types:
+            values = self.frame[col]
+            if screen is not None:
+                values = values.iloc[screen]
+            if pd.api.types.infer_dtype(values, skipna=True) in (
+                "integer",
+                "floating",
+                "mixed-integer-float",
+                "decimal",
+            ):
+                self.numeric_objects.add(col)
+            else:
+                self.cats.add(col)
+        self.pending_types.clear()
+        if set(self.cfg.cat_overrides) - self.cats:
+            raise ValueError("cat_overrides keys must identify categorical inputs")
+        if screen is not None and not self.temporal and self.cfg.temporal:
+            if self.cats.intersection(self.features + self.given):
+                raise ValueError(
+                    "Temporal encoders require chronological=True or cat_order='random'"
+                )
 
     @cached_property
     def folds(self):
@@ -333,15 +372,31 @@ class Data:
             raise ValueError("cv yielded no folds")
         return out
 
-    def numerical(self, col, rows=None):
-        s = self.frame[col]
-        if rows is not None:
-            s = s.iloc[rows]
-        v = s.to_numpy(dtype=np.float64, na_value=np.nan, copy=False)
+    def numeric_values(self, col, s):
+        try:
+            v = s.to_numpy(dtype=np.float64, na_value=np.nan, copy=False)
+        except (ValueError, TypeError):
+            if col not in self.numeric_objects:
+                raise
+            if col not in self._warned_types:
+                warnings.warn(
+                    f"Column {col!r} was numeric on discovery. Treating later "
+                    "non-numeric values as missing. Use categorical for nominal data.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+                self._warned_types.add(col)
+            v = pd.to_numeric(s, errors="coerce").to_numpy(dtype=np.float64, na_value=np.nan)
         if np.isinf(v).any():
             v = v.copy()
             v[np.isinf(v)] = np.nan
         return v
+
+    def numerical(self, col, rows=None):
+        s = self.frame[col]
+        if rows is not None:
+            s = s.iloc[rows]
+        return self.numeric_values(col, s)
 
     def profile(self, col):
         if col not in self._profile:
