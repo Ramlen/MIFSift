@@ -9,11 +9,12 @@ import pipeline
 from guides import GUIDES, PAGES
 from methods import METHODS
 from parameters import PARAMS
-from reports import TABLES
+from reports import NORMALIZATION, TABLES
 from settings import CONFIG
 
 import mifsift as ms
 from mifsift.consensus import FAMILY
+from mifsift.normalization import MODES
 
 API = {**catalog.API, **pipeline.API}
 ARGS = {**PARAMS, **pipeline.PARAMS}
@@ -129,6 +130,8 @@ def make_api(key, used):
         links = list(dict.fromkeys([k for k in API if k.startswith(parent + ".")] + links))
     if key in {"select", "quick_select", "recommend", "Config", "MIFSiftSelector"}:
         links = ["custom_metrics", *links]
+    if key in {"select", "recommend", "Config"}:
+        links = ["normalization", "vector_mi", *links]
     return Page(
         key, group, key, title, intro, example, links, sig, params, sections, (typ, description)
     )
@@ -156,8 +159,14 @@ def method_page(key, entry):
         fields[2:] = ["score_up", "score_down", "direction"]
     elif key == "pair_mi":
         fields[2:] = ["pair_partner", "pair_gain"]
+    elif key == "unique_mi":
+        fields[2:] = ["unique_mi", "without_mi", "joint_mi"]
+    elif key == "shapley_mi":
+        fields[2:] = ["shapley_mi", "shapley_se", "joint_score"]
     code = "table = ms.select(\n" + args.rstrip() + "\n)\nprint(table[" + repr(fields) + "])"
     links = ["select", "report", "inference", *entry.links.split()]
+    if key in {"mi", "stats", "pair_mi", "unique_mi", "shapley_mi"}:
+        links.insert(1, "normalization")
     if key in {"tree", "boost", "newton", "catboost", "catboost_batch", "permutation"}:
         details.append(
             (
@@ -184,6 +193,7 @@ def method_page(key, entry):
 
 def build_pages():
     check_keys(METHODS, ms.METHODS, "METHODS")
+    check_keys(NORMALIZATION, MODES, "MI normalizations")
     check_keys(CONFIG, [f.name for f in fields(ms.Config)], "Config")
     check_keys([*API, "METHODS"], object_names(), "API")
     used = set()
@@ -195,7 +205,15 @@ def build_pages():
             "Справочник MIFSift",
             "Отбирайте признаки для классификации, проверяйте пользу новых входов и сравнивайте методы на будущих периодах.",
             'r = ms.quick_select(df, "fraud", return_report=True)\nprint(r.confirmed_features)\nprint(r.audit[["decision", "baseline", "score", "gain"]])',
-            ["data", "custom_metrics", "strategies", "inference", "compute"],
+            [
+                "data",
+                "normalization",
+                "vector_mi",
+                "custom_metrics",
+                "strategies",
+                "inference",
+                "compute",
+            ],
         )
     ]
     for key in ["quick_select", "select", "recommend", "visualize", "device_info", *API]:
@@ -240,8 +258,19 @@ def build_pages():
             )
         )
     for key, (title, intro, sections, code, links) in GUIDES.items():
+        tables = [("Знаменатели семи шкал", NORMALIZATION)] if key == "normalization" else []
         pages.append(
-            Page(key, HOWTO, title, "Практика", intro, code, links.split(), sections=sections)
+            Page(
+                key,
+                HOWTO,
+                title,
+                "Практика",
+                intro,
+                code,
+                links.split(),
+                sections=sections,
+                tables=tables,
+            )
         )
     keys = [p.key for p in pages]
     if len(set(keys)) != len(keys):

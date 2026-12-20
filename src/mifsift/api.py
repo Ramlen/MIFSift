@@ -20,6 +20,7 @@ from .interactions import interactions
 from .kolmogorov import kolmogorov
 from .metrics import statistics
 from .models import cat_extension, predictive, report_predictive
+from .normalization import MODES
 from .objective import RANKING, Objective
 from .paired import prepare
 
@@ -28,6 +29,7 @@ FILTERS = ("mi", "stats", "entropy", *CORRELATIONS)
 FORWARD = ("mrmr", "jmi", "cmim")
 PROBES = ("tree", "boost", "newton", "catboost", "catboost_batch", "permutation")
 NEURAL = ("mine", "minerva")
+VECTOR = ("unique_mi", "shapley_mi")
 METHODS = (
     FILTERS
     + ASSOCIATION
@@ -38,6 +40,7 @@ METHODS = (
     + RANKING
     + PROBES
     + NEURAL
+    + VECTOR
 )
 
 
@@ -75,6 +78,11 @@ def _filter(rows, method):
         if method not in ("mi", "stats"):
             for key in ("p_value", "q_value", "passes_fdr"):
                 rec.pop(key, None)
+            if "mi_normalization" in rec:
+                rec.pop("mi_normalization")
+                rec.pop("mi_denominator")
+                for mode in MODES:
+                    rec.pop("score_" + mode, None)
         if method in CORRELATIONS:
             nominal = "eta" in r
             key = "eta" if nominal else method
@@ -175,6 +183,10 @@ def select(
     extra_trees: joint CPU impurity importance. Its permutation test uses the global null.
     ks: weighted within-stratum two-sample CDF distance for an ordered feature and binary target.
     pair_mi: best corrected joint information gain over the two individual signals.
+    unique_mi: information lost when removing a candidate from the full discrete vector.
+    shapley_mi: average information added along exact or sampled candidate orders.
+    Config(mi_normalization="target", mi_report_all=False): discrete MI score scale and
+        optional display of all scales for mi, stats, pair_mi, unique_mi and shapley_mi.
     permutation: loss of held-out quality after permuting one column of a joint booster.
     Config(cat_encoding="auto"): select training-only encoders per sklearn feature and fold.
         With cat_order="time" and categorical inputs, keep rows in chronological order.
@@ -282,6 +294,7 @@ def select(
             *CLASSICAL,
             "extra_trees",
             "pair_mi",
+            *VECTOR,
             *FORWARD,
             *NEURAL,
         }
@@ -289,7 +302,9 @@ def select(
             metric not in ("logloss", "custom") and set(methods) & {"tree", "boost", "permutation"}
         ):
             raise ValueError(
-                "Multiclass supports mi/entropy/chi2/g_test/sklearn_mi/anova/extra_trees/pair_mi/mrmr/jmi/cmim, tree/boost/permutation with logloss or a callable and neural methods"
+                "Multiclass supports mi/entropy/chi2/g_test/sklearn_mi/anova/extra_trees/"
+                "pair_mi/unique_mi/shapley_mi/mrmr/jmi/cmim, tree/boost/permutation with "
+                "logloss or a callable and neural methods"
             )
     requested = set(methods)
     d.infer = bool(p_value)
@@ -309,7 +324,17 @@ def select(
         d.infer
         and d.groups is not None
         and requested.intersection(
-            (*FILTERS, *ASSOCIATION, *CLASSICAL, "extra_trees", "pair_mi", "ks", *FORWARD, *DIRECT)
+            (
+                *FILTERS,
+                *ASSOCIATION,
+                *CLASSICAL,
+                "extra_trees",
+                "pair_mi",
+                "ks",
+                *VECTOR,
+                *FORWARD,
+                *DIRECT,
+            )
         )
     ):
         import warnings
@@ -329,11 +354,14 @@ def select(
         d._code_budget = 64 * 1024**2
     d.want_ranks = d.cfg.extra_metrics or metric in RANKING or bool(requested.intersection(RANKING))
     filters, newton, raw = None, None, None
-    screen = associations = None
+    screen = associations = vectors = None
     tested_mi = None
     all_rows = []
     for name in methods:
-        if name in (*FILTERS, *ASSOCIATION, *CLASSICAL, "pair_mi", "ks") and screen is None:
+        if (
+            name in (*FILTERS, *ASSOCIATION, *CLASSICAL, "pair_mi", "ks", *VECTOR)
+            and screen is None
+        ):
             screen = Screen(d, backend)
             screen.share_tables = bool(
                 requested.intersection(FILTERS) and requested.intersection(ASSOCIATION)
@@ -344,6 +372,12 @@ def select(
             rows = kolmogorov(screen)
         elif name == "pair_mi":
             rows = interactions(screen)
+        elif name in VECTOR:
+            if vectors is None:
+                from .multivariate import vector_scores
+
+                vectors = vector_scores(screen, requested.intersection(VECTOR))
+            rows = vectors[name]
         elif name in CLASSICAL:
             rows = classical(screen, name)
         elif name in ASSOCIATION:
@@ -439,6 +473,15 @@ def _display(df, selected_only, columns, infer):
             "score_down",
             "direction",
             "pair_partner",
+            "mi_normalization",
+            "joint_mi",
+            "joint_score",
+            "joint_states",
+            "singleton_fraction",
+            "unique_mi",
+            "shapley_mi",
+            "shapley_exact",
+            "vector_duplicate_of",
             "encoder",
             "combined_rank",
             "combined_score",

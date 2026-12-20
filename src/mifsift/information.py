@@ -12,6 +12,7 @@ from sklearn.metrics.cluster import expected_mutual_information
 
 from .backend import tables
 from .data import chunks
+from .normalization import denominator, divide, metric_name, report_fields
 
 
 def ent(counts):
@@ -152,18 +153,21 @@ class Screen:
             for _ in range(n_permutations):
                 perm = info(tables(block, self.shuffle(rng), *args))[0]
                 hits += perm >= raw - 1e-12
+            values = raw - null
+            scores = divide(values, denominator(d.cfg.mi_normalization, hx, hy))
+            target_fraction = divide(raw, hy)
             for i, name in enumerate(names):
-                denom = hy[i]
                 records.append(
                     dict(
                         feature=name,
-                        score=(raw[i] - null[i]) / denom if denom > 1e-13 else 0.0,
-                        metric="corrected_nmi" if d.cfg.bias_correction else "nmi",
+                        score=scores[i],
+                        metric=metric_name(d.cfg),
                         mi=raw[i],
-                        nmi=raw[i] / denom if denom > 1e-13 else 0.0,
+                        nmi=target_fraction[i],
                         null_mi=null[i] if d.cfg.bias_correction else np.nan,
                         feature_entropy=hx[i],
-                        target_entropy=denom,
+                        target_entropy=hy[i],
+                        **report_fields(d.cfg, values[i], hx[i], hy[i]),
                         conditioning=self.scope,
                         n_scored=len(y),
                         device=self.device,

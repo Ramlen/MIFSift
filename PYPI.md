@@ -4,7 +4,7 @@ MIFSift ranks candidate features for classification and measures how much they
 add to a baseline. It supports numeric and categorical columns, missing values,
 rare events, frozen binary scores and fitted classifiers. The input must fit in memory.
 
-[User guide](https://github.com/Ramlen/MIFSift#readme) · [API reference](https://github.com/Ramlen/MIFSift/blob/v0.8.1/docs/reference/API.md) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.8.1/docs/BENCHMARK_080.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.8.1/examples)
+[User guide](https://github.com/Ramlen/MIFSift#readme) · [API reference](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/reference/API.md) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/BENCHMARK_080.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.8.2/examples)
 
 ## Install
 
@@ -17,6 +17,33 @@ The base package uses NumPy, pandas, SciPy, scikit-learn and threadpoolctl.
 Install the optional `torch` extra for GPU histograms, MINE and MINERVA, or the
 `catboost` extra for CatBoost. Install `mifsift[viz]` for Matplotlib figures and standalone HTML. The `all` extra includes all three. Use a PyTorch build
 compatible with your accelerator.
+
+## Vector mutual information in 0.8.2
+
+For small, discrete candidate sets, `unique_mi` measures the information lost
+when dropping a column. `shapley_mi` averages contributions over feature
+orders and can share credit between redundant inputs. The report includes
+`joint_mi` for the whole candidate vector given the protected inputs.
+Both methods use observed discrete states on the CPU. High singleton rates
+make empirical joint information unreliable.
+
+```python
+import numpy as np
+from mifsift import Config, select
+
+a, b, c = np.tile(np.indices((2, 2, 2)).reshape(3, -1), 200)
+report = select(
+    np.column_stack([a, b, c]), a ^ b ^ c,
+    method=["mi", "pair_mi", "unique_mi", "shapley_mi"],
+    config=Config(bins=2, mi_normalization="target", mi_report_all=True),
+)
+print(report[["method", "feature", "score", "score_feature", "joint_mi"]])
+```
+
+The default scale remains target entropy. Discrete MI scores also support
+`feature`, `geometric`, `arithmetic`, `min`, `max` and `none` (nats).
+Chance correction is a separate setting. See the [guide](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/MULTIVARIATE_MI.md)
+and [comparison with 0.8.1](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/BENCHMARK_082.md).
 
 ## Custom business metrics in 0.8.1
 
@@ -40,7 +67,7 @@ def cost(y_true, y_score, *, amount):
 
 MIFSift aligns the additional data with validation rows and bootstrap samples.
 A column referenced by name is excluded from automatic feature discovery.
-Positive gain always indicates improvement. See the [complete examples](https://github.com/Ramlen/MIFSift/blob/v0.8.1/examples/business_metrics.py) and [metric reference](https://github.com/Ramlen/MIFSift/blob/v0.8.1/docs/reference/API.md#custom_metrics).
+Positive gain always indicates improvement. See the [complete examples](https://github.com/Ramlen/MIFSift/blob/v0.8.2/examples/business_metrics.py) and [metric reference](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/reference/API.md#custom_metrics).
 
 ## Compare features
 

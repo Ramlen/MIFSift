@@ -11,6 +11,7 @@ from pages import build_pages
 from reports import REASONS, TABLES
 
 import mifsift as ms
+from mifsift.normalization import MODES
 
 
 def validate(table, name):
@@ -194,6 +195,84 @@ def custom_scenarios(df):
     print("Checked custom metrics, directions, multiclass, metadata and selector integration.")
 
 
+def information_scenarios(df):
+    """Verify displayed scales and the additive identity before rank filtering."""
+    settings = dict(
+        data=df,
+        target="fraud",
+        features=["velocity", "channel", "noise"],
+        conditional=["amount"],
+        device="cpu",
+    )
+    methods = ["mi", "stats", "pair_mi", "unique_mi", "shapley_mi"]
+    for mode in MODES:
+        cfg = ms.Config(bins=2, mi_normalization=mode, mi_report_all=True)
+        frame = ms.select(**settings, method=methods, config=cfg, p_value=True, n_bootstrap=16)
+        validate(frame, "report")
+        for key in MODES:
+            assert "score_" + key in frame
+        assert frame.mi_normalization.eq(mode).all()
+        np.testing.assert_allclose(frame.score, frame["score_" + mode], atol=1e-12)
+        columns = frame[frame.method.isin(("mi", "stats"))]
+        np.testing.assert_allclose(columns.nmi, columns.mi / columns.target_entropy, atol=1e-12)
+        np.testing.assert_allclose(columns.score_none, columns.mi - columns.null_mi, atol=1e-12)
+        unique = frame[frame.method == "unique_mi"]
+        shares = frame[frame.method == "shapley_mi"]
+        np.testing.assert_allclose(
+            unique.unique_mi + unique.without_mi, unique.joint_mi, atol=1e-12
+        )
+        np.testing.assert_allclose(
+            shares.criterion_nats.sum(), shares.joint_mi - shares.joint_null_mi, atol=1e-12
+        )
+        np.testing.assert_allclose(shares.shapley_mi.sum(), shares.joint_mi, atol=1e-12)
+        if mode in ("target", "none"):
+            np.testing.assert_allclose(shares.score.sum(), shares.joint_score, atol=1e-12)
+        assert shares.shapley_exact.all() and shares.shapley_se.eq(0).all()
+        assert unique.p_method.str.startswith("unique_").all()
+        assert shares.p_method.str.startswith("shapley_endpoints_").all()
+        for table in (unique, shares):
+            assert table.resamples.eq(16).all()
+            assert table.ci_method.eq("vector_stratified_absolute_bootstrap").all()
+    sampled = ms.select(
+        **settings,
+        method="shapley_mi",
+        config=ms.Config(bins=2, shapley_exact_max=0, shapley_permutations=12),
+    )
+    validate(sampled, "report")
+    assert not sampled.shapley_exact.any()
+    assert sampled.shapley_permutations.eq(12).all()
+    np.testing.assert_allclose(sampled.score.sum(), sampled.joint_score, atol=1e-12)
+    # Within each stratum the columns encode the same levels, but the
+    # mapping changes from identity to complementation between strata.
+    z = np.arange(len(df)) % 2
+    signal = (df.velocity.to_numpy() > 1).astype(int)
+    copies = df.assign(original=signal, recoded=signal ^ z, stratum=z)
+    aliases = ms.select(
+        copies,
+        "fraud",
+        features=["original", "recoded"],
+        conditional=["stratum"],
+        categorical=["original", "recoded", "stratum"],
+        device="cpu",
+        method=["unique_mi", "shapley_mi"],
+        config=ms.Config(bins=2, shapley_exact_max=0, shapley_permutations=1),
+    )
+    assert aliases[aliases.method == "unique_mi"].redundant.all()
+    shared = aliases[aliases.method == "shapley_mi"].set_index("feature")
+    assert shared.loc["recoded", "vector_duplicate_of"] == "original"
+    np.testing.assert_allclose(shared.score, shared.joint_score / 2, atol=1e-12)
+    assert shared.shapley_se.isna().all()
+    mixed = ms.recommend(
+        **settings,
+        method=["unique_mi", "shapley_mi"],
+        config=ms.Config(bins=2),
+        final_model="boost",
+        on_failure="reject",
+    )
+    validate(mixed.report, "report")
+    print(f"Checked {len(MODES)} MI scales, conditional contributions and Shapley additivity.")
+
+
 def main():
     pages = build_pages()
     source = os.getcwd()
@@ -219,6 +298,7 @@ def main():
             print(f"Executed {len(pages)} examples.")
             scenarios(ns["df"])
             custom_scenarios(ns["df"])
+            information_scenarios(ns["df"])
         finally:
             os.chdir(source)
 

@@ -8,7 +8,7 @@ import pandas as pd
 _FAMILIES = {
     "information": ("mi", "stats", "g_test", "sklearn_mi"),
     "association": ("chi2", "hellinger", "ks"),
-    "interaction": ("pair_mi",),
+    "interaction": ("pair_mi", "unique_mi", "shapley_mi"),
     "sequential": ("mrmr", "cmim", "jmi"),
     "correlation": ("pearson", "spearman", "kendall", "anova"),
     "direct": ("raw_roc_auc", "raw_ap", "raw_pr_auc"),

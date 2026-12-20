@@ -36,7 +36,8 @@
         if (top < 10 || top > nav.clientHeight - 38) nav.scrollTop = link.offsetTop - 100;
       } else link.removeAttribute("aria-current");
     }
-    clearSearch();
+    // A user may already be typing after requesting the preceding page.
+    if (document.activeElement!==input) clearSearch();
     toggle(false);
     document.title = page.id === "start" ? title : page.dataset.name + " · " + title;
     if (target && target !== page && page.contains(target)) target.scrollIntoView();
@@ -62,10 +63,13 @@
     const tokens=q.split(" ");
     const found=[];
     for (const item of index) {
-      const exact = item.rows.indexOf(q);
+      const field = q.startsWith(item.name+" ") ? q.slice(item.name.length+1) : q;
+      const exact = item.rows.indexOf(field);
       const row = exact<0 ? item.rows.findIndex(v=>v.includes(q)) : exact;
+      // Link field names to the defining signature before method-level summaries.
+      const definition = exact>=0 && (item.page.id==="Config" || field!==q);
       const score = item.name === q ? 10 : item.name.startsWith(q) ? 9
-        : item.rows.includes(q) ? 8 : item.name.includes(q) ? 7
+        : definition ? 8.5 : exact>=0 ? 8 : item.name.includes(q) ? 7
         : item.label.includes(q) ? 6 : row >= 0 ? 5 : item.words.includes(q) ? 4
         : tokens.every(t => (item.name+" "+item.words).includes(t)) ? 1 : 0;
       if (score) found.push({...item,score,row});
@@ -78,7 +82,7 @@
       a.href="#"+hit.page.id;
       a.textContent=hit.page.dataset.name;
       label.textContent=hit.page.dataset.group+" · "+($(".subtitle",hit.page)?.textContent||$("p",hit.page).textContent.slice(0,95));
-      if (hit.row>=0 && [5,8].includes(hit.score)) {
+      if (hit.row>=0 && [5,8,8.5].includes(hit.score)) {
         const cell=all("tr td:first-child",hit.page)[hit.row];
         const heading=cell.closest(".table").previousElementSibling;
         a.href="#"+cell.parentElement.id;

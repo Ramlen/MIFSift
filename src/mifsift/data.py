@@ -14,6 +14,7 @@ from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold, TimeS
 
 from .backend import bucketize
 from .devices import validate_device
+from .normalization import MODES
 from .objective import Objective
 
 
@@ -67,6 +68,11 @@ class Config:
     pair_max_pairs: int = 4096
     pair_memory_mb: int = 256
     classic_max_rows: int | None = None
+    mi_normalization: str = "target"
+    mi_report_all: bool = False
+    joint_max_states: int = 65_536
+    shapley_permutations: int = 128
+    shapley_exact_max: int = 8
 
     @property
     def temporal(self):
@@ -76,7 +82,19 @@ class Config:
         )
 
     def __post_init__(self):
+        if not isinstance(self.mi_normalization, str) or self.mi_normalization not in MODES:
+            raise ValueError(f"Choose mi_normalization from {MODES}")
+        if not isinstance(self.mi_report_all, (bool, np.bool_)):
+            raise ValueError("mi_report_all must be boolean")
+        if (
+            not isinstance(self.shapley_exact_max, int)
+            or isinstance(self.shapley_exact_max, bool)
+            or not 0 <= self.shapley_exact_max <= 12
+        ):
+            raise ValueError("shapley_exact_max must be an integer in [0,12]")
         for name in (
+            "joint_max_states",
+            "shapley_permutations",
             "pair_max_pairs",
             "pair_memory_mb",
             "bins",

@@ -154,6 +154,8 @@ def render_page(p, names):
         rows = [(" ".join("`" + v + "`" for v in key.split()), val) for key, val in items.items()]
         table(["Имя", "Интерпретация"], rows)
     heading("См. также")
+    if p.key in {"vector_mi", "normalization", "unique_mi", "shapley_mi"}:
+        md.append("[Многомерная взаимная информация](../MULTIVARIATE_MI.md)")
     html.append(
         '<div class="links">'
         + "".join(f'<a href="#{k}">{escape(names[k])} ↗</a>' for k in p.links)
@@ -204,7 +206,7 @@ def build():
 <a class="brand" href="#start"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true">
 <rect width="32" height="32" rx="8" fill="#087568"/><path d="M7 23V9l9 9 9-9v14" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>MIFSift <span>{VERSION}</span></a>
 <div class="find"><span aria-hidden="true">⌕</span><input id="query" type="search" aria-label="Поиск по справочнику" placeholder="Поиск по методам, аргументам и полям" autocomplete="off"><kbd>/</kbd><div id="results" hidden></div></div>
-<a class="catalog" href="#METHODS">{len(METHODS)} метода</a></header>
+<a class="catalog" href="#METHODS">Методы · {len(METHODS)}</a></header>
 <nav aria-label="Справочник">{"".join(nav)}</nav><main>{"".join(blocks)}</main><script>{js}</script></body></html>"""
     ids = re.findall(' id="([^"]+)"', document)
     internal = set(re.findall(r'href="#([^"]+)"', document))

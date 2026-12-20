@@ -13,6 +13,7 @@ from scipy.special import xlogy
 
 from .inference import result, tail
 from .information import expected, info
+from .normalization import denominator, divide, metric_name, report_fields
 
 
 @dataclass
@@ -163,12 +164,13 @@ def _draw_gains(tab, rng, size):
                 counts = hist[support]
                 total = counts.sum()
                 samples[:, z, support, label] = rng.multinomial(total, counts / total, size)
-    joint = info(samples)[0]
+    joint, entropy, _ = info(samples)
     both = samples.reshape(size, *tab.shape)
-    return joint - info(both.sum(axis=3))[0] - info(both.sum(axis=2))[0]
+    gains = joint - info(both.sum(axis=3))[0] - info(both.sum(axis=2))[0]
+    return gains, entropy
 
 
-def _inference(d, tab, cached, gain, correction, hy, rng):
+def _inference(d, tab, cached, gain, correction, hy, scale, rng):
     # The family is fixed *before* any data-dependent exclusions. Calculations
     # are needed only for winners because a union bound protects any choice.
     family = len(d.features) - 1
@@ -183,16 +185,21 @@ def _inference(d, tab, cached, gain, correction, hy, rng):
     p_method = "pair_iut_" + "_".join(sorted({ma, mb})) + "_bonferroni"
     # Simultaneous per-candidate limits over all possible partners. Project
     # *after* centering the signed gain. The observed bias offset is held fixed.
+    mode = d.cfg.mi_normalization
+    upper = hy if mode == "none" else 1.0
     order = ceil((d.B + 1) * (1 - (1 - d.level) / family))
     if order > d.B:
-        bounds, method = (0.0, 1.0), "insufficient_partner_resolution"
+        bounds, method = (0.0, upper), "insufficient_partner_resolution"
     else:
+        center = divide(gain - correction, scale)
         errors = np.empty(d.B)
         for start in range(0, d.B, batch):
             width = min(batch, d.B - start)
-            errors[start : start + width] = np.abs(_draw_gains(tab, rng, width) - gain)
+            gains, hx = _draw_gains(tab, rng, width)
+            signed = divide(gains - correction, denominator(mode, hx, hy))
+            errors[start : start + width] = np.abs(signed - center)
         radius = np.partition(errors, order - 1)[order - 1]
-        bounds = np.clip((gain - correction + np.array([-radius, radius])) / hy, 0, 1)
+        bounds = np.clip(center + np.array([-radius, radius]), 0, upper)
         method = "pair_stratified_bootstrap_bonferroni"
     return result(
         p,
@@ -205,14 +212,22 @@ def _inference(d, tab, cached, gain, correction, hy, rng):
     )
 
 
+def _excess(gain, null):
+    # A negative expected excess must never create a positive interaction.
+    value = gain - max(0.0, null)
+    return value if value > 1e-13 else 0.0
+
+
 def interactions(screen):
     """Rank by the best positive excess joint information over individual signals."""
     d = screen.d
+    mode = d.cfg.mi_normalization
+    details = mode != "target" or d.cfg.mi_report_all
     rows = {
         name: dict(
             feature=name,
             score=0.0,
-            metric="corrected_pair_gain" if d.cfg.bias_correction else "normalized_pair_gain",
+            metric=metric_name(d.cfg, pair=True),
             conditioning=screen.scope,
             n_scored=len(screen.y),
             device="cpu",
@@ -230,6 +245,8 @@ def interactions(screen):
     active, hy = _columns(screen, rows)
     for row in rows.values():
         row["target_entropy"] = hy
+        if details:
+            row["pair_entropy"] = np.nan
     cached = len(active) * len(screen.y)
     best = {}
     if hy > 1e-13:
@@ -237,17 +254,18 @@ def interactions(screen):
             a, b = active[i], active[j]
             table = _table(screen, cached, a, b)
             joint = table.reshape(1, table.shape[0], -1, d.k)
-            mi = float(info(joint)[0][0])
+            joint_mi, entropy, _ = info(joint)
+            mi, hx = float(joint_mi[0]), float(entropy[0])
             gain = mi - a.mi - b.mi
             null = float(expected(joint)[0]) - a.null - b.null if d.cfg.bias_correction else 0.0
-            # A negative expected excess must never create a positive interaction.
-            excess = gain - max(0.0, null)
-            score = min(1.0, excess / hy) if excess > 1e-13 else 0.0
+            score = divide(_excess(gain, null), denominator(mode, hx, hy))
             for col, partner in ((a, b), (b, a)):
                 row = rows[col.name]
                 row["partners_tested"] += 1
                 if col.name not in best or score > row["score"]:
                     best[col.name] = (i, j)
+                    if details:
+                        row["pair_entropy"] = hx
                     row.update(
                         score=score,
                         pair_partner=partner.name,
@@ -256,6 +274,12 @@ def interactions(screen):
                         pair_expected_gain=null,
                     )
             del joint, table
+    if details:
+        # Alternative scales describe the same winning pair, not seven
+        # independent searches that may each choose a different partner.
+        for row in rows.values():
+            value = _excess(row["pair_gain"], row["pair_expected_gain"])
+            row.update(report_fields(d.cfg, value, row["pair_entropy"], hy))
     if d.infer:
         rng = np.random.default_rng(d.seed)
         tests = {}
@@ -278,7 +302,14 @@ def interactions(screen):
                 i, j = edge
                 table = _table(screen, cached, active[i], active[j])
                 tests[edge] = _inference(
-                    d, table, cached, row["pair_gain"], max(0, row["pair_expected_gain"]), hy, rng
+                    d,
+                    table,
+                    cached,
+                    row["pair_gain"],
+                    max(0, row["pair_expected_gain"]),
+                    hy,
+                    row.get("mi_denominator", hy),
+                    rng,
                 )
                 del table
             row.update(tests[edge])

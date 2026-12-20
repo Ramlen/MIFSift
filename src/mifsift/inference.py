@@ -9,6 +9,7 @@ from scipy.special import xlogy
 from .direct import both_directions
 from .information import expected, info, mrmr_components
 from .metrics import _correlation, _eta, _kendall, _pearson_values
+from .normalization import denominator, divide
 
 FIELDS = ["p_value", "q_value", "ci_low", "ci_high", "passes_fdr", "p_method", "ci_method"]
 
@@ -230,7 +231,7 @@ def _dense_mi_se(tab, denom):
     return np.sqrt(variance) / tab.sum() / denom
 
 
-def table_test(d, tab, score, kind, old_p=None, hy_total=None):
+def table_test(d, tab, score, kind, old_p=None, hy_total=None, *, mode="target"):
     """Inference on the displayed score. Use raw MI for the independence test."""
     mi, _, hy = info(tab[None])
     if old_p is not None:
@@ -239,14 +240,20 @@ def table_test(d, tab, score, kind, old_p=None, hy_total=None):
         p, label = _independence(tab, mi[0], d)
     if hy[0] <= 1e-13 or label == "degenerate":
         return result(1.0, (score, score), label, "degenerate")
-    if kind != "eta" and label == "g_test_chi2":
-        se = _dense_mi_se(tab, hy_total if hy_total is not None else hy[0])
+    corrected = kind.startswith("corrected_")
+    lower = -np.inf if corrected else 0.0
+    upper = hy[0] if mode == "none" else 1.0
+    # Greedy criteria explicitly use marginal H(Y) even when the table is conditional.
+    target = hy[0] if hy_total is None else hy_total
+    # The dense-table delta method assumes a constant denominator. Any scale
+    # involving H(X|Z) must be evaluated anew on each conditional bootstrap draw.
+    if kind != "eta" and label == "g_test_chi2" and mode in ("target", "none"):
+        se = _dense_mi_se(tab, target if mode == "target" else 1.0)
         if se is not None:
             half = stats.norm.ppf((1 + d.level) / 2) * se
-            low = -np.inf if kind == "corrected_nmi" else 0.0
             return result(
                 p,
-                (max(score - half, low), min(1.0, score + half)),
+                (max(score - half, lower), min(upper, score + half)),
                 label,
                 "fixed_strata_delta",
                 std_error=se,
@@ -257,13 +264,12 @@ def table_test(d, tab, score, kind, old_p=None, hy_total=None):
         if kind == "eta":
             v = _eta(a.sum(axis=3), a[:, :, :, 1])
         else:
-            v = info(a)[0]
-            if kind == "corrected_nmi":
+            v, hx, _ = info(a)
+            if corrected:
                 v = v - expected(a)
-            v = v / (hy_total if hy_total is not None else hy[0])
+            v = divide(v, denominator(mode, hx, target))
         draws.append(v)
-    lower = -np.inf if kind == "corrected_nmi" else 0.0
-    bounds = deviation_interval(np.concatenate(draws), score, d.level, (lower, 1.0))
+    bounds = deviation_interval(np.concatenate(draws), score, d.level, (lower, upper))
     return result(p, bounds, label, "fixed_strata_absolute_bootstrap", resamples=d.B)
 
 
@@ -374,7 +380,12 @@ def screen_tests(screen, rows, method):
             else:
                 perm = r.get("p_value", np.nan)
                 test = table_test(
-                    d, tab, r["score"], r["metric"], perm if np.isfinite(perm) else None
+                    d,
+                    tab,
+                    r["score"],
+                    r["metric"],
+                    perm if np.isfinite(perm) else None,
+                    mode=d.cfg.mi_normalization if method in ("mi", "stats") else "target",
                 )
         else:
             x = d.numerical(c, screen.rows)
