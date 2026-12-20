@@ -4,7 +4,7 @@ MIFSift ranks candidate features for classification and measures how much they
 add to a baseline. It supports numeric and categorical columns, missing values,
 rare events, frozen binary scores and fitted classifiers. The input must fit in memory.
 
-[User guide](https://github.com/Ramlen/MIFSift#readme) · [API reference](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/reference/API.md) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/BENCHMARK_083.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.8.3/examples)
+[User guide](https://github.com/Ramlen/MIFSift#readme) · [API reference](https://github.com/Ramlen/MIFSift/blob/v0.9.0/docs/reference/API.md) · [Sequence benchmark](https://github.com/Ramlen/MIFSift/blob/v0.9.0/docs/BENCHMARK_090.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.9.0/examples)
 
 ## Install
 
@@ -18,6 +18,40 @@ Install the optional `torch` extra for GPU histograms, MINE and MINERVA, or the
 `catboost` extra for CatBoost. Install `mifsift[viz]` for Matplotlib figures and standalone HTML. The `all` extra includes all three. Use a PyTorch build
 compatible with your accelerator.
 
+## Select features from numeric histories in 0.9.0
+
+Rank aggregates and choose window sizes for numeric arrays or event tables.
+By default, arrays contain previous observations from oldest to newest.
+
+```python
+from mifsift import select_sequences
+
+report = select_sequences(
+    df, "fraud", sequences="past_amounts", current="amount",
+    time="at", conditional=["old_score"], top_k=4,
+)
+print(report.attrs["features_to_add"])
+print(report.attrs["audit"])
+```
+
+For one row per event, use `sequences="amount", entity="client", time="at"`.
+Only strictly earlier events of the same entity enter a history. Set `current=True`
+to compare the current value with that history. Fit a `SequenceSelector` and call
+`transform(future, context=history)` to apply the selected recipes.
+
+For binary targets, the default search uses a mutual information screen, comparison on a later
+period and a final check on a third period. The default metric is Average Precision.
+Use `method="mi"` for direct ranking. Add `feature_set="all"` to try fixed
+convolution filters alongside the default interpretable features.
+
+Only `method="transfer_entropy"` conditions on previous outcomes. Specify
+`label_available_at` or `label_delay` so only outcomes known strictly before
+the prediction can enter the conditioning set. With overlapping histories,
+row-based p-values and intervals are exploratory.
+
+See the [guide](https://github.com/Ramlen/MIFSift/blob/v0.9.0/docs/SEQUENCES.md)
+and [runnable example](https://github.com/Ramlen/MIFSift/blob/v0.9.0/examples/sequences.py).
+
 ## Held-out contributions for wide data in 0.8.3
 
 With `method="loco"`, fit a joint classifier and refit without each input.
@@ -30,9 +64,9 @@ complete and partially hidden inputs. Score each feature by the held-out
 drop in the critic objective divided by target entropy. Both selectors
 are opt-in. Their estimates depend on the fitted models and may be negative.
 
-See the [guide](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/WIDE_MI.md),
-[example](https://github.com/Ramlen/MIFSift/blob/v0.8.3/examples/wide_mi.py)
-and [comparison on 57 to 1,558 features](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/BENCHMARK_083.md).
+See the [guide](https://github.com/Ramlen/MIFSift/blob/v0.9.0/docs/WIDE_MI.md),
+[example](https://github.com/Ramlen/MIFSift/blob/v0.9.0/examples/wide_mi.py)
+and [comparison on 57 to 1,558 features](https://github.com/Ramlen/MIFSift/blob/v0.9.0/docs/BENCHMARK_083.md).
 
 ## Vector mutual information in 0.8.2
 
@@ -58,8 +92,8 @@ print(report[["method", "feature", "score", "score_feature", "joint_mi"]])
 
 The default scale remains target entropy. Discrete MI scores also support
 `feature`, `geometric`, `arithmetic`, `min`, `max` and `none` (nats).
-Chance correction is a separate setting. See the [guide](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/MULTIVARIATE_MI.md)
-and [comparison with 0.8.1](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/BENCHMARK_082.md).
+Chance correction is a separate setting. See the [guide](https://github.com/Ramlen/MIFSift/blob/v0.9.0/docs/MULTIVARIATE_MI.md)
+and [comparison with 0.8.1](https://github.com/Ramlen/MIFSift/blob/v0.9.0/docs/BENCHMARK_082.md).
 
 ## Custom business metrics in 0.8.1
 
@@ -83,7 +117,7 @@ def cost(y_true, y_score, *, amount):
 
 MIFSift aligns the additional data with validation rows and bootstrap samples.
 A column referenced by name is excluded from automatic feature discovery.
-Positive gain always indicates improvement. See the [complete examples](https://github.com/Ramlen/MIFSift/blob/v0.8.3/examples/business_metrics.py) and [metric reference](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/reference/API.md#custom_metrics).
+Positive gain always indicates improvement. See the [complete examples](https://github.com/Ramlen/MIFSift/blob/v0.9.0/examples/business_metrics.py) and [metric reference](https://github.com/Ramlen/MIFSift/blob/v0.9.0/docs/reference/API.md#custom_metrics).
 
 ## Compare features
 

@@ -2,10 +2,12 @@
 
 import os
 import tempfile
+import warnings
 from contextlib import redirect_stdout
 from dataclasses import replace
 from io import StringIO
 
+import history
 import numpy as np
 from catalog import DATA
 from pages import build_pages
@@ -16,7 +18,10 @@ from mifsift.normalization import MODES
 
 
 def validate(table, name):
-    known = {key for _, group in TABLES[name] for keys in group for key in keys.split()}
+    source = "report" if name == "sequence_report" else name
+    known = {key for _, group in TABLES[source] for keys in group for key in keys.split()}
+    if name == "sequence_report":
+        known.update(word for key in history.REPORT | history.DECISION for word in key.split())
     unknown = set(table.columns) - known
     if unknown:
         raise ValueError(f"{name}: {sorted(unknown)}")
@@ -365,6 +370,128 @@ def wide_scenarios(df):
     )
 
 
+def sequence_scenarios():
+    """Check time boundaries and report fields on the same fixtures as the examples."""
+    ns = {}
+    exec(history.DATA, ns)
+    events, cells = ns["events"], ns["cells"]
+    args = dict(
+        sequences=["amount"], entity="client", time="at", windows=[3], method="mi", device="cpu"
+    )
+    X = events.drop(columns="fraud")
+    y = events.fraud
+    # Training labels depend on the previous amount. A tie must not change its peer's past.
+    fs = ms.SequenceSelector(**args, aggregations=["last"]).fit(X.iloc[:1800], y.iloc[:1800])
+    assert fs.selected_features_ == ["amount__last__3"]
+    expected = X.groupby("client").amount.shift().to_numpy()
+    future = fs.transform(X.iloc[1800:], context=X.iloc[:1800])
+    np.testing.assert_allclose(future.iloc[:, 0], expected[1800:])
+    assert future.index.equals(X.index[1800:])
+    assert list(fs.get_feature_names_out()) == list(future)
+    tied = X.iloc[[0, 8, 16, 24]].copy()
+    tied.iloc[:, tied.columns.get_loc("amount")] = [1.0, 2.0, 3.0, 4.0]
+    tied.loc[16, "at"] = tied.loc[8, "at"]
+    np.testing.assert_allclose(fs.transform(tied).iloc[:, 0], [np.nan, 1, 1, 3])
+    with np.testing.assert_raises(ValueError):
+        fs.transform(tied.iloc[2:], context=tied.iloc[:2])
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", UserWarning)
+        table = ms.select_sequences(
+            events,
+            "fraud",
+            **args,
+            current=True,
+            aggregations="all",
+            feature_set="all",
+            config=ms.Config(feature_batch_size=3),
+            p_value=True,
+            n_bootstrap=4,
+        )
+    assert any("Overlapping histories" in str(w.message) for w in caught)
+    assert set(table.aggregation) == set(
+        history.AGGREGATIONS | history.CURRENT | history.CHANGES | history.KERNELS
+    )
+    assert table.attrs["n_candidates"] == len(table)
+    assert {"p_value", "q_value", "ci_low", "ci_high"} <= set(table)
+    assert len(table.attrs["features_to_add"]) <= 5
+    sparse = ms.select_sequences(events, "fraud", **args, aggregations=["last"], min_coverage=1.0)
+    assert sparse.reason.iat[0] == "low_coverage" and not sparse.selected.any()
+    direct = ms.select_sequences(
+        events,
+        "fraud",
+        ["amount"],
+        entity="client",
+        time="at",
+        method="mi",
+        windows=["1h"],
+        aggregations=["mean", "max"],
+        device="cpu",
+    )
+    assert direct.selected.all()
+    np.testing.assert_allclose(direct.score, direct.score.iat[0])
+
+    # A lag released exactly at query time becomes available only at a later event.
+    lag_args = dict(
+        method="transfer_entropy",
+        aggregations=["last"],
+        time="at",
+        windows=[3],
+        label_delay="40min",
+        device="cpu",
+    )
+    lag = ms.select_sequences(events, "fraud", ["amount"], entity="client", **lag_args)
+    assert lag.label_coverage.iat[0] == (len(events) - 16) / len(events)
+    assert lag.transfer_entropy.iat[0] == lag.mi.iat[0]
+    reversed_cells = cells.copy()
+    for col in ["past", "when", "labels"]:
+        reversed_cells[col] = reversed_cells[col].map(lambda v: v[::-1])
+    other = ms.select_sequences(
+        reversed_cells,
+        "fraud",
+        ["past"],
+        timestamps="when",
+        target_history="labels",
+        order="newest_first",
+        **lag_args,
+    )
+    np.testing.assert_allclose(lag.score, other.score, atol=1e-12)
+
+    # Recreate an explicit split, preserving the original row positions.
+    controlled = ms.select_sequences(
+        events,
+        "fraud",
+        ["amount"],
+        entity="client",
+        time="at",
+        windows=[3, "1h"],
+        aggregations=["mean", "max"],
+        method="auto",
+        final_methods=["mi", "mrmr"],
+        top_k=2,
+        split=np.split(np.arange(len(events)), [1440, 1920]),
+        label_delay="5min",
+        on_failure="reject",
+        device="cpu",
+    )
+    assert controlled.attrs["n_discovery"] == 1439
+    assert controlled.attrs["features_to_add"] == list(
+        controlled.loc[controlled.selected, "feature"]
+    )
+    assert controlled.attrs["audit"]["decision"] == controlled.decision.iat[0]
+    assert set(controlled.window_kind) == {"events", "time"}
+    assert controlled.attrs["audit"]["n_selector_evaluations"] == 2
+    duplicate = controlled[controlled.reason == "duplicate_window"]
+    assert len(duplicate) == 1 and not duplicate.shortlisted.any()
+    assert duplicate.duplicate_of.iat[0] in set(controlled.loc[controlled.shortlisted, "feature"])
+    assert set(controlled.attrs) <= set(history.ATTRS)
+    for report in (table, lag, controlled):
+        validate(report, "sequence_report")
+    print(
+        f"Checked {len(table)} history operations, strict event and release times, context and audit."
+    )
+
+
 def main():
     pages = build_pages()
     source = os.getcwd()
@@ -378,7 +505,7 @@ def main():
                 ns = {}
                 try:
                     with redirect_stdout(StringIO()):
-                        exec(DATA, ns)
+                        exec(page.setup, ns)
                         exec(page.example, ns)
                 except Exception as exc:
                     failed[page.key] = repr(exc)
@@ -388,10 +515,13 @@ def main():
             if failed:
                 raise RuntimeError(failed)
             print(f"Executed {len(pages)} examples.")
+            ns = {}
+            exec(DATA, ns)
             scenarios(ns["df"])
             custom_scenarios(ns["df"])
             information_scenarios(ns["df"])
             wide_scenarios(ns["df"])
+            sequence_scenarios()
         finally:
             os.chdir(source)
 

@@ -5,7 +5,7 @@ import re
 from html import escape
 from pathlib import Path
 
-from catalog import DATA
+from history import GROUP as HISTORY
 from pages import CONFIG, METHODS, build_pages
 
 import mifsift as ms
@@ -24,6 +24,16 @@ ROUTES = [
         "Сопоставить оценки, интервалы и причины отказа по каждому входу.",
     ),
     ("recommend", "У меня есть модель", "Сравнить наборы поверх базы на независимой части данных."),
+    (
+        "select_sequences",
+        "Есть история событий",
+        "Построить признаки из последовательностей и оценить их пользу.",
+    ),
+    (
+        "SequenceSelector",
+        "У меня новый период",
+        "Восстановить выбранные признаки по истории без повторного отбора.",
+    ),
     ("MIFSiftSelector", "Я строю Pipeline", "Повторять отбор внутри каждой обучающей части."),
     ("visualize", "Мне нужны графики", "Создать карточки признаков, HTML или фигуру для ноутбука."),
     ("METHODS", "Я выбираю метод", "Сравнить критерии, область применения и ограничения."),
@@ -46,7 +56,9 @@ def render_page(p, names):
     tag = escape(p.name)
     subtitle = (
         p.title
-        if p.key not in ("start",) and p.group not in ("Как читать результат", "Руководства")
+        if p.key != "start"
+        and p.group not in ("Как читать результат", "Руководства")
+        and p.title != "Практика"
         else ""
     )
     title = p.title if p.key == "start" else p.name
@@ -121,10 +133,10 @@ def render_page(p, names):
     if p.signature:
         html.append('<div class="signature">' + code(p.signature) + "</div>")
         md.append(mdcode(p.signature))
-    if p.key == "data":
+    if p.key in {"data", "sequence_data"}:
         heading("Подготовка примера")
-        html.append(code(DATA))
-        md.append(mdcode(DATA))
+        html.append(code(p.setup))
+        md.append(mdcode(p.setup))
     if p.params:
         heading("Параметры")
         rows = [
@@ -142,11 +154,14 @@ def render_page(p, names):
         html.append("<p>" + inline(value) + "</p>")
         md.append(value)
     heading("Пример", "example")
-    if p.key != "data":
+    if p.key not in {"data", "sequence_data"}:
         html.append(
-            "<details><summary>Подготовка данных для примера</summary>" + code(DATA) + "</details>"
+            "<details><summary>Подготовка данных для примера</summary>"
+            + code(p.setup)
+            + "</details>"
         )
-        md.append("Используется [таблица из примера](#data).")
+        anchor = "sequence_data" if p.group == HISTORY else "data"
+        md.append(f"Используется [таблица из примера](#{anchor}).")
     html.append(code(p.example))
     md.append(mdcode(p.example))
     for title, items in p.tables:
@@ -158,6 +173,8 @@ def render_page(p, names):
         md.append("[Многомерная взаимная информация](../MULTIVARIATE_MI.md)")
     if p.key in {"wide_mi", "loco", "masked_mine"}:
         md.append("[Вклад признаков в широких таблицах](../WIDE_MI.md)")
+    if p.group == HISTORY:
+        md.append("[Руководство по последовательностям](../SEQUENCES.md)")
     html.append(
         '<div class="links">'
         + "".join(f'<a href="#{k}">{escape(names[k])} ↗</a>' for k in p.links)

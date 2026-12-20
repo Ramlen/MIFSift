@@ -5,6 +5,7 @@ from dataclasses import dataclass, fields
 from textwrap import fill
 
 import catalog
+import history
 import pipeline
 from guides import GUIDES, PAGES
 from methods import METHODS
@@ -15,9 +16,11 @@ from settings import CONFIG
 import mifsift as ms
 from mifsift.consensus import FAMILY
 from mifsift.normalization import MODES
+from mifsift.sequence_features import AGGREGATIONS, CURRENT_AGGREGATIONS, KERNELS
+from mifsift.sequence_plan import CHANGES
 
-API = {**catalog.API, **pipeline.API}
-ARGS = {**PARAMS, **pipeline.PARAMS}
+API = {**catalog.API, **pipeline.API, **history.API}
+ARGS = {**PARAMS, **pipeline.PARAMS, **history.PARAMS}
 ENTRY = "Начало работы"
 CALLS = "Функции"
 CLASSES = "Объекты и параметры"
@@ -42,6 +45,7 @@ class Page:
     returns: tuple = ()
     tables: tuple = ()
     extra: tuple = ()
+    setup: str = catalog.DATA
 
 
 def check_keys(got, expected, what):
@@ -53,7 +57,13 @@ def check_keys(got, expected, what):
 
 def object_names():
     keys = list(ms.__all__)
-    for name in ("Config", "Recommendation", "FeatureReport", "MIFSiftSelector"):
+    for name in (
+        "Config",
+        "Recommendation",
+        "FeatureReport",
+        "MIFSiftSelector",
+        "SequenceSelector",
+    ):
         cls = getattr(ms, name)
         for member in dir(cls):
             obj = getattr(cls, member)
@@ -120,7 +130,9 @@ def make_api(key, used):
     sig, params = signature(key, used)
     parent = key.split(".")[0]
     group = (
-        SK
+        history.GROUP
+        if key in history.API
+        else SK
         if parent == "MIFSiftSelector"
         else CLASSES
         if inspect.isclass(getattr(ms, parent))
@@ -132,8 +144,21 @@ def make_api(key, used):
         links = ["custom_metrics", *links]
     if key in {"select", "recommend", "Config"}:
         links = ["normalization", "vector_mi", "wide_mi", *links]
+    if key in {"select", "recommend", "MIFSiftSelector"}:
+        links = [*links, "select_sequences"]
     return Page(
-        key, group, key, title, intro, example, links, sig, params, sections, (typ, description)
+        key,
+        group,
+        key,
+        title,
+        intro,
+        example,
+        links,
+        sig,
+        params,
+        sections,
+        (typ, description),
+        setup=history.DATA if key in history.API else catalog.DATA,
     )
 
 
@@ -198,6 +223,10 @@ def method_page(key, entry):
 def build_pages():
     check_keys(METHODS, ms.METHODS, "METHODS")
     check_keys(NORMALIZATION, MODES, "MI normalizations")
+    check_keys(history.AGGREGATIONS, AGGREGATIONS, "history aggregates")
+    check_keys(history.CURRENT, CURRENT_AGGREGATIONS, "current-value contrasts")
+    check_keys(history.CHANGES, CHANGES, "successive-window contrasts")
+    check_keys(history.KERNELS, KERNELS, "history filters")
     check_keys(CONFIG, [f.name for f in fields(ms.Config)], "Config")
     check_keys([*API, "METHODS"], object_names(), "API")
     used = set()
@@ -211,6 +240,7 @@ def build_pages():
             'r = ms.quick_select(df, "fraud", return_report=True)\nprint(r.confirmed_features)\nprint(r.audit[["decision", "baseline", "score", "gain"]])',
             [
                 "data",
+                "sequence_data",
                 "normalization",
                 "vector_mi",
                 "wide_mi",
@@ -221,6 +251,21 @@ def build_pages():
             ],
         )
     ]
+    for key, (title, intro, sections, code, links, tables) in history.PAGES.items():
+        pages.append(
+            Page(
+                key,
+                history.GROUP,
+                title,
+                "Практика",
+                intro,
+                code,
+                links.split(),
+                sections=sections,
+                tables=tables,
+                setup=history.DATA,
+            )
+        )
     for key in ["quick_select", "select", "recommend", "visualize", "device_info", *API]:
         if not any(p.key == key for p in pages):
             pages.append(make_api(key, used))
@@ -230,10 +275,10 @@ def build_pages():
             "METHODS",
             INDEX,
             "METHODS",
-            "Все методы отбора",
-            "Кортеж строк `mifsift.METHODS` содержит основные имена для `select` и `recommend`. Для одного метода укажите строку, для нескольких — последовательность имён без повторений. Откройте метод для описания шкалы, проверки гипотезы и ограничений.",
+            "Методы отбора скалярных признаков",
+            "Кортеж строк `mifsift.METHODS` содержит основные имена для `select` и `recommend`. Для одного метода укажите строку, для нескольких — последовательность имён без повторений. Откройте метод для описания шкалы, проверки гипотезы и ограничений. Для массивов и длинных таблиц событий используйте отдельный интерфейс `select_sequences`.",
             'print(ms.METHODS)\nr = ms.select(df, "fraud", method=["mi", "ks", "pair_mi"])\nprint(r[["method", "feature", "score", "combined_rank"]])',
-            ["select", "Config", "ranking"],
+            ["select", "Config", "ranking", "select_sequences"],
         )
     )
     for key in ms.METHODS:
@@ -285,9 +330,11 @@ def build_pages():
             raise ValueError((p.key, set(p.links) - set(keys)))
         compile(p.example, p.key, "exec")
     compile(catalog.DATA, "data", "exec")
+    compile(history.DATA, "sequence_data", "exec")
     order = [
         ENTRY,
         CALLS,
+        history.GROUP,
         INDEX,
         *dict.fromkeys(m.group for m in METHODS.values()),
         CLASSES,

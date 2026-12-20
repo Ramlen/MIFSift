@@ -1,10 +1,35 @@
 # MIFSift
 
-Python-библиотека для отбора признаков в задачах классификации. Основной сценарий — редкое событие и уже работающая модель, к которой нужно добавить признаки. Версия 0.8.3 рассчитана на данные, помещающиеся в оперативную память.
+Python-библиотека для отбора признаков в задачах классификации. Основной сценарий — редкое событие и уже работающая модель, к которой нужно добавить признаки. Версия 0.9.0 рассчитана на данные, помещающиеся в оперативную память.
 
-**[Справочник API](docs/reference/API.md) · [Pipeline](docs/PIPELINE.md) · [Интерактивный отчёт](examples/gallery/overview.html) · [Кодирование и критерии](docs/CATEGORIES.md) · [Графики](docs/VISUALIZATION.md) · [Совместный отбор](docs/RECOMMEND.md) · [Пример отчёта](examples/report.html) · [Статистические проверки](docs/INFERENCE.md) · [Методы и ограничения](docs/METHODS.md) · [Сравнение на открытых данных](docs/BENCHMARK_083.md) · [Результаты проверок](docs/VALIDATION.md) · [Пример антифрода](examples/antifraud.py) · [Пример XOR](examples/xor.py)**
+**[Справочник API](docs/reference/API.md) · [Последовательности](docs/SEQUENCES.md) · [Pipeline](docs/PIPELINE.md) · [Интерактивный отчёт](examples/gallery/overview.html) · [Кодирование и критерии](docs/CATEGORIES.md) · [Графики](docs/VISUALIZATION.md) · [Совместный отбор](docs/RECOMMEND.md) · [Пример отчёта](examples/report.html) · [Статистические проверки](docs/INFERENCE.md) · [Методы и ограничения](docs/METHODS.md) · [Сравнение на открытых данных](docs/BENCHMARK_083.md) · [Результаты проверок](docs/VALIDATION.md) · [Пример антифрода](examples/antifraud.py) · [Пример XOR](examples/xor.py)**
 
-## Новое в 0.8.3 — вклад в широком векторе
+## Новое в 0.9.0 — выбор агрегатов и окон истории
+
+Какие прошлые операции помогают предсказать текущую? `select_sequences` проверяет пары «статистика, окно». Поддерживаются массивы чисел в ячейках и журнал отдельных событий. По умолчанию в массиве последняя операция самая свежая. Текущую сумму передавайте отдельно.
+
+```python
+from mifsift import select_sequences
+
+# past_amounts содержит только прошлые суммы клиента, от старых к новым.
+report = select_sequences(
+    df, "fraud", sequences="past_amounts", current="amount",
+    conditional=["old_score"], time="at", top_k=4,
+)
+print(report.attrs["features_to_add"])
+print(report.attrs["audit"])
+print(report.loc[report.selected, ["feature", "coverage", "score", "audit_gain"]])
+```
+
+Для журнала используйте `sequences="amount", entity="client", time="at", current=True`. События с одинаковым временем друг друга не видят. Окна можно подбирать автоматически или задать сетку `windows=[3, 5, 20, "6h", "7d"]` при наличии времени событий. `SequenceSelector` сохраняет выбранные правила и применяет их к новым операциям через `transform(future, context=history)`.
+
+- `method="auto"` сначала оценивает MI, затем сравнивает наборы по Average Precision и проверяет итог на следующем периоде. `score` относится к первичной MI, `audit_gain` — ко всему набору. Для быстрого ранжирования есть `method="mi"`.
+- По умолчанию проверяются интерпретируемые агрегаты. `feature_set="all"` добавляет свёртки для поиска локальных пиков и изменений. `aggregations="all"` расширяет перечень обычных статистик.
+- Прошлые исходы по умолчанию не участвуют. Для оценки энтропии переноса задайте `method="transfer_entropy"` и момент получения метки `label_available_at="known_at"` или задержку `label_delay="1d"`. Учитываются только исходы, известные строго до прогноза.
+
+[Руководство и разбор отчёта](docs/SEQUENCES.md) · [Запускаемый пример](examples/sequences.py) · [54 запуска на Electricity и двух синтетических задачах](docs/BENCHMARK_090.md).
+
+## Вклад в широком векторе с 0.8.3
 
 Когда строки почти не повторяются, для сравнения полного вектора и вектора без одного признака можно перейти от подсчёта частот к проверке на отложенных данных. Оба метода включаются явно.
 

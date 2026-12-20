@@ -68,7 +68,7 @@
       const row = exact<0 ? item.rows.findIndex(v=>v.includes(q)) : exact;
       // Link field names to the defining signature before method-level summaries.
       const definition = exact>=0 && (item.page.id==="Config" || field!==q);
-      const score = item.name === q ? 10 : item.name.startsWith(q) ? 9
+      const score = item.name === q || normalize(item.page.id) === q ? 10 : item.name.startsWith(q) ? 9
         : definition ? 8.5 : exact>=0 ? 8 : item.name.includes(q) ? 7
         : item.label.includes(q) ? 6 : row >= 0 ? 5 : item.words.includes(q) ? 4
         : tokens.every(t => (item.name+" "+item.words).includes(t)) ? 1 : 0;

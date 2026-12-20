@@ -153,3 +153,25 @@ def test_native_cuda_direct():
     b = select(df, y, device="cuda", **kwargs)
     for col in ("score", "score_up", "score_down", "p_value", "q_value", "ci_low", "ci_high"):
         np.testing.assert_allclose(a[col], b[col], atol=1e-14)
+
+
+def test_sequence_mi(device):
+    from mifsift import select_sequences
+
+    rng = np.random.default_rng(42)
+    values = rng.normal(size=(800, 12))
+    values[::17, 2:9] = np.nan
+    frame = pd.DataFrame({"past": list(values)})
+    y = (values[:, -1] > 1.2).astype(int)
+    kwargs = dict(
+        sequences="past",
+        method="mi",
+        feature_set="all",
+        windows=[3, 8],
+        config=Config(feature_batch_size=7, row_batch_size=173),
+    )
+    a = select_sequences(frame, y, device="cpu", **kwargs).sort_values("feature")
+    b = select_sequences(frame, y, device=device, **kwargs).sort_values("feature")
+    assert b.device.eq(device).all()
+    np.testing.assert_array_equal(a.feature, b.feature)
+    np.testing.assert_allclose(a.score, b.score, rtol=1e-5, atol=2e-6)
