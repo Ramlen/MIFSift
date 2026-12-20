@@ -1,4 +1,4 @@
-# MIFSift 0.10.0 · Справочник API
+# MIFSift 0.10.1 · Справочник API
 
 <a id="contents"></a>
 
@@ -12,6 +12,10 @@
 
 [quick_select](#quick_select) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [device_info](#device_info)
 
+**Авторежим**
+
+[auto_select](#auto_select) · [AutoSelector](#AutoSelector) · [AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output)
+
 **История событий**
 
 [Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [Сегменты истории по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Последние события или совпадения](#segment_window) · [Передача информации между рядами](#transfer_entropy) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [select_sequences](#select_sequences) · [SequenceSelector](#SequenceSelector) · [SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request)
@@ -19,6 +23,10 @@
 **Поиск новых признаков**
 
 [discover_rules](#discover_rules) · [RuleSelector](#RuleSelector) · [RuleSelector.fit](#RuleSelector.fit) · [RuleSelector.fit_transform](#RuleSelector.fit_transform) · [RuleSelector.transform](#RuleSelector.transform) · [RuleSelector.get_params](#RuleSelector.get_params) · [RuleSelector.set_params](#RuleSelector.set_params) · [RuleSelector.set_fit_request](#RuleSelector.set_fit_request) · [RuleSelector.get_feature_names_out](#RuleSelector.get_feature_names_out) · [RuleSelector.set_output](#RuleSelector.set_output) · [RuleSelector.get_metadata_routing](#RuleSelector.get_metadata_routing) · [RuleSelector.to_sql](#RuleSelector.to_sql) · [discover_sequences](#discover_sequences) · [PatternSelector](#PatternSelector) · [PatternSelector.fit](#PatternSelector.fit) · [PatternSelector.fit_transform](#PatternSelector.fit_transform) · [PatternSelector.transform](#PatternSelector.transform) · [PatternSelector.get_params](#PatternSelector.get_params) · [PatternSelector.set_params](#PatternSelector.set_params) · [PatternSelector.set_fit_request](#PatternSelector.set_fit_request) · [PatternSelector.get_feature_names_out](#PatternSelector.get_feature_names_out) · [PatternSelector.set_output](#PatternSelector.set_output) · [PatternSelector.get_metadata_routing](#PatternSelector.get_metadata_routing) · [PatternSelector.set_transform_request](#PatternSelector.set_transform_request)
+
+**Графы и состояния**
+
+[discover_graphs](#discover_graphs) · [GraphSelector](#GraphSelector) · [GraphSelector.fit](#GraphSelector.fit) · [GraphSelector.fit_transform](#GraphSelector.fit_transform) · [GraphSelector.transform](#GraphSelector.transform) · [GraphSelector.set_fit_request](#GraphSelector.set_fit_request) · [GraphSelector.set_params](#GraphSelector.set_params) · [GraphSelector.get_feature_names_out](#GraphSelector.get_feature_names_out) · [GraphSelector.get_metadata_routing](#GraphSelector.get_metadata_routing) · [GraphSelector.get_params](#GraphSelector.get_params) · [GraphSelector.set_output](#GraphSelector.set_output) · [GraphSelector.set_transform_request](#GraphSelector.set_transform_request) · [discover_states](#discover_states) · [StateSelector](#StateSelector) · [StateSelector.fit](#StateSelector.fit) · [StateSelector.fit_transform](#StateSelector.fit_transform) · [StateSelector.transform](#StateSelector.transform) · [StateSelector.set_fit_request](#StateSelector.set_fit_request) · [StateSelector.set_params](#StateSelector.set_params) · [StateSelector.get_feature_names_out](#StateSelector.get_feature_names_out) · [StateSelector.get_metadata_routing](#StateSelector.get_metadata_routing) · [StateSelector.get_params](#StateSelector.get_params) · [StateSelector.set_output](#StateSelector.set_output) · [StateSelector.set_transform_request](#StateSelector.set_transform_request)
 
 **Каталог методов**
 
@@ -71,6 +79,14 @@
 [К оглавлению](#contents)
 
 Выберите, с чего начать. Для готовых колонок подойдёт `select`. Для расчёта признаков по прошлым операциям используйте `select_sequences`.
+
+**[auto_select](#auto_select)**. Распознать данные, выбрать набор и получить отчёт по одному уровню усилий.
+
+**[AutoSelector](#AutoSelector)**. Обучить отбор внутри Pipeline и применять формулы на новых строках.
+
+**[discover_states](#discover_states)**. Сравнить марковские переходы, состояния и числовые фрагменты.
+
+**[discover_graphs](#discover_graphs)**. Выбрать временные пути и проверить распространение риска.
 
 **[select](#select)**. Получить рейтинг готовых колонок, интервалы и причины отказа.
 
@@ -164,8 +180,8 @@ mifsift.quick_select(data, target, features=None, conditional=None, *,
 | `filter_by_q` | `bool` | `False` | Отклонять строки без подходящего q-value. Требует `p_value=True` либо явных перестановок в поддерживаемом MI-режиме. Коррекция выполняется отдельно в каждом методе. |
 | `alpha` | `float` | `0.05` | Порог для `passes_fdr` и фильтра по q-value, например `0.05`. Не меняет уровень отдельного интервала. |
 | `confidence_level` | `float` | `0.95` | Уровень двустороннего доверительного интервала строго между 0 и 1. Не задаёт порог FDR и не меняет интервал доли событий в профиле. |
-| `discovery` | `RuleSelector \| PatternSelector \| list \| None` | `None` | Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена. |
-| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Только для обученного PatternSelector. Метки не нужны. |
+| `discovery` | `RuleSelector \| PatternSelector \| StateSelector \| GraphSelector \| list \| None` | `None` | Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена. |
+| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Для обученных генераторов по журналу. Метки не нужны. |
 
 ### Результат
 
@@ -257,8 +273,8 @@ mifsift.select(data, target, features=None, conditional=None, *, method='mi',
 | `columns` | `str \| Sequence[str]` | `'all'` | `all` сохраняет доступные поля, `compact` даёт краткий отчёт. Можно передать непустой список существующих имён без повторов. Для графиков сохраните поля идентификации и ранга. |
 | `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
 | `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
-| `discovery` | `RuleSelector \| PatternSelector \| list \| None` | `None` | Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена. |
-| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Только для обученного PatternSelector. Метки не нужны. |
+| `discovery` | `RuleSelector \| PatternSelector \| StateSelector \| GraphSelector \| list \| None` | `None` | Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена. |
+| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Для обученных генераторов по журналу. Метки не нужны. |
 
 ### Результат
 
@@ -317,10 +333,11 @@ print(table[["method", "feature", "score", "selected", "reason"]])
 
 ```python
 mifsift.recommend(data, target, features=None, conditional=None, *, method=None,
-    strategy='search', elimination=False, chronological=None, time_windows=3,
-    on_failure='warn', categorical=None, positive_label=None, baseline=None,
-    baseline_kind='logit', cv=3, groups=None, device='auto', top_k=5,
-    shortlist_size=12, final_metric='ap', metric_data=None,
+    strategy='search', costs=None, resources=None, resource_costs=None,
+    max_cost=None, search_budget=64, elimination=False, chronological=None,
+    time_windows=3, on_failure='warn', categorical=None, positive_label=None,
+    baseline=None, baseline_kind='logit', cv=3, groups=None, device='auto',
+    top_k=5, shortlist_size=12, final_metric='ap', metric_data=None,
     greater_is_better=True, final_model='auto', min_gain=0.0, stability=0.0,
     stability_blocks=5, split=None, p_value=False, n_bootstrap=999,
     confidence_level=0.95, filter_by_q=False, alpha=0.05, selected_only=False,
@@ -337,7 +354,12 @@ mifsift.recommend(data, target, features=None, conditional=None, *, method=None,
 | `features` | `Sequence[Hashable] \| None` | `None` | Кандидаты без повторов и пересечения с `conditional`. При `None` берутся все допустимые признаки, за исключением цели и служебных колонок, переданных по имени. |
 | `conditional` | `Sequence[Hashable] \| None` | `None` | Зафиксированные входы уже используемой модели. Их не добавляют в ответ как новые. Способ учёта зависит от метода. |
 | `method` | `str \| Sequence[str] \| None` | `None` | Селекторы для сравнения. При `None` используется собственный набор для каждой стратегии. Для дешёвой проверки можно задать, например, `['mi', 'anova']`. |
-| `strategy` | `str` | `'search'` | `search` сравнивает наборы на выделенной части. `tournament` сравнивает методы во времени. `conditional_tournament` также выбирает длину списка и требует существующую базу. |
+| `strategy` | `str` | `'search'` | `search` сравнивает наборы на выделенной части. `tournament` сравнивает методы во времени. `conditional_tournament` также выбирает длину списка и требует существующую базу. `stochastic` и `pareto` учитывают стоимость и лимит проверок. |
+| `costs` | `mapping \| None` | `None` | Неотрицательная стоимость каждого кандидата в стратегиях `pareto` и `stochastic`. По умолчанию единица. |
+| `resources` | `mapping \| None` | `None` | Имя признака → один или несколько общих ресурсов. Для полей из `conditional` их ресурсы уже оплачены. |
+| `resource_costs` | `mapping \| None` | `None` | Неотрицательная стоимость каждого ресурса из `resources`. Для одного набора учитывается один раз. |
+| `max_cost` | `float \| None` | `None` | Максимальная дополнительная цена набора. None отключает ограничение. |
+| `search_budget` | `int` | `64` | Предел проверок непустых наборов в стохастическом или эволюционном поиске. База, последующее исключение и финальная проверка считаются отдельно. |
 | `elimination` | `bool` | `False` | Сокращать число участников полного турнира после промежуточных окон с сохранением лидеров и равенств на границе. Недоступно в `search`. |
 | `chronological` | `bool \| None` | `None` | Соблюдать порядок строк. В `recommend` автоматический выбор зависит от настроек времени и групп. Для турнира требуется хронологическое разбиение. |
 | `time_windows` | `int` | `3` | Запрошенное число внутренних временных окон от 1 до 32. При редких событиях проверяйте фактическое число в диагностике. На обычный поиск не влияет. |
@@ -368,8 +390,8 @@ mifsift.recommend(data, target, features=None, conditional=None, *, method=None,
 | `columns` | `str \| Sequence[str]` | `'all'` | `all` сохраняет доступные поля, `compact` даёт краткий отчёт. Можно передать непустой список существующих имён без повторов. Для графиков сохраните поля идентификации и ранга. |
 | `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
 | `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
-| `discovery` | `RuleSelector \| PatternSelector \| list \| None` | `None` | Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена. |
-| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Только для обученного PatternSelector. Метки не нужны. |
+| `discovery` | `RuleSelector \| PatternSelector \| StateSelector \| GraphSelector \| list \| None` | `None` | Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена. |
+| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Для обученных генераторов по журналу. Метки не нужны. |
 | `**screen_options` | `keyword arguments` | `—` | Дополнительные аргументы `select` для первичного отбора, например `min_score`, `min_positive_folds`, `metric` или `n_permutations`. Для модельного скрининга можно передать `metric=fn` независимо от `final_metric`. |
 
 ### Результат
@@ -411,6 +433,8 @@ print(choice.confirmed_features)
 ```
 
 ### См. также
+
+[Цена набора и поиск Парето](../COST_SEARCH.md)
 
 [Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Recommendation](#Recommendation) · [Порядок и разбиения](#time) · [Условный отбор](#baseline) · [audit](#audit) · [search](#search) · [overview](#overview) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
@@ -517,6 +541,570 @@ print(plans["sklearn"], plans["torch"], plans["catboost"])
 ### См. также
 
 [Устройства и ограничения](#compute) · [select](#select) · [Config](#Config)
+
+<a id="auto_select"></a>
+
+## auto_select
+
+[К оглавлению](#contents)
+
+**Автоматический отбор**
+
+Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках.
+
+```python
+mifsift.auto_select(data, target, *, effort='medium', schema=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame \| array-like` | обязательный | Непустая двумерная таблица с уникальными именами столбцов, массив или объект с `to_pandas()`. Для массива используйте целочисленные позиции от нуля. |
+| `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
+| `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Выборка и аудит остаются общими. |
+| `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table'}` выбирает табличную интерпретацию. |
+
+### Результат
+
+`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `report_`, `audit_` и `selected_features_`.
+
+### Результат
+
+`report_` содержит ранжирование, `trials_` сравнивает наборы, `steps_` отражает работу по этапам, `generation_` хранит отчёты генераторов. `selected_features_` — замороженное предложение. При слабой проверке оно сохраняется с предупреждением, а `confirmed_features_` пуст. См. `audit_` и `conclusion_`.
+
+### Временной порядок
+
+Строки идут от прошлого к будущему. Массивы содержат только прошлые наблюдения в том же порядке. Для журнала могут сохраняться недавние исходные события без цели. Защищайте сериализованный объект так же, как входные данные.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+result = ms.auto_select(events, "fraud", effort="medium")
+print(result.conclusion_)
+print(result.selected_features_)
+print(result.audit_)
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+
+<a id="AutoSelector"></a>
+
+## AutoSelector
+
+[К оглавлению](#contents)
+
+**Автоматический отбор в Pipeline**
+
+Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках.
+
+```python
+mifsift.AutoSelector(effort='medium', *, schema=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Выборка и аудит остаются общими. |
+| `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table'}` выбирает табличную интерпретацию. |
+
+### Результат
+
+`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `report_`, `audit_` и `selected_features_`.
+
+### Результат
+
+`report_` содержит ранжирование, `trials_` сравнивает наборы, `steps_` отражает работу по этапам, `generation_` хранит отчёты генераторов. `selected_features_` — замороженное предложение. При слабой проверке оно сохраняется с предупреждением, а `confirmed_features_` пуст. См. `audit_` и `conclusion_`.
+
+### Временной порядок
+
+Строки идут от прошлого к будущему. Массивы содержат только прошлые наблюдения в том же порядке. Для журнала могут сохраняться недавние исходные события без цели. Защищайте сериализованный объект так же, как входные данные.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+print(fs.transform(X.iloc[1600:]).head())
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [auto_select](#auto_select) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+
+<a id="AutoSelector.fit"></a>
+
+## AutoSelector.fit
+
+[К оглавлению](#contents)
+
+**Обучение и проверка**
+
+Распознаёт структуру и проверяет ровно один выбранный набор на последнем периоде.
+
+```python
+AutoSelector.fit(X, y)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+| `y` | `array-like` | обязательный | Метки классификации для строк X. Обязательны при обучении, в том числе в `fit_transform`. |
+
+### Результат
+
+`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `report_`, `audit_` и `selected_features_`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+print(fs.steps_)
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.fit_transform"></a>
+
+## AutoSelector.fit_transform
+
+[К оглавлению](#contents)
+
+**Обучение и применение**
+
+Для оценки всей процедуры оставьте отдельный тестовый период.
+
+```python
+AutoSelector.fit_transform(X, y=None, **fit_params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+| `y` | `array-like` | `None` | Метки классификации для строк X. Обязательны при обучении, в том числе в `fit_transform`. |
+| `**fit_params` | `keyword arguments` | `—` | Именованные аргументы `fit`, например `groups` или `baseline`, с длиной текущей обучающей части. |
+
+### Результат
+
+`DataFrame` — Выбранные столбцы обучающей части в исходном порядке строк.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+print(fs.fit_transform(X, y).head())
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.transform"></a>
+
+## AutoSelector.transform
+
+[К оглавлению](#contents)
+
+**Перенос на другой период**
+
+Воспроизводит выбранные формулы без меток, повторного поиска и изменения состояния.
+
+```python
+AutoSelector.transform(X, *, context=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+| `context` | `DataFrame \| None` | `None` | Предыстория в порядке времени, заканчивающаяся строго раньше первой строки X. При её отсутствии генератор для нового периода использует сохранённый конец истории без меток. |
+
+### Результат
+
+`DataFrame` — Типы и пропуски выбранных исходных полей сохранены. Генераторы могут вернуть пропуски для коротких историй.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+print(fs.transform(X.iloc[1600:]).head())
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.transform_batches"></a>
+
+## AutoSelector.transform_batches
+
+[К оглавлению](#contents)
+
+**Применение порциями**
+
+В пределах вызова автоматически обновляет контекст. Не разделяет одновременные события.
+
+```python
+AutoSelector.transform_batches(X, *, context=None, batch_size=32768)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+| `context` | `DataFrame \| None` | `None` | Предыстория в порядке времени, заканчивающаяся строго раньше первой строки X. При её отсутствии генератор для нового периода использует сохранённый конец истории без меток. |
+| `batch_size` | `int` | `32768` | Желаемый размер порции. Для одновременных событий и ограниченной памяти границы корректируются. |
+
+### Результат
+
+`iterator` — Порции DataFrame в исходном порядке.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+for part in fs.transform_batches(X.iloc[1600:], batch_size=256):
+    print(part.shape)
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.to_html"></a>
+
+## AutoSelector.to_html
+
+[К оглавлению](#contents)
+
+**Отчёт об отборе**
+
+Формирует автономный отчёт с решением, сравнением вариантов и диагностикой.
+
+```python
+AutoSelector.to_html(path=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| Path \| None` | `None` | Путь для автономного HTML. Если путь не указан, возвращается строка разметки. |
+
+### Результат
+
+`str | Path` — Содержимое или путь к файлу. Возможно присутствие имён и значений категорий.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+print(len(fs.to_html()))
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.set_params"></a>
+
+## AutoSelector.set_params
+
+[К оглавлению](#contents)
+
+**Изменение настроек**
+
+Обучите трансформер заново после изменения параметров.
+
+```python
+AutoSelector.set_params(**params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `**params` | `keyword arguments` | `—` | Имена и новые значения параметров конструктора. Изменения учитываются при следующем обучении. |
+
+### Результат
+
+`AutoSelector` — Этот же объект.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+print(fs.set_params(effort="medium"))
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.get_params"></a>
+
+## AutoSelector.get_params
+
+[К оглавлению](#contents)
+
+**Настройки**
+
+Возвращает параметры конструктора.
+
+```python
+AutoSelector.get_params(deep=True)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `deep` | `bool` | `True` | Включить также параметры вложенных оценщиков, если они присутствуют. |
+
+### Результат
+
+`dict` — Усилие и схема.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+print(fs.get_params())
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.get_feature_names_out"></a>
+
+## AutoSelector.get_feature_names_out
+
+[К оглавлению](#contents)
+
+**Имена полученных признаков**
+
+Имена вычисляемых признаков в порядке выходной матрицы. Одному исходному столбцу могут соответствовать несколько имён.
+
+```python
+AutoSelector.get_feature_names_out(input_features=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `input_features` | `array-like \| None` | `None` | Имена исходных столбцов в порядке обучения. При наличии `feature_names_in_` должны совпадать с ним. Для массива без имён формируются `x0`, `x1` и далее. |
+
+### Результат
+
+`ndarray` — Имена столбцов результата `transform`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+fs.fit(X, y)
+print(fs.get_feature_names_out())
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.get_metadata_routing"></a>
+
+## AutoSelector.get_metadata_routing
+
+[К оглавлению](#contents)
+
+**Правила передачи контекста**
+
+Описывает, какие дополнительные параметры запрашивает оценщик у конвейера scikit-learn.
+
+```python
+AutoSelector.get_metadata_routing()
+```
+
+### Результат
+
+`MetadataRequest` — Метаданные маршрутизации без самих строк истории.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.set_transform_request"></a>
+
+## AutoSelector.set_transform_request
+
+[К оглавлению](#contents)
+
+**Запрос предыстории через маршрутизацию**
+
+Настраивает передачу `context` внешним оценщиком. Для вызова `fs.transform(X, context=...)` напрямую маршрутизация не требуется.
+
+```python
+AutoSelector.set_transform_request(*, context='$UNCHANGED$')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `context` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+
+### Результат
+
+`AutoSelector` — Объект с обновлёнными запросами метаданных.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+from sklearn import config_context
+with config_context(enable_metadata_routing=True):
+    fs.set_transform_request(context=True)
+    print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="AutoSelector.set_output"></a>
+
+## AutoSelector.set_output
+
+[К оглавлению](#contents)
+
+**Формат выхода трансформера**
+
+Унаследованная настройка упаковки выходных данных scikit-learn.
+
+```python
+AutoSelector.set_output(*, transform=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `transform` | `str \| None` | `None` | `default` сохраняет стандартный вывод, `pandas` запрашивает DataFrame. `None` оставляет прежнюю настройку. Для `polars` нужна поддержка соответствующей версии scikit-learn и установленный Polars. |
+
+### Результат
+
+`AutoSelector` — Оценщик с выбранным форматом преобразования.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+fs.set_output(transform='pandas')
+print(fs.fit_transform(X, y).columns)
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector](#AutoSelector) · [auto_select](#auto_select)
 
 <a id="sequence_data"></a>
 
@@ -2549,7 +3137,7 @@ PatternSelector.transform(X, context=None)
 | Имя | Тип | По умолчанию | Назначение |
 |---|---|---|---|
 | `X` | `DataFrame` | обязательный | Новая порция журнала. Индекс и порядок сохраняются, цель не требуется. |
-| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Только для обученного PatternSelector. Метки не нужны. |
+| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Для обученных генераторов по журналу. Метки не нужны. |
 
 ### Результат
 
@@ -2873,6 +3461,1231 @@ with config_context(enable_metadata_routing=True):
 [Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
 
 [PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="discover_graphs"></a>
+
+## discover_graphs
+
+[К оглавлению](#contents)
+
+**Поиск графовых признаков**
+
+Проверьте, связаны ли с целью прошлые контакты клиента с объектом, общие соседи или риск по уже известным исходам.
+
+```python
+mifsift.discover_graphs(data, target, *, baseline=None, as_of=None, **kwargs)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `pandas.DataFrame` | обязательный | Журнал с одной строкой на операцию. В момент решения должны быть известны идентификатор клиента, время и значения текущих связей. |
+| `target` | `column \| array-like` | обязательный | Имя колонки или вектор бинарных меток в порядке строк. В оцениваемой части нужны оба класса. Индекс Series должен совпадать с индексом таблицы. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `as_of` | `datetime \| str \| None` | `None` | Время обучения. При указанной дате нужны строго более ранние операция и доступность её метки. |
+| `**kwargs` | `keyword arguments` | `—` | Параметры GraphSelector. Обязательны `entity`, `time`, `links`. Для риска по известным исходам передайте также `risk_label` и `label_available_at`. |
+
+### Результат
+
+`GraphSelector` — Обученный объект с рейтингом `report_` и выходными именами `selected_features_`.
+
+### Какие связи учитываются
+
+Для текущей пары A–Q учитываются только более ранние операции. `pair_count` считает прошлые обращения A к Q. Степени вершин считают разных соседей. `shared_neighbors` считает других пользователей Q, которые встречались с A на ином объекте P. Для `temporal_paths` требуется последовательность A–P → B–P → B–Q со строго возрастающим временем. Каждый B засчитывается один раз.
+
+### Риск и доступность меток
+
+`link_risk` оценивает долю положительных исходов на Q. `neighbor_risk` считает эту долю на других объектах у соседей Q, исключая A. В обоих случаях нужны исходы с известным временем раскрытия строго до текущего решения. Без известных исходов результат равен NaN.
+
+### Как читать поддержку
+
+`support` считает строки с конечным значением, `active_rows` — строки со значением больше нуля, `positives` — положительные метки среди строк с конечным значением.
+
+### Оценка на будущем периоде
+
+Рейтинг в `report_` получен при обучении. Для проверки отложите следующий период и передайте обученный объект как `discovery` в `select`, `quick_select` или `recommend`. Для журнала передайте также `context`. Для обзора оценок вызовите `ms.visualize(fs)`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+past = events.iloc[:1600].copy()
+past["known"] = past["at"] + pd.Timedelta("2h")
+future = events.iloc[1600:][["client", "at", "channel"]]
+graph = ms.discover_graphs(
+    past, "fraud", entity="client", time="at", links="channel",
+    risk_label="fraud", label_available_at="known", as_of=future["at"].min(),
+    windows=["1d"], top_k=3, device="cpu",
+)
+print(graph.report_[["feature", "support", "active_rows", "selected"]])
+print(graph.transform(future, context=past).head())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [PatternSelector](#PatternSelector) · [SequenceSelector](#SequenceSelector)
+
+<a id="GraphSelector"></a>
+
+## GraphSelector
+
+[К оглавлению](#contents)
+
+**Поиск графовых признаков в конвейере**
+
+Проверьте, связаны ли с целью прошлые контакты клиента с объектом, общие соседи или риск по уже известным исходам.
+
+```python
+mifsift.GraphSelector(*, entity, time, links, windows=('1d', '7d'),
+    aggregations='auto', max_neighbors=32, min_support=2, top_k=6,
+    risk_label=None, label_available_at=None, conditional=None, baseline=None,
+    baseline_kind='logit', score='auto', device='auto', positive_label=None,
+    random_state=42, config=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `entity` | `str` | обязательный | Колонка идентификатора клиента или другого субъекта. Пропуски недопустимы. |
+| `time` | `str` | обязательный | Колонка времени решения в формате datetime или ISO. События с одинаковым временем не видят друг друга. |
+| `links` | `str \| Sequence[str]` | обязательный | Например, `['device', 'merchant']`. Каждый столбец задаёт отдельный двудольный граф. Пропущенный ключ даёт NaN и не создаёт ребро. |
+| `windows` | `str \| None \| Sequence` | `('1d', '7d')` | От 1 до 32 разных длительностей. Окно `'6h'` охватывает [t − 6 часов, t). `None` использует всё доступное прошлое. `'auto'` задаёт одни и семь суток. Количество операций здесь не применяется. |
+| `aggregations` | `str \| Sequence[str]` | `'auto'` | `pair_count`, `entity_degree`, `link_degree`, `shared_neighbors`, `temporal_paths`. При наличии двух полей разметки доступны также `link_risk` и `neighbor_risk`. Режим `'auto'` включает все доступные варианты. |
+| `max_neighbors` | `int` | `32` | Сколько последних различных соседей обходить с каждой стороны при поиске косвенных связей. Лимит может уменьшить число найденных совпадений. Прямые счётчики и `link_risk` точны независимо от него. |
+| `min_support` | `int` | `2` | Минимум обучающих строк с конечным значением признака. Нули учитываются. Условие не ограничивает число положительных меток. |
+| `top_k` | `int \| None` | `6` | Максимум выбранных признаков. None оставляет все уникальные допустимые с положительным score. |
+| `risk_label` | `str \| None` | `None` | Колонка исходов для распространения риска. На оцениваемых строках значения должны совпадать с исходными метками цели. Требует `label_available_at`. |
+| `label_available_at` | `str \| None` | `None` | Колонка с моментом появления результата. Для графового риска учитываются только результаты, ставшие известными строго до прогноза. NaT означает неизвестный исход. С `as_of` можно ограничить обучение по дате разметки и без `risk_label`. |
+| `conditional` | `sequence \| None` | `None` | Условные поля для MI и MDL. Bias Scan проверяет переданный прогноз. Отдельно эти поля к нему не подгоняются. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `baseline_kind` | `str` | `'logit'` | Шкала переданного вектора. `logit` означает необработанный логарифм шансов, `probability` — вероятность от 0 до 1 с ограничением краёв перед логитом. |
+| `score` | `str` | `'auto'` | `mi` оценивает связь с целью с поправкой на случайность, `mdl` вычитает стоимость описания, `bias_scan` ищет недооценку риска. `auto` выбирает Bias Scan при наличии прогноза, иначе MI. |
+| `device` | `str` | `'auto'` | Доступный ускоритель для поддерживаемых операций MI. По умолчанию `'auto'`. Сами признаки рассчитываются на CPU. |
+| `positive_label` | `Hashable \| None` | `None` | Метка события при двух классах. По умолчанию второй класс в порядке кодирования. Указывайте явно, если событие обозначено нулём или строкой. |
+| `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
+| `config` | `Config \| None` | `None` | Параметры оценки кандидатов, включая разбиение чисел на группы, учёт условий и нормировку MI. |
+
+### Результат
+
+`GraphSelector` — Оценщик с заданными параметрами. Вызовите `fit` до расчёта на новых строках.
+
+### Какие связи учитываются
+
+Для текущей пары A–Q учитываются только более ранние операции. `pair_count` считает прошлые обращения A к Q. Степени вершин считают разных соседей. `shared_neighbors` считает других пользователей Q, которые встречались с A на ином объекте P. Для `temporal_paths` требуется последовательность A–P → B–P → B–Q со строго возрастающим временем. Каждый B засчитывается один раз.
+
+### Риск и доступность меток
+
+`link_risk` оценивает долю положительных исходов на Q. `neighbor_risk` считает эту долю на других объектах у соседей Q, исключая A. В обоих случаях нужны исходы с известным временем раскрытия строго до текущего решения. Без известных исходов результат равен NaN.
+
+### Как читать поддержку
+
+`support` считает строки с конечным значением, `active_rows` — строки со значением больше нуля, `positives` — положительные метки среди строк с конечным значением.
+
+### Оценка на будущем периоде
+
+Рейтинг в `report_` получен при обучении. Для проверки отложите следующий период и передайте обученный объект как `discovery` в `select`, `quick_select` или `recommend`. Для журнала передайте также `context`. Для обзора оценок вызовите `ms.visualize(fs)`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+fs.fit(X, y)
+print(fs.report_.head(3))
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector.fit](#GraphSelector.fit) · [GraphSelector.fit_transform](#GraphSelector.fit_transform) · [GraphSelector.transform](#GraphSelector.transform) · [GraphSelector.set_fit_request](#GraphSelector.set_fit_request) · [GraphSelector.set_params](#GraphSelector.set_params) · [GraphSelector.get_feature_names_out](#GraphSelector.get_feature_names_out) · [GraphSelector.get_metadata_routing](#GraphSelector.get_metadata_routing) · [GraphSelector.get_params](#GraphSelector.get_params) · [GraphSelector.set_output](#GraphSelector.set_output) · [GraphSelector.set_transform_request](#GraphSelector.set_transform_request) · [discover_graphs](#discover_graphs) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [PatternSelector](#PatternSelector) · [SequenceSelector](#SequenceSelector)
+
+<a id="GraphSelector.fit"></a>
+
+## GraphSelector.fit
+
+[К оглавлению](#contents)
+
+**Обучение по доступным меткам**
+
+Оценивает кандидаты по обучающей части. Передайте момент отсечения через `as_of`. Сведения о доступности меток нужны при задержке разметки.
+
+```python
+GraphSelector.fit(X, y, *, baseline=None, as_of=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `pandas.DataFrame` | обязательный | Журнал с одной строкой на операцию. В момент решения должны быть известны идентификатор клиента, время и значения текущих связей. |
+| `y` | `column \| array-like` | обязательный | Имя колонки или вектор бинарных меток в порядке строк. В оцениваемой части нужны оба класса. Индекс Series должен совпадать с индексом таблицы. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `as_of` | `datetime \| str \| None` | `None` | Время обучения. При указанной дате нужны строго более ранние операция и доступность её метки. |
+
+### Результат
+
+`GraphSelector` — Обученный объект с рейтингом `report_` и выходными именами `selected_features_`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+cutoff = X["at"].iloc[1600]
+fs.fit(X, y, as_of=cutoff)
+print(fs.selected_features_)
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="GraphSelector.fit_transform"></a>
+
+## GraphSelector.fit_transform
+
+[К оглавлению](#contents)
+
+**Обучение и расчёт на тех же строках**
+
+Вызывает `fit`, затем преобразует весь переданный X. Для независимой оценки оставьте следующий период отдельно.
+
+```python
+GraphSelector.fit_transform(X, y=None, **fit_params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `pandas.DataFrame` | обязательный | Журнал с одной строкой на операцию. В момент решения должны быть известны идентификатор клиента, время и значения текущих связей. |
+| `y` | `column \| array-like` | `None` | Имя колонки или вектор бинарных меток в порядке строк. В оцениваемой части нужны оба класса. Индекс Series должен совпадать с индексом таблицы. |
+| `**fit_params` | `keyword arguments` | `—` | Параметры `fit` для текущей части данных. Допустимы `baseline`, `as_of`. |
+
+### Результат
+
+`pandas.DataFrame` — Значения выбранных признаков в исходном порядке строк.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+print(fs.fit_transform(X, y).head())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="GraphSelector.transform"></a>
+
+## GraphSelector.transform
+
+[К оглавлению](#contents)
+
+**Применение к новым событиям**
+
+Использует зафиксированные определения. Предыстория не сохраняется в оценщике. Обновляйте её при переходе к следующей порции журнала.
+
+```python
+GraphSelector.transform(X, context=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `pandas.DataFrame` | обязательный | Новые события с ключами графа и временем. Если меток нет, для риска используются только раскрытые исходы из `context`. Для обновления риска в новой порции нужны обе колонки разметки. |
+| `context` | `pandas.DataFrame \| None` | `None` | Более ранний журнал. Максимальное время контекста должно быть строго меньше минимального времени X. Без контекста расчёт начинается с пустого графа. |
+
+### Результат
+
+`pandas.DataFrame` — Только выбранные столбцы с индексом X. При пустом выборе результат имеет ноль столбцов.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+future = X.iloc[1600:]
+generated = fs.transform(future, context=X.iloc[:1600])
+assert generated.index.equals(future.index)
+print(generated.head())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="GraphSelector.set_fit_request"></a>
+
+## GraphSelector.set_fit_request
+
+[К оглавлению](#contents)
+
+**Передача прогноза и времени отсечения**
+
+Настройте запросы метаданных `fit` у внешнего оценщика scikit-learn. Для прямого вызова `fit` маршрутизация не требуется.
+
+```python
+GraphSelector.set_fit_request(*, as_of='$UNCHANGED$', baseline='$UNCHANGED$')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `as_of` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+| `baseline` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+
+### Результат
+
+`GraphSelector` — Оценщик с обновлёнными запросами.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+from sklearn import config_context
+with config_context(enable_metadata_routing=True):
+    fs.set_fit_request(baseline=True, as_of=True)
+    print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="GraphSelector.set_params"></a>
+
+## GraphSelector.set_params
+
+[К оглавлению](#contents)
+
+**Изменение параметров**
+
+После изменения настроек повторите обучение.
+
+```python
+GraphSelector.set_params(**params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `**params` | `keyword arguments` | `—` | Имена и новые значения параметров конструктора. Изменения учитываются при следующем обучении. |
+
+### Результат
+
+`GraphSelector` — Тот же оценщик с новыми настройками.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+fs.set_params(top_k=2).fit(X, y)
+print(fs.get_feature_names_out())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="GraphSelector.get_feature_names_out"></a>
+
+## GraphSelector.get_feature_names_out
+
+[К оглавлению](#contents)
+
+**Имена полученных признаков**
+
+Имена вычисляемых признаков в порядке выходной матрицы. Одному исходному столбцу могут соответствовать несколько имён.
+
+```python
+GraphSelector.get_feature_names_out(input_features=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `input_features` | `array-like \| None` | `None` | Если переданы имена исходных колонок, они должны совпасть с именами и порядком входа при обучении. |
+
+### Результат
+
+`ndarray` — Имена столбцов результата `transform`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+fs.fit(X, y)
+print(fs.get_feature_names_out())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="GraphSelector.get_metadata_routing"></a>
+
+## GraphSelector.get_metadata_routing
+
+[К оглавлению](#contents)
+
+**Правила передачи контекста**
+
+Описывает, какие дополнительные параметры запрашивает оценщик у конвейера scikit-learn.
+
+```python
+GraphSelector.get_metadata_routing()
+```
+
+### Результат
+
+`MetadataRequest` — Метаданные маршрутизации без самих строк истории.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="GraphSelector.get_params"></a>
+
+## GraphSelector.get_params
+
+[К оглавлению](#contents)
+
+**Параметры трансформера**
+
+Возвращает параметры конструктора для клонирования и подбора настроек.
+
+```python
+GraphSelector.get_params(deep=True)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `deep` | `bool` | `True` | Включить также параметры вложенных оценщиков, если они присутствуют. |
+
+### Результат
+
+`dict` — Словарь параметров без обученного состояния.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+print(fs.get_params()['windows'])
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="GraphSelector.set_output"></a>
+
+## GraphSelector.set_output
+
+[К оглавлению](#contents)
+
+**Формат выхода трансформера**
+
+Унаследованная настройка упаковки выходных данных scikit-learn.
+
+```python
+GraphSelector.set_output(*, transform=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `transform` | `str \| None` | `None` | `default` сохраняет стандартный вывод, `pandas` запрашивает DataFrame. `None` оставляет прежнюю настройку. Для `polars` нужна поддержка соответствующей версии scikit-learn и установленный Polars. |
+
+### Результат
+
+`GraphSelector` — Оценщик с выбранным форматом преобразования.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+fs.set_output(transform='pandas')
+print(fs.fit_transform(X, y).columns)
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="GraphSelector.set_transform_request"></a>
+
+## GraphSelector.set_transform_request
+
+[К оглавлению](#contents)
+
+**Запрос предыстории через маршрутизацию**
+
+Настраивает передачу `context` внешним оценщиком. Для вызова `fs.transform(X, context=...)` напрямую маршрутизация не требуется.
+
+```python
+GraphSelector.set_transform_request(*, context='$UNCHANGED$')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `context` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+
+### Результат
+
+`GraphSelector` — Объект с обновлёнными запросами метаданных.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel"]]
+y = events["fraud"]
+fs = ms.GraphSelector(
+    entity="client", time="at", links="channel", windows=["6h", "1d"],
+    top_k=3, device="cpu",
+)
+from sklearn import config_context
+with config_context(enable_metadata_routing=True):
+    fs.set_transform_request(context=True)
+    print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[GraphSelector](#GraphSelector) · [discover_graphs](#discover_graphs)
+
+<a id="discover_states"></a>
+
+## discover_states
+
+[К оглавлению](#contents)
+
+**Поиск переходов, скрытых состояний и формы сигнала**
+
+Сравните марковскую цепь, скрытую марковскую модель и расстояния до коротких шаблонов в истории.
+
+```python
+mifsift.discover_states(data, target, *, as_of=None, label_available_at=None,
+    label_delay=None, baseline=None, **kwargs)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `pandas.DataFrame` | обязательный | События в длинной таблице с ключами `entity` и `time` или уже прошлые наблюдения в массивах по строкам. Задайте хотя бы один источник из `events` или `values`. |
+| `target` | `column \| array-like` | обязательный | Имя колонки или вектор бинарных меток в порядке строк. В оцениваемой части нужны оба класса. Индекс Series должен совпадать с индексом таблицы. |
+| `as_of` | `datetime \| str \| None` | `None` | Время обучения. При указанной дате нужны строго более ранние операция и доступность её метки. |
+| `label_available_at` | `str \| None` | `None` | Колонка даты получения метки. Используйте вместе с as_of вместо label_delay. |
+| `label_delay` | `duration \| None` | `None` | Постоянная задержка разметки с as_of. Для разных сроков используйте label_available_at. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `**kwargs` | `keyword arguments` | `—` | Параметры StateSelector. Для журнала задайте `entity` и `time`, для готовых массивов оставьте `entity=None`. В обоих случаях укажите `values` или `events`. |
+
+### Результат
+
+`StateSelector` — Обученный объект с рейтингом `report_` и выходными именами `selected_features_`.
+
+### Вероятности переходов и состояний
+
+`markov` оценивает неожиданность перехода как отрицательный логарифм вероятности, долю смен символа и энтропию следующего символа. Для `hmm` в каждом окне выполняется прямая фильтрация от левой границы. Признаки `state_0`, `state_1` и далее дают вероятности состояний в конце окна.
+
+### Сходство формы
+
+Из прошлых наблюдений обоих классов выбираются короткие числовые фрагменты. Для каждого образца в `template` ищется минимальное среднеквадратическое расстояние после раздельной стандартизации образца и фрагментов окна. Чем ближе к нулю, тем больше сходство. Если нет подходящего фрагмента, результат равен NaN.
+
+### Какие наблюдения доступны
+
+В журнале используются только более ранние операции клиента. Для массивов лучше передать времена элементов через `timestamps`, чтобы проверить отсутствие будущих значений. Без меток времени вход должен уже содержать только прошлые данные.
+
+### Оценка на будущем периоде
+
+Рейтинг в `report_` получен при обучении. Для проверки отложите следующий период и передайте обученный объект как `discovery` в `select`, `quick_select` или `recommend`. Для журнала передайте также `context`. Для обзора оценок вызовите `ms.visualize(fs)`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+states = ms.discover_states(
+    cells.iloc[:1600], "fraud", events="channels", values="past",
+    time="at", timestamps="when", windows=[5, "3h"],
+    method=["markov", "hmm", "shapelets"], top_k=3, device="cpu",
+)
+future = cells.iloc[1600:][["at", "when", "channels", "past"]]
+print(states.report_[["feature", "kind", "score", "selected"]].head())
+print(states.transform(future).head())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [PatternSelector](#PatternSelector) · [SequenceSelector](#SequenceSelector)
+
+<a id="StateSelector"></a>
+
+## StateSelector
+
+[К оглавлению](#contents)
+
+**Поиск переходов, скрытых состояний и формы сигнала в конвейере**
+
+Сравните марковскую цепь, скрытую марковскую модель и расстояния до коротких шаблонов в истории.
+
+```python
+mifsift.StateSelector(*, entity=None, time=None, events=None, values=None,
+    method='auto', windows=(5, 10, 20), budget=32, top_k=5, random_state=42,
+    timestamps=None, order='oldest_first', n_states=3, n_iter=8, max_symbols=32,
+    max_train_events=50000, max_history=128, shapelet_lengths=(3, 5),
+    min_support=2, score='auto', baseline=None, baseline_kind='logit',
+    conditional=None, positive_label=None, config=None, device='auto')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `entity` | `str \| None` | `None` | Имя столбца с идентификатором объекта. При заданном `entity` одна строка соответствует событию, `time` обязателен. Без `entity` каждая ячейка источника содержит историю своей строки. |
+| `time` | `str \| None` | `None` | Столбец текущего времени события. Нужен для длинной таблицы, датированных массивов и проверки доступности прошлых меток. |
+| `events` | `str \| Sequence[str] \| None` | `None` | Категориальные источники для марковских моделей. Каждая колонка задаёт свой поток символов. Пропуск и категории вне обученного словаря получают разные коды. |
+| `values` | `str \| Sequence[str] \| None` | `None` | Числовые источники. Для марковских моделей отдельное значение кодируется по обучающим границам, для shapelets используются последовательные числовые фрагменты. Не повторяйте имена из `events`. |
+| `method` | `str \| Sequence[str]` | `'auto'` | `'markov'` оценивает переходы, `'hmm'` моделирует скрытые состояния, `'shapelets'` ищет близкие по форме фрагменты в `values`. Допустим список. `'auto'` включает все подходящие методы. |
+| `windows` | `int \| str \| None \| Sequence` | `(5, 10, 20)` | До 64 разных окон. Целое число задаёт последние N событий, длительность требует дат. `None` берёт доступную историю в пределах `max_history`. `'auto'` задаёт 5, 10 и 20 событий. |
+| `budget` | `int` | `32` | Общий предел оцениваемых колонок. Распределяется между методами и источниками. При малом бюджете часть сочетаний может не попасть в поиск. |
+| `top_k` | `int \| None` | `5` | Максимум выбранных признаков. None оставляет все уникальные допустимые с положительным score. |
+| `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
+| `timestamps` | `str \| Mapping[str, str] \| None` | `None` | Для массивов — колонка дат прошлых событий или соответствие источников колонкам дат, например `{'past': 'when'}`. Длины дат и значений в строке должны совпадать. |
+| `order` | `str` | `'oldest_first'` | Порядок элементов в массивах. `oldest_first` означает от старого к новому, `newest_first` — от нового к старому. Поддерживайте одинаковый порядок значений и временных отметок. |
+| `n_states` | `int` | `3` | Количество скрытых состояний HMM от 2 до 12. Номера состояний не задают порядок риска и могут измениться при переобучении. |
+| `n_iter` | `int` | `8` | Число итераций алгоритма Баума — Велша от 1 до 100. Модель обучается по наблюдаемым символам. |
+| `max_symbols` | `int` | `32` | Размер словаря марковской модели от 3 до 256, включая служебные коды. Для чисел используются до восьми групп плюс пропуск. |
+| `max_train_events` | `int` | `50000` | Предел числа прошлых наблюдений для обучения каждой марковской модели. Истории разделяются на независимые блоки до 64 событий. При превышении лимита берётся случайная выборка блоков. |
+| `max_history` | `int` | `128` | Предел длины каждого окна от 1 до 4096 наблюдений. Сохраняются последние позиции. Ограничение действует также для длительности и `None`. |
+| `shapelet_lengths` | `tuple[int, ...] \| list[int]` | `(3, 5)` | Уникальные длины числовых шаблонов от 3 до 64. Фрагмент должен целиком помещаться в окно. Пропуски и постоянные значения внутри фрагмента исключают его из сравнения. |
+| `min_support` | `int` | `2` | Минимум обучающих строк с конечным значением признака. Нули учитываются. Условие не ограничивает число положительных меток. |
+| `score` | `str` | `'auto'` | `mi` оценивает связь с целью с поправкой на случайность, `mdl` вычитает стоимость описания, `bias_scan` ищет недооценку риска. `auto` выбирает Bias Scan при наличии прогноза, иначе MI. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `baseline_kind` | `str` | `'logit'` | Шкала переданного вектора. `logit` означает необработанный логарифм шансов, `probability` — вероятность от 0 до 1 с ограничением краёв перед логитом. |
+| `conditional` | `sequence \| None` | `None` | Условные поля для MI и MDL. Bias Scan проверяет переданный прогноз. Отдельно эти поля к нему не подгоняются. |
+| `positive_label` | `Hashable \| None` | `None` | Метка события при двух классах. По умолчанию второй класс в порядке кодирования. Указывайте явно, если событие обозначено нулём или строкой. |
+| `config` | `Config \| None` | `None` | Параметры оценки кандидатов, включая разбиение чисел на группы, учёт условий и нормировку MI. |
+| `device` | `str` | `'auto'` | Доступный ускоритель для поддерживаемых операций MI. По умолчанию `'auto'`. Сами признаки рассчитываются на CPU. |
+
+### Результат
+
+`StateSelector` — Оценщик с заданными параметрами. Вызовите `fit` до расчёта на новых строках.
+
+### Вероятности переходов и состояний
+
+`markov` оценивает неожиданность перехода как отрицательный логарифм вероятности, долю смен символа и энтропию следующего символа. Для `hmm` в каждом окне выполняется прямая фильтрация от левой границы. Признаки `state_0`, `state_1` и далее дают вероятности состояний в конце окна.
+
+### Сходство формы
+
+Из прошлых наблюдений обоих классов выбираются короткие числовые фрагменты. Для каждого образца в `template` ищется минимальное среднеквадратическое расстояние после раздельной стандартизации образца и фрагментов окна. Чем ближе к нулю, тем больше сходство. Если нет подходящего фрагмента, результат равен NaN.
+
+### Какие наблюдения доступны
+
+В журнале используются только более ранние операции клиента. Для массивов лучше передать времена элементов через `timestamps`, чтобы проверить отсутствие будущих значений. Без меток времени вход должен уже содержать только прошлые данные.
+
+### Оценка на будущем периоде
+
+Рейтинг в `report_` получен при обучении. Для проверки отложите следующий период и передайте обученный объект как `discovery` в `select`, `quick_select` или `recommend`. Для журнала передайте также `context`. Для обзора оценок вызовите `ms.visualize(fs)`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+fs.fit(X, y)
+print(fs.report_.head(3))
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector.fit](#StateSelector.fit) · [StateSelector.fit_transform](#StateSelector.fit_transform) · [StateSelector.transform](#StateSelector.transform) · [StateSelector.set_fit_request](#StateSelector.set_fit_request) · [StateSelector.set_params](#StateSelector.set_params) · [StateSelector.get_feature_names_out](#StateSelector.get_feature_names_out) · [StateSelector.get_metadata_routing](#StateSelector.get_metadata_routing) · [StateSelector.get_params](#StateSelector.get_params) · [StateSelector.set_output](#StateSelector.set_output) · [StateSelector.set_transform_request](#StateSelector.set_transform_request) · [discover_states](#discover_states) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [PatternSelector](#PatternSelector) · [SequenceSelector](#SequenceSelector)
+
+<a id="StateSelector.fit"></a>
+
+## StateSelector.fit
+
+[К оглавлению](#contents)
+
+**Обучение по доступным меткам**
+
+Оценивает кандидаты по обучающей части. Передайте момент отсечения через `as_of`. Сведения о доступности меток нужны при задержке разметки.
+
+```python
+StateSelector.fit(X, y, *, baseline=None, as_of=None, label_available_at=None,
+    label_delay=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `pandas.DataFrame` | обязательный | События в длинной таблице с ключами `entity` и `time` или уже прошлые наблюдения в массивах по строкам. Задайте хотя бы один источник из `events` или `values`. |
+| `y` | `column \| array-like` | обязательный | Имя колонки или вектор бинарных меток в порядке строк. В оцениваемой части нужны оба класса. Индекс Series должен совпадать с индексом таблицы. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `as_of` | `datetime \| str \| None` | `None` | Время обучения. При указанной дате нужны строго более ранние операция и доступность её метки. |
+| `label_available_at` | `str \| None` | `None` | Колонка даты получения метки. Используйте вместе с as_of вместо label_delay. |
+| `label_delay` | `duration \| None` | `None` | Постоянная задержка разметки с as_of. Для разных сроков используйте label_available_at. |
+
+### Результат
+
+`StateSelector` — Обученный объект с рейтингом `report_` и выходными именами `selected_features_`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+cutoff = X["at"].iloc[1600]
+fs.fit(X, y, as_of=cutoff)
+print(fs.selected_features_)
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
+
+<a id="StateSelector.fit_transform"></a>
+
+## StateSelector.fit_transform
+
+[К оглавлению](#contents)
+
+**Обучение и расчёт на тех же строках**
+
+Вызывает `fit`, затем преобразует весь переданный X. Для независимой оценки оставьте следующий период отдельно.
+
+```python
+StateSelector.fit_transform(X, y=None, **fit_params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `pandas.DataFrame` | обязательный | События в длинной таблице с ключами `entity` и `time` или уже прошлые наблюдения в массивах по строкам. Задайте хотя бы один источник из `events` или `values`. |
+| `y` | `column \| array-like` | `None` | Имя колонки или вектор бинарных меток в порядке строк. В оцениваемой части нужны оба класса. Индекс Series должен совпадать с индексом таблицы. |
+| `**fit_params` | `keyword arguments` | `—` | Параметры `fit` для текущей части данных. Допустимы `baseline`, `as_of`, `label_available_at`, `label_delay`. |
+
+### Результат
+
+`pandas.DataFrame` — Значения выбранных признаков в исходном порядке строк.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+print(fs.fit_transform(X, y).head())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
+
+<a id="StateSelector.transform"></a>
+
+## StateSelector.transform
+
+[К оглавлению](#contents)
+
+**Применение к новым событиям**
+
+Использует зафиксированные определения. Предыстория не сохраняется в оценщике. Обновляйте её при переходе к следующей порции журнала.
+
+```python
+StateSelector.transform(X, context=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `pandas.DataFrame` | обязательный | Новый журнал или массивы в том же формате и порядке элементов, что при обучении. Нужны ключи, даты и источники выбранных колонок. Цель не требуется. |
+| `context` | `pandas.DataFrame \| None` | `None` | Предшествующие события для восстановления истории в длинном формате. Последнее время `context` должно быть строго меньше первого времени `X` даже у разных клиентов. Для массивов оставьте `None`. |
+
+### Результат
+
+`pandas.DataFrame` — Только выбранные столбцы с индексом X. При пустом выборе результат имеет ноль столбцов.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+future = X.iloc[1600:]
+generated = fs.transform(future, context=X.iloc[:1600])
+assert generated.index.equals(future.index)
+print(generated.head())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
+
+<a id="StateSelector.set_fit_request"></a>
+
+## StateSelector.set_fit_request
+
+[К оглавлению](#contents)
+
+**Передача прогноза и времени отсечения**
+
+Настройте запросы метаданных `fit` у внешнего оценщика scikit-learn. Для прямого вызова `fit` маршрутизация не требуется.
+
+```python
+StateSelector.set_fit_request(*, as_of='$UNCHANGED$', baseline='$UNCHANGED$',
+    label_available_at='$UNCHANGED$', label_delay='$UNCHANGED$')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `as_of` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+| `baseline` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+| `label_available_at` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+| `label_delay` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+
+### Результат
+
+`StateSelector` — Оценщик с обновлёнными запросами.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+from sklearn import config_context
+with config_context(enable_metadata_routing=True):
+    fs.set_fit_request(baseline=True, as_of=True)
+    print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
+
+<a id="StateSelector.set_params"></a>
+
+## StateSelector.set_params
+
+[К оглавлению](#contents)
+
+**Изменение параметров**
+
+После изменения настроек повторите обучение.
+
+```python
+StateSelector.set_params(**params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `**params` | `keyword arguments` | `—` | Имена и новые значения параметров конструктора. Изменения учитываются при следующем обучении. |
+
+### Результат
+
+`StateSelector` — Тот же оценщик с новыми настройками.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+fs.set_params(top_k=2).fit(X, y)
+print(fs.get_feature_names_out())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
+
+<a id="StateSelector.get_feature_names_out"></a>
+
+## StateSelector.get_feature_names_out
+
+[К оглавлению](#contents)
+
+**Имена полученных признаков**
+
+Имена вычисляемых признаков в порядке выходной матрицы. Одному исходному столбцу могут соответствовать несколько имён.
+
+```python
+StateSelector.get_feature_names_out(input_features=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `input_features` | `array-like \| None` | `None` | Если переданы имена исходных колонок, они должны совпасть с именами и порядком входа при обучении. |
+
+### Результат
+
+`ndarray` — Имена столбцов результата `transform`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+fs.fit(X, y)
+print(fs.get_feature_names_out())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
+
+<a id="StateSelector.get_metadata_routing"></a>
+
+## StateSelector.get_metadata_routing
+
+[К оглавлению](#contents)
+
+**Правила передачи контекста**
+
+Описывает, какие дополнительные параметры запрашивает оценщик у конвейера scikit-learn.
+
+```python
+StateSelector.get_metadata_routing()
+```
+
+### Результат
+
+`MetadataRequest` — Метаданные маршрутизации без самих строк истории.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
+
+<a id="StateSelector.get_params"></a>
+
+## StateSelector.get_params
+
+[К оглавлению](#contents)
+
+**Параметры трансформера**
+
+Возвращает параметры конструктора для клонирования и подбора настроек.
+
+```python
+StateSelector.get_params(deep=True)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `deep` | `bool` | `True` | Включить также параметры вложенных оценщиков, если они присутствуют. |
+
+### Результат
+
+`dict` — Словарь параметров без обученного состояния.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+print(fs.get_params()['windows'])
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
+
+<a id="StateSelector.set_output"></a>
+
+## StateSelector.set_output
+
+[К оглавлению](#contents)
+
+**Формат выхода трансформера**
+
+Унаследованная настройка упаковки выходных данных scikit-learn.
+
+```python
+StateSelector.set_output(*, transform=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `transform` | `str \| None` | `None` | `default` сохраняет стандартный вывод, `pandas` запрашивает DataFrame. `None` оставляет прежнюю настройку. Для `polars` нужна поддержка соответствующей версии scikit-learn и установленный Polars. |
+
+### Результат
+
+`StateSelector` — Оценщик с выбранным форматом преобразования.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+fs.set_output(transform='pandas')
+print(fs.fit_transform(X, y).columns)
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
+
+<a id="StateSelector.set_transform_request"></a>
+
+## StateSelector.set_transform_request
+
+[К оглавлению](#contents)
+
+**Запрос предыстории через маршрутизацию**
+
+Настраивает передачу `context` внешним оценщиком. Для вызова `fs.transform(X, context=...)` напрямую маршрутизация не требуется.
+
+```python
+StateSelector.set_transform_request(*, context='$UNCHANGED$')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `context` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+
+### Результат
+
+`StateSelector` — Объект с обновлёнными запросами метаданных.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["client", "at", "channel", "amount"]]
+y = events["fraud"]
+fs = ms.StateSelector(
+    entity="client", time="at", events="channel", values="amount",
+    windows=[5, 10], budget=20, top_k=3, device="cpu",
+)
+from sklearn import config_context
+with config_context(enable_metadata_routing=True):
+    fs.set_transform_request(context=True)
+    print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Состояния](../STATES.md) · [Графы](../GRAPHS.md)
+
+[StateSelector](#StateSelector) · [discover_states](#discover_states)
 
 <a id="METHODS"></a>
 

@@ -2,6 +2,8 @@
 
 [Справочник для GitHub](API.md) · [Автономный HTML](index.html)
 
+[Автоматический отбор](API.md#auto_select) · [Pipeline](API.md#AutoSelector) · [Состояния](API.md#discover_states) · [Графы](API.md#discover_graphs) · [Стоимость](../COST_SEARCH.md)
+
 [Быстрый отбор](API.md#quick_select) · [Готовые признаки](API.md#select) · [Каталог методов](API.md#METHODS) · [Проверка набора](API.md#recommend) · [Отбор в Pipeline](API.md#MIFSiftSelector)
 
 [Поиск правил](API.md#discover_rules) · [Экспорт SQL](API.md#RuleSelector.to_sql) · [Цепочки и интервалы](API.md#discover_sequences) · [Перенос на новые данные](API.md#PatternSelector.transform)
@@ -55,6 +57,7 @@ MPLBACKEND=Agg PYTHONPATH=src python docs/reference/verify.py
 
 | Файлы | Что редактировать |
 | --- | --- |
+| `automatic.py`, `intelligence.py` | Авторежим, стоимость, графы, модели состояний и их трансформеры |
 | `catalog.py`, `pipeline.py` | Объекты API, примеры, обёртку scikit-learn |
 | `history.py` | Журнал событий, массивы, доступность меток, окна, статистики и трансформер последовательностей |
 | `parameters.py`, `settings.py` | Типы и смысл аргументов, описание настроек Config |

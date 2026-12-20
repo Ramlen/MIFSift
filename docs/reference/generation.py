@@ -17,12 +17,12 @@ ROUTING = (
 )
 PARAMS = {
     "discovery": (
-        "RuleSelector | PatternSelector | list | None",
+        "RuleSelector | PatternSelector | StateSelector | GraphSelector | list | None",
         "Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена.",
     ),
     "context": (
         "DataFrame | None",
-        "Прошлые события до первого момента анализируемой выборки. Только для обученного PatternSelector. Метки не нужны.",
+        "Прошлые события до первого момента анализируемой выборки. Для обученных генераторов по журналу. Метки не нужны.",
     ),
     "discover_rules.options": (
         "kwargs",

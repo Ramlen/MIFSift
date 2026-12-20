@@ -5,8 +5,10 @@ import re
 from html import escape
 from pathlib import Path
 
+from automatic import GROUP as AUTO
 from generation import GROUP as DISCOVERY
 from history import GROUP as HISTORY
+from intelligence import GROUP as INTEL
 from pages import CONFIG, METHODS, build_pages
 
 import mifsift as ms
@@ -14,6 +16,26 @@ import mifsift as ms
 HERE = Path(__file__).parent
 VERSION = ms.__version__
 ROUTES = [
+    (
+        "auto_select",
+        "Нужен полный автомат",
+        "Распознать данные, выбрать набор и получить отчёт по одному уровню усилий.",
+    ),
+    (
+        "AutoSelector",
+        "Нужен готовый трансформер",
+        "Обучить отбор внутри Pipeline и применять формулы на новых строках.",
+    ),
+    (
+        "discover_states",
+        "Ищу скрытые режимы",
+        "Сравнить марковские переходы, состояния и числовые фрагменты.",
+    ),
+    (
+        "discover_graphs",
+        "Ищу связи объектов",
+        "Выбрать временные пути и проверить распространение риска.",
+    ),
     (
         "select",
         "Есть таблица признаков",
@@ -212,7 +234,7 @@ def render_page(p, names):
             + code(p.setup)
             + "</details>"
         )
-        anchor = "sequence_data" if p.group in (HISTORY, DISCOVERY) else "data"
+        anchor = "sequence_data" if p.group in (HISTORY, DISCOVERY, AUTO, INTEL) else "data"
         md.append(f"Используется [таблица из примера](#{anchor}).")
     html.append(code(p.example))
     md.append(mdcode(p.example))
@@ -225,6 +247,12 @@ def render_page(p, names):
         md.append("[Многомерная взаимная информация](../MULTIVARIATE_MI.md)")
     if p.key in {"wide_mi", "loco", "masked_mine"}:
         md.append("[Вклад признаков в широких таблицах](../WIDE_MI.md)")
+    if p.group == AUTO:
+        md.append("[Руководство по автоматическому отбору](../AUTO.md)")
+    if p.group == INTEL:
+        md.append("[Состояния](../STATES.md) · [Графы](../GRAPHS.md)")
+    if p.key == "recommend":
+        md.append("[Цена набора и поиск Парето](../COST_SEARCH.md)")
     if p.group == DISCOVERY:
         md.append("[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)")
     if p.group == HISTORY:

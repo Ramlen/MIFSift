@@ -4,9 +4,11 @@ import inspect
 from dataclasses import dataclass, fields
 from textwrap import fill
 
+import automatic
 import catalog
 import generation
 import history
+import intelligence
 import pipeline
 from guides import GUIDES, PAGES
 from methods import METHODS
@@ -20,8 +22,22 @@ from mifsift.normalization import MODES
 from mifsift.sequence_features import AGGREGATIONS, CURRENT_AGGREGATIONS, KERNELS
 from mifsift.sequence_plan import CHANGES
 
-API = {**catalog.API, **pipeline.API, **history.API, **generation.API}
-ARGS = {**PARAMS, **pipeline.PARAMS, **history.PARAMS, **generation.PARAMS}
+API = {
+    **catalog.API,
+    **pipeline.API,
+    **history.API,
+    **generation.API,
+    **intelligence.API,
+    **automatic.API,
+}
+ARGS = {
+    **PARAMS,
+    **pipeline.PARAMS,
+    **history.PARAMS,
+    **generation.PARAMS,
+    **intelligence.PARAMS,
+    **automatic.PARAMS,
+}
 ENTRY = "Начало работы"
 CALLS = "Функции"
 CLASSES = "Объекты и параметры"
@@ -66,6 +82,9 @@ def object_names():
         "SequenceSelector",
         "RuleSelector",
         "PatternSelector",
+        "GraphSelector",
+        "StateSelector",
+        "AutoSelector",
     ):
         cls = getattr(ms, name)
         for member in dir(cls):
@@ -133,7 +152,11 @@ def make_api(key, used):
     sig, params = signature(key, used)
     parent = key.split(".")[0]
     group = (
-        generation.GROUP
+        automatic.GROUP
+        if key in automatic.API
+        else intelligence.GROUP
+        if key in intelligence.API
+        else generation.GROUP
         if key in generation.API
         else history.GROUP
         if key in history.API
@@ -165,7 +188,12 @@ def make_api(key, used):
         params,
         sections,
         (typ, description),
-        setup=history.DATA if key in history.API or key in generation.API else catalog.DATA,
+        setup=history.DATA
+        if key in history.API
+        or key in generation.API
+        or key in automatic.API
+        or key in intelligence.API
+        else catalog.DATA,
     )
 
 
@@ -343,8 +371,10 @@ def build_pages():
     order = [
         ENTRY,
         CALLS,
+        automatic.GROUP,
         history.GROUP,
         generation.GROUP,
+        intelligence.GROUP,
         INDEX,
         *dict.fromkeys(m.group for m in METHODS.values()),
         CLASSES,

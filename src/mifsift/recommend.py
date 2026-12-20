@@ -9,6 +9,7 @@ import pandas as pd
 
 from .api import _display, select
 from .consensus import FAMILY, aggregate, annotate
+from .cost_search import CostModel, cost_search
 from .data import Config, Data
 from .discovery_input import replay, validate_periods
 from .models import external_margin
@@ -16,6 +17,9 @@ from .objective import Objective
 from .temporal import ForwardCV, decision, mode, protect_target, within_time
 from .tournament import budgeted, compete
 from .validation import Evaluator, audit_fixed, model_plan, partitions
+
+_COST_SEARCH = ("stochastic", "pareto")
+_TOURNAMENT = ("tournament", "conditional_tournament")
 
 
 @dataclass
@@ -83,9 +87,16 @@ def _search(
     *,
     single_pass=False,
     allow_fallback=False,
+    strategy="search",
+    pricing=None,
+    search_budget=64,
+    random_state=42,
 ):
     """Compare equal-budget proposals, greedy additions and backward pruning."""
     eligible = [c for c in ranking.loc[ranking.support > 0, "feature"] if c not in duplicate]
+    if pricing is not None:
+        ranking["cost"] = [pricing.cost((c,)) for c in ranking.feature]
+        eligible = [c for c in eligible if pricing.feasible((c,))]
     pool = eligible[:shortlist_size]
     tested = set()
     overview = []
@@ -111,6 +122,11 @@ def _search(
             )
         )
 
+        if pricing is not None:
+            trace[-1].update(
+                strategy=strategy, cost=pricing.cost(names), pareto=False, search_trial=False
+            )
+
     def proposal(source, family, names, count):
         names = tuple(dict.fromkeys(duplicate.get(c, c) for c in names))[:limit]
         overview.append(
@@ -128,45 +144,65 @@ def _search(
                 window_gains=evaluator.window_gains(names),
             )
         )
+        if pricing is not None:
+            overview[-1].update(strategy=strategy, cost=pricing.cost(names))
         record(source, names)
         return names
 
-    alternatives = [()]
-    for method, rows in report.groupby("method", sort=False):
-        names = rows.loc[rows.selected, "feature"].tolist()
-        alternatives.append(proposal(method, FAMILY.get(method, "diagnostic"), names, len(names)))
-    alternatives.append(proposal("combined", "aggregate", eligible, len(eligible)))
-
-    if "within_time_mi" in ranking:
-        local = (
-            ranking.loc[ranking.within_time_mi > 0]
-            .sort_values("within_time_mi", ascending=False, kind="stable")["feature"]
-            .tolist()
+    if pricing is not None:
+        search = cost_search(
+            pool,
+            quality,
+            strategy=strategy,
+            top_k=limit,
+            pricing=pricing,
+            search_budget=search_budget,
+            random_state=random_state,
         )
-        if local:
-            alternatives.append(proposal("within_time_mi", "temporal", local, len(local)))
-    greedy = ()
-    if single_pass:
-        # Keep the number of forward trials linear in the shortlist length.
-        for c in pool:
-            tested.add(c)
-            if quality(greedy + (c,)) > quality(greedy) + 1e-12:
-                greedy += (c,)
-                record("add", greedy)
-                if len(greedy) == limit:
-                    break
+        frontier = set(search.frontier)
+        for trial in search.trials:
+            record(trial.action, trial.features)
+            trace[-1].update(pareto=trial in frontier, search_trial=True)
+        chosen = proposal(strategy, "cost_search", search.features, len(search.features))
     else:
-        tested.update(pool)
-        while len(greedy) < min(limit, len(pool)):
-            best = max((greedy + (c,) for c in pool if c not in greedy), key=preferable)
-            if quality(best) <= quality(greedy) + 1e-12:
-                break
-            greedy = best
-            record("add", greedy)
-    alternatives.append(greedy)
+        alternatives = [()]
+        for method, rows in report.groupby("method", sort=False):
+            names = rows.loc[rows.selected, "feature"].tolist()
+            alternatives.append(
+                proposal(method, FAMILY.get(method, "diagnostic"), names, len(names))
+            )
+        alternatives.append(proposal("combined", "aggregate", eligible, len(eligible)))
 
-    # Joint proposals may capture interactions that an add-one search would miss.
-    chosen = max(alternatives, key=preferable)
+        if "within_time_mi" in ranking:
+            local = (
+                ranking.loc[ranking.within_time_mi > 0]
+                .sort_values("within_time_mi", ascending=False, kind="stable")["feature"]
+                .tolist()
+            )
+            if local:
+                alternatives.append(proposal("within_time_mi", "temporal", local, len(local)))
+        greedy = ()
+        if single_pass:
+            # Keep the number of forward trials linear in the shortlist length.
+            for c in pool:
+                tested.add(c)
+                if quality(greedy + (c,)) > quality(greedy) + 1e-12:
+                    greedy += (c,)
+                    record("add", greedy)
+                    if len(greedy) == limit:
+                        break
+        else:
+            tested.update(pool)
+            while len(greedy) < min(limit, len(pool)):
+                best = max((greedy + (c,) for c in pool if c not in greedy), key=preferable)
+                if quality(best) <= quality(greedy) + 1e-12:
+                    break
+                greedy = best
+                record("add", greedy)
+        alternatives.append(greedy)
+
+        # Joint proposals may capture interactions that an add-one search would miss.
+        chosen = max(alternatives, key=preferable)
     record("best_proposal", chosen)
     removed = {}
     contribution, spread = {}, {}
@@ -227,6 +263,8 @@ def _search(
         else "outside_search"
         for c, n in zip(ranking.feature, ranking.support)
     ]
+    if pricing is not None and pricing.max_cost is not None:
+        ranking.loc[ranking.cost > pricing.max_cost, "decision"] = "over_budget"
     ranking = ranking.sort_values(
         ["recommended", "loss_if_removed", "combined_rank"],
         ascending=[False, False, True],
@@ -244,6 +282,11 @@ def recommend(
     *,
     method=None,
     strategy="search",
+    costs=None,
+    resources=None,
+    resource_costs=None,
+    max_cost=None,
+    search_budget=64,
     elimination=False,
     chronological=None,
     time_windows=3,
@@ -287,7 +330,14 @@ def recommend(
         refits each competing selector on expanding history and chooses one
         policy by its weighted future gains. Its last refit excludes the audit.
         "conditional_tournament" also checks several prefix sizes for each selector
-        and requires a baseline or protected features.
+        and requires a baseline or protected features. "stochastic" samples
+        greedy additions. "pareto" evolves a frontier of gain versus cost.
+    costs: non-negative direct prices for all candidates, default one per feature.
+    resources: map features to resource names. Conditional resources are prepaid.
+    resource_costs: one-off price for each shared resource in resources.
+    max_cost: hard upper bound on additional cost. None means unlimited.
+    search_budget: maximum nonempty trials for stochastic or pareto search.
+        Excludes the baseline, backward checks and final audit.
     elimination: halve the field between windows, retaining ties and at least two
         finalists. Off by default. Available in both full tournament modes.
     chronological: None detects ordered explicit splits and uses time order by
@@ -320,6 +370,7 @@ def recommend(
         ("top_k", top_k),
         ("shortlist_size", shortlist_size),
         ("stability_blocks", stability_blocks),
+        ("search_budget", search_budget),
     ):
         if not isinstance(value, int) or isinstance(value, bool) or value < 1:
             raise ValueError(f"{key} must be a positive integer")
@@ -356,11 +407,30 @@ def recommend(
     d.objective = objective
     if d.k != 2:
         raise ValueError("recommend requires a binary target. Use select for multiclass screening")
-    if strategy not in ("search", "tournament", "conditional_tournament"):
-        raise ValueError("strategy must be search, tournament or conditional_tournament")
+    if strategy not in ("search", *_TOURNAMENT, *_COST_SEARCH):
+        raise ValueError(
+            "strategy must be search, tournament, conditional_tournament, stochastic or pareto"
+        )
+    pricing = None
+    if strategy in _COST_SEARCH:
+        pricing = CostModel(
+            d.features,
+            costs=costs,
+            resources=resources,
+            resource_costs=resource_costs,
+            max_cost=max_cost,
+            conditional=d.given,
+        )
+    elif (
+        any(v is not None for v in (costs, resources, resource_costs, max_cost))
+        or search_budget != 64
+    ):
+        raise ValueError(
+            "Cost parameters and search_budget require strategy='stochastic' or 'pareto'"
+        )
     if not isinstance(elimination, (bool, np.bool_)):
         raise ValueError("elimination must be boolean")
-    if elimination and strategy == "search":
+    if elimination and strategy not in _TOURNAMENT:
         raise ValueError("elimination requires a tournament strategy")
     if strategy == "conditional_tournament" and baseline is None and not d.given:
         raise ValueError("conditional_tournament requires conditional features or a baseline")
@@ -369,7 +439,7 @@ def recommend(
             "tournament": ("mi", "mrmr", "jmi", "anova", "sklearn_mi", "extra_trees"),
             "conditional_tournament": ("mi", "jmi", "cmim", "anova", "extra_trees", "newton"),
             "search": ("mi", "raw_ap", "newton", "anova", "jmi", "sklearn_mi", "extra_trees"),
-        }[strategy]
+        }["search" if pricing is not None else strategy]
     elif not isinstance(method, str):
         method = tuple(method)
     d.temporal = mode(d, split, chronological)
@@ -377,7 +447,7 @@ def recommend(
     if event_times:
         validate_periods(event_times, parts)
     d.resolve_types(parts[0])
-    if strategy != "search":
+    if strategy in _TOURNAMENT:
         if not d.temporal:
             raise ValueError("A tournament requires chronological splits")
         if not isinstance(cv, int) and not hasattr(cv, "split"):
@@ -387,6 +457,8 @@ def recommend(
         parts,
         method=method,
         strategy=strategy,
+        pricing=pricing,
+        search_budget=search_budget,
         elimination=elimination,
         time_windows=time_windows,
         on_failure=on_failure,
@@ -432,6 +504,8 @@ def _run(
     on_failure,
     screen_hook=None,
     strategy="search",
+    pricing=None,
+    search_budget=64,
     elimination=False,
 ):
     """Run on absolute row positions so subsampled reports retain their original scope."""
@@ -477,7 +551,9 @@ def _run(
             cv=ForwardCV(d.cv) if d.temporal else d.cv,
             groups=None if d.groups is None else d.groups[rows],
             device=d.device,
-            top_k=None if screen_hook is not None and strategy == "search" else shortlist_size,
+            top_k=None
+            if pricing is not None or (screen_hook is not None and strategy == "search")
+            else shortlist_size,
             p_value=p_value if final or filter_by_q else False,
             n_bootstrap=n_bootstrap,
             confidence_level=confidence_level,
@@ -500,6 +576,9 @@ def _run(
         ranking = aggregate(report, d.features)
         annotate(report, ranking)
         eligible = ranking.loc[ranking.support > 0, "feature"].tolist()
+        if pricing is not None:
+            # Keep the cheapest standalone copy when the discovery values coincide.
+            eligible.sort(key=lambda c: pricing.cost((c,)))
         duplicate = _unique(frame, eligible)
         return report, ranking, duplicate, proxies
 
@@ -520,7 +599,7 @@ def _run(
         )
         n_windows = int(overview.time_windows.iloc[0])
         shown = _display(report, selected_only, columns, p_value)
-    elif strategy != "search":
+    elif strategy in _TOURNAMENT:
         chosen, ranking, overview, report, trace, winner, weak_tuning, fits = compete(
             d,
             screen,
@@ -543,7 +622,7 @@ def _run(
     else:
         report, ranking, duplicate, proxies = discover(screen, True)
         eligible = ranking.loc[ranking.support > 0, "feature"].tolist()
-        if time_windows > 1 and scratch and report.method.nunique() > 1:
+        if pricing is None and time_windows > 1 and scratch and report.method.nunique() > 1:
             frame = d.subset_frame(screen, cols)
             scores = within_time(
                 d, frame, screen, [c for c in eligible if c not in duplicate], time_windows
@@ -573,6 +652,10 @@ def _run(
             min_gain,
             stability,
             single_pass=screen_hook is not None,
+            strategy=strategy,
+            pricing=pricing,
+            search_budget=search_budget,
+            random_state=d.seed,
             allow_fallback=allow_fallback
             and min_gain == 0
             and (not stability or screen_hook is not None),
@@ -606,7 +689,7 @@ def _run(
         winning_prefix=int(overview.loc[overview.winner, "prefix"].item()) if winner else None,
         n_selector_evaluations=int(
             len(report.method.unique())
-            if screen_hook is not None or strategy == "search"
+            if screen_hook is not None or strategy not in _TOURNAMENT
             else trace[["method", "window"]].drop_duplicates().shape[0] + report.method.nunique()
         ),
         chronological=d.temporal,
@@ -616,6 +699,13 @@ def _run(
         audit_prevalence=float(d.y[audit].mean()),
         on_failure=on_failure,
     )
+    if pricing is not None:
+        row.update(
+            cost=pricing.cost(chosen),
+            max_cost=pricing.max_cost,
+            search_budget=search_budget,
+            search_evaluations=int(trace.search_trial.sum()) - 1,
+        )
     if d.objective.metadata:
         row.update(d.objective.metadata)
         for table in (overview, trace):

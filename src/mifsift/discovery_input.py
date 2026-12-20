@@ -15,14 +15,19 @@ def replay(data, target, features, discovery, context):
         if context is not None:
             raise ValueError("context requires discovery")
         return data, features, {}
+    from .graphs import GraphSelector
     from .patterns import PatternSelector
     from .rules import RuleSelector, _frame
+    from .states import StateSelector
 
     operators = discovery if isinstance(discovery, (list, tuple)) else [discovery]
     if not operators or any(
-        not isinstance(op, (RuleSelector, PatternSelector)) for op in operators
+        not isinstance(op, (RuleSelector, PatternSelector, GraphSelector, StateSelector))
+        for op in operators
     ):
-        raise ValueError("discovery expects fitted RuleSelector or PatternSelector instances")
+        raise ValueError(
+            "discovery expects fitted RuleSelector, PatternSelector, GraphSelector or StateSelector instances"
+        )
     frame = _frame(data)
     if isinstance(target, (str, int, np.integer)):
         target_column = target
@@ -38,18 +43,25 @@ def replay(data, target, features, discovery, context):
     result = dict(frame.items())
     names = _names(features)
     times = {}
+    has_journal = False
     for op in operators:
-        if isinstance(op, PatternSelector):
+        if isinstance(op, (PatternSelector, GraphSelector, StateSelector)):
             op.get_feature_names_out()
-            key = op._keys_[1]
-            if key not in raw:
+            entity, key = op._keys_
+            has_journal |= entity is not None
+            if key is not None and key not in raw:
                 raise ValueError(f"Missing event time column {key!r}")
-            if key not in times:
+            if key is not None and key not in times:
                 ticks = time_ns(raw[key])
                 if np.any(ticks[1:] < ticks[:-1]):
                     raise ValueError("Sort events by time before recommendation")
                 times[key] = ticks
-            generated = op.transform(raw, context=context)
+            view = raw
+            if isinstance(op, GraphSelector) and op._risk_ is not None and op._risk_[0] in raw:
+                # In replay even a second copy of fresh outcomes must never update the graph.
+                view = raw.copy(deep=False)
+                del view[op._risk_[0]]
+            generated = op.transform(view, context=context if entity is not None else None)
         else:
             generated = op.transform(raw)
         for name, values in generated.items():
@@ -57,8 +69,8 @@ def replay(data, target, features, discovery, context):
                 raise ValueError(f"Generated column already exists: {name!r}")
             names.append(name)
             result[name] = values
-    if not times and context is not None:
-        raise ValueError("context requires a PatternSelector")
+    if not has_journal and context is not None:
+        raise ValueError("context requires a PatternSelector or another journal generator")
     if not names:
         raise ValueError("Discovery yielded no candidates. Check selected_features_ first")
     return pd.DataFrame(result, index=frame.index, copy=False), names, times

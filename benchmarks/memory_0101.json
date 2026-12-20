@@ -1,0 +1,27 @@
+{
+  "version": "0.10.1",
+  "sample": {
+    "input_rows": 1000000,
+    "window_rows": 96000,
+    "discovery": 52800,
+    "tuning": 24000,
+    "audit": 19200,
+    "purged": 0,
+    "memory_budget_bytes": 402653184
+  },
+  "width": 24,
+  "features": [
+    "x0",
+    "x6",
+    "x14",
+    "x8",
+    "x19",
+    "x11"
+  ],
+  "batches": 62,
+  "largest_batch": 16384,
+  "fit_seconds": 3.3226,
+  "transform_seconds": 0.0094,
+  "initial_peak_mib": 371.5,
+  "peak_mib": 411.3
+}

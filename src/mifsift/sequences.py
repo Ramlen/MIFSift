@@ -15,7 +15,7 @@ from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.utils.validation import check_is_fitted
 
 from .api import METHODS, _duplicates, _finalize, select
-from .data import Config, Data, _names
+from .data import Config, Data, _indices, _names
 from .devices import resolve, row_workers
 from .inference import adjusted, contingency, screen_tests
 from .information import Screen, info
@@ -149,6 +149,13 @@ class SequenceSelector(TransformerMixin, BaseEstimator):
 
     def fit(self, X, y, *, baseline=None, metric_data=None):
         """Learn recipes without retaining history rows or training labels."""
+        return self._fit(X, y, baseline=baseline, metric_data=metric_data)
+
+    def _fit_observed(self, X, y, rows, *, unique=False):
+        """Screen only released outcomes y, retaining all events in the discovery history."""
+        return self._fit(X, y, observed=rows, unique=unique)
+
+    def _fit(self, X, y, *, baseline=None, metric_data=None, observed=None, unique=False):
         for key in list(vars(self)):
             if key.endswith("_"):
                 delattr(self, key)
@@ -165,7 +172,9 @@ class SequenceSelector(TransformerMixin, BaseEstimator):
             X, y, baseline=baseline, metric_data=metric_data, **params, **options
         )
         call.apply_defaults()
-        report, recipes, result = _run(SimpleNamespace(**call.arguments))
+        report, recipes, result = _run(
+            SimpleNamespace(**call.arguments), observed=observed, unique=unique
+        )
         self.n_features_in_ = X.shape[1]
         self.feature_names_in_ = np.asarray(X.columns, dtype=object).copy()
         self.selected_features_ = [r.name for r in recipes]
@@ -474,7 +483,7 @@ def _mi_blocks(p, d, rows, lagged, folds, items):
                 incremental_mi=_incremental(screen, code, prior),
             )
             previous[key] = (recipe.window, code)
-            if p.method == "auto":
+            if p.unique:
                 r["_fingerprint"] = _fingerprint(block[name])
             if lagged is not None:
                 r.update(
@@ -542,8 +551,7 @@ def _period_values(d, recipes, times, parts):
     return values
 
 
-def _choose(p, d, table, recipes, parts, folds, times):
-    table["screen_rank"] = table["rank"]
+def _distinct_windows(table):
     # One historical statistic may be identical on many overlapping windows.
     # Do not let these ties crowd other sources out of the model comparison.
     signatures = table.pop("_fingerprint")
@@ -556,6 +564,11 @@ def _choose(p, d, table, recipes, parts, folds, times):
                 duplicate[name] = first
     table["duplicate_of"] = table.feature.map(duplicate)
     table.loc[table.duplicate_of.notna(), ["selected", "reason"]] = [False, "duplicate_window"]
+
+
+def _choose(p, d, table, recipes, parts, folds, times):
+    table["screen_rank"] = table["rank"]
+    _distinct_windows(table)
     supported = table.loc[table.selected, "feature"].tolist()
     shortlist = supported[: max(p.shortlist_size, p.top_k)]
     table["shortlisted"] = table.feature.isin(shortlist)
@@ -669,8 +682,19 @@ def _display(table, p):
 
 
 @row_workers
-def _run(p):
+def _run(p, *, observed=None, unique=False):
+    p.unique = unique or p.method == "auto"
     _validate(p)
+    history = p.data
+    if observed is not None:
+        if p.method != "mi":
+            raise ValueError("Partial outcomes require method='mi'")
+        observed = _indices(observed, len(history))
+        if np.any(observed[1:] <= observed[:-1]):
+            raise ValueError("Observed positions must be strictly increasing")
+        # All target handling and scoring use the compact labelled table. Only
+        # history construction needs the event positions before this restriction.
+        p.data = history.iloc[observed]
     sources = sources_for(p.data, p.sequences, p.entity, p.time, p.timestamps, p.order, p.current)
     p.rules = parse_segments(p, sources)
     d = _input(p, sources)
@@ -714,6 +738,8 @@ def _run(p):
     def items():
         if p.method == "auto":
             frame, index, context = period(p.data, sources, times, rows, segment_columns(p.rules))
+        elif observed is not None and p.entity is not None:
+            frame, index, context = history, observed[rows], None
         else:
             frame, index, context = p.data, rows, None
         for recipe, values, count in generate(
@@ -743,6 +769,8 @@ def _run(p):
     too_sparse = table.coverage < p.min_coverage
     table.loc[too_sparse, ["selected", "reason"]] = [False, "low_coverage"]
     result = None
+    if unique:
+        _distinct_windows(table)
     if p.method == "auto":
         table, result = _choose(p, d, table, recipes, parts, folds, times)
     elif p.top_k is not None:

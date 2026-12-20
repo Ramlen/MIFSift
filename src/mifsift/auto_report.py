@@ -1,0 +1,384 @@
+"""Standalone AutoSelector report built from a whitelist of fit summaries."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .html_report import _CSS, _REASONS, _text
+
+_DECISIONS = {
+    "confirmed": "Набор подтверждён",
+    "provisional": "Предварительный набор",
+    "empty": "Набор пуст",
+}
+_REASONS_AUTO = {
+    **_REASONS,
+    "accepted": "Прирост выдержал проверку устойчивости на контрольном периоде.",
+    "no_gain": "На контроле выбранный набор не улучшил базовый результат.",
+    "unstable_gain": "Прирост положительный, но сопоставим с неопределённостью.",
+    "insufficient_classes": "Состава классов недостаточно для сравнения.",
+    "insufficient_blocks": "Недостаточно блоков для оценки устойчивости.",
+    "no_candidates": "Нет набора для проверки.",
+    "not_in_winner": "Вне лучшего набора",
+    "ignored": "Исключён по схеме",
+    "identifier": "Похож на идентификатор",
+    "source_limit": "Лимит источников истории",
+    "low_support": "Мало наблюдений",
+}
+_FAMILIES = {
+    "input": "Исходное поле",
+    "arrays": "Числовые массивы",
+    "windows": "Окна журнала",
+    "event_markov": "Переходы событий",
+    "array_markov": "Переходы в массивах",
+    "degrees": "Частоты связей",
+    "intervals_and_patterns": "Интервалы и паттерны",
+    "paths": "Временные пути",
+    "hybrid": "Правила RIT и MCTS",
+    "array_trends": "Тренды в массивах",
+    "array_hmm": "Скрытые состояния в массивах",
+    "beam_mdl": "Правила с отбором по MDL",
+    "segments": "Сегменты истории",
+    "gapped": "Паттерны с пропусками",
+    "states": "Состояния журнала",
+    "array_states": "Состояния массивов",
+}
+_ROLES = {
+    "entity": "Сущность",
+    "time": "Время",
+    "label_available_at": "Доступность метки",
+    "links": "Связи",
+    "features": "Табличные поля",
+    "events": "События",
+    "values": "Числовая история",
+    "sequences": "Массивы чисел",
+    "symbols": "Массивы событий",
+    "ignored": "Пропущены",
+    "limited": "Сверх лимита источников истории",
+}
+_LIMIT = 250
+
+
+def _value(x, key=""):
+    if isinstance(x, (tuple, list)):
+        visible = ", ".join(map(str, x[:_LIMIT]))
+        suffix = f" и ещё {len(x) - _LIMIT}" if len(x) > _LIMIT else ""
+        return visible + suffix or "—"
+    if x is None or pd.isna(x):
+        return "—"
+    if isinstance(x, (bool, np.bool_)):
+        return "Да" if x else "Нет"
+    if isinstance(x, (float, np.floating)):
+        return f"{x:.5g}" if np.isfinite(x) else "—"
+    if key == "reason":
+        if str(x).startswith("duplicate of "):
+            return "Дубликат · " + str(x)[13:]
+        return _REASONS_AUTO.get(x, x)
+    return str(x)
+
+
+def _grid(frame, fields, *, highlight=None):
+    if frame.empty:
+        return '<p class="sub">Нет записей.</p>'
+    keys = [k for k in fields if k in frame]
+    head = "".join(f'<th scope="col">{_text(fields[k])}</th>' for k in keys)
+    items = []
+    if len(frame) > _LIMIT:
+        items.append(
+            f'<p class="small">Первые {_LIMIT} из {len(frame)} строк. Полная таблица доступна в Python.</p>'
+        )
+    if len(frame) > 10:
+        items.append(
+            '<input type="search" aria-label="Фильтр таблицы" placeholder="Найти в таблице">'
+        )
+    items.append(f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>')
+    wrap = {"feature", "features", "description", "detail", "formula", "ranks", "reason", "columns"}
+    for row in frame.head(_LIMIT).to_dict("records"):
+        css = ' class="ok"' if highlight and row.get(highlight) else ""
+        items.append(f"<tr{css}>")
+        for k in keys:
+            cell = ' class="words"' if k in wrap else ""
+            items.append(f"<td{cell}>{_text(_value(row[k], k))}</td>")
+        items.append("</tr>")
+    items.append("</tbody></table></div>")
+    return "".join(items)
+
+
+def _number(x, signed=False):
+    if not np.isfinite(x):
+        return "—"
+    return f"{x:+.5g}" if signed else f"{x:.5g}"
+
+
+def _selection(s):
+    lookup = {}
+    for family, table in s.generation_.items():
+        if "feature" not in table:
+            continue
+        for row in table.itertuples():
+            name = f"{family}__{row.feature}"
+            if name in s.selected_features_:
+                lookup[name] = getattr(row, "description", row.feature)
+    output = []
+    for feature in s.selected_features_:
+        origin = s.report_.loc[s.report_.feature == feature, "source"].iloc[0]
+        matches = s.screening_.loc[s.screening_.feature == feature].sort_values("rank")
+        output.append(
+            dict(
+                feature=feature,
+                source=_FAMILIES.get(origin, origin),
+                formula=lookup.get(feature, "Без преобразования"),
+                ranks=", ".join(f"{r.stage} / {r.method} · {r.rank}" for r in matches.itertuples())
+                or "—",
+            )
+        )
+    return _grid(
+        pd.DataFrame(output),
+        dict(
+            feature="Поле на выходе",
+            source="Источник",
+            formula="Определение",
+            ranks="Этап / метод · место",
+        ),
+    )
+
+
+def _summary(s, a, metric):
+    confirmed = bool(a.confirmed)
+    note = _text(_value(a.reason, "reason"))
+    if a.fallback:
+        note += " Проверьте предложение на новых данных. confirmed_features_ пуст."
+    if not a.tuning_valid:
+        note += " Состав классов не позволил сопоставить наборы на подборе."
+    palette = "" if confirmed else " warn"
+    parts = [
+        f'<div class="notice{palette}"><b>{_text(_DECISIONS[a.decision])}</b><p>{note}</p></div>',
+        "<article><h2>Выбранные поля · transform</h2>",
+    ]
+    winners = s.trials_.loc[s.trials_.winner.astype(bool)]
+    if not winners.empty:
+        row = winners.iloc[0]
+        label = "Победитель подбора" if a.tuning_valid else "Предложение"
+        parts.append(f'<p class="sub">{label} · {_text(row.stage)} / {_text(row.method)}</p>')
+    parts.append(_selection(s))
+    parts.append(f"</article><article><h2>Контроль · {metric}</h2>")
+    if np.isfinite(a.score):
+        scale = min(1.0, max(0.001, float(a.baseline), float(a.score)) * 1.1)
+        description = (
+            "Среднее AP по всем классам"
+            if a.metric == "macro_ap"
+            else "Average Precision для последнего класса после сортировки"
+        )
+        parts.append(f'<p class="sub">{description} · Шкала от 0 до {_number(scale)}</p>')
+        for label, val in (("Константа", a.baseline), ("Набор", a.score)):
+            parts.append(f"""<div class="compare"><span>{label}</span>
+                <meter aria-label="{label}" min="0" max="{scale:.10g}"
+                value="{float(val):.10g}"></meter><b>{_number(val)}</b></div>""")
+        parts.append(f"""<p>Прирост <b>{_number(a.gain, True)}</b> · Блочная ошибка
+          <b>{_number(a.block_se)}</b> · Запас <b>{_number(a.margin, True)}</b></p>""")
+    parts.append("""<p class="small">Контроль проверяет один заранее выбранный набор
+    против константы по частотам классов. Для подтверждения прирост должен превышать
+    1,64 блочной стандартной ошибки. Ошибка оценивается исключением последовательных блоков.
+    Для оценки качества на новых данных нужна отдельная проверка.</p></article>""")
+    meta = s.sample_
+    parts.append(f"""<article><h2>Разбиение по порядку строк</h2>
+    <p>На входе {int(meta["input_rows"])} · В рабочем окне {int(meta["window_rows"])} ·
+    Исключено {int(meta["purged"])}</p><div class="flow">""")
+    for key, title in (("discovery", "Поиск"), ("tuning", "Подбор"), ("audit", "Контроль")):
+        parts.append(f"<div><b>{int(meta[key])}</b> {title}</div>")
+    parts.append("</div></article>")
+    return "".join(parts)
+
+
+def _comparison(s, metric):
+    parts = ["<article><h2>Новые предложения по этапам</h2>"]
+    leaders = []
+    for stage, group in s.trials_.groupby("stage", sort=False):
+        best = group.sort_values(["score", "size"], ascending=[False, True], kind="stable").iloc[0]
+        if not group["score"].notna().any():
+            best = group.sort_values("winner", ascending=False, kind="stable").iloc[0]
+        leaders.append(dict(stage=stage, trials=len(group), **best.drop("stage").to_dict()))
+    fields = dict(
+        stage="Этап",
+        method="Метод",
+        size="Полей",
+        tune_ap=metric,
+        score="Критерий",
+        advance_gain="Δ к лидеру",
+        advance_se="Ошибка Δ",
+        advance_threshold="Порог Δ",
+        advanced="Сменил лидера",
+        winner="В контроле",
+    )
+    parts.append(_grid(pd.DataFrame(leaders), dict(trials="Наборов", **fields), highlight="winner"))
+    parts.append("""<p class="small">Для каждого этапа с новыми наборами показано одно предложение
+        с наибольшим критерием. Балл учитывает качество по блокам и размер набора.
+        Для смены лидера нужен прирост выше порога. На среднем и тяжёлом этапах порог растёт с числом новых наборов. Можно также сократить набор без потери AP.
+        Прочерк означает, что оценка недоступна.</p></article>""")
+    ranked = s.trials_.sort_values(["winner", "score"], ascending=False, kind="stable")
+    parts.append("<article><h2>Сравнение наборов</h2>")
+    parts.append(_grid(ranked, dict(**fields, features="Состав"), highlight="winner"))
+    parts.append("</article><article><h2>Ход расчёта</h2>")
+    parts.append(
+        _grid(
+            s.steps_,
+            dict(
+                stage="Этап",
+                method="Метод",
+                candidates="Рассмотрено",
+                retained="Оставлено",
+                seconds="Секунды",
+                detail="Детали",
+            ),
+        )
+    )
+    parts.append("""<p class="small">Для генератора приведено число предложений,
+        для турнира — число новых наборов и размер текущего лидера.</p></article>""")
+    return "".join(parts)
+
+
+def _screening(s):
+    report = _grid(
+        s.report_,
+        dict(
+            feature="Поле",
+            rank="Позиция",
+            source="Источник",
+            score="Среднее 1 / ранг",
+            selected="В наборе",
+            reason="Решение",
+        ),
+        highlight="selected",
+    )
+    separate = _grid(
+        s.screening_,
+        dict(
+            feature="Поле",
+            stage="Этап",
+            method="Метод",
+            rank="Место",
+            score="Балл",
+            reason="Решение метода",
+        ),
+    )
+    return f"""<article><h2>Кандидаты и причины отбора</h2>
+    <p class="sub">Сначала идут поля итогового набора. Среднее обратных мест показывает,
+    как высоко поле поднималось в проверках. Окончательный выбор учитывает качество всего набора.</p>
+    {report}</article><article><h2>Оценки по методам</h2>
+    <p class="sub">Сравнивайте баллы внутри одного метода и этапа.</p>{separate}</article>"""
+
+
+def _generation(s):
+    parts = ["<article><h2>Роли столбцов</h2>"]
+    roles = [
+        dict(role=label, columns=s.schema_[key])
+        for key, label in _ROLES.items()
+        if s.schema_.get(key)
+    ]
+    parts.append(_grid(pd.DataFrame(roles), {"role": "Роль", "columns": "Имена"}))
+    parts.append("</article><article><h2>Проверенные генераторы</h2>")
+    if not s.generation_:
+        parts.append("<p>Генераторы на этом запуске не применялись.</p>")
+    else:
+        parts.append("""<p class="sub">«Отобран» означает прохождение самого генератора.
+            Повторы могут быть исключены до сравнения наборов. Раскройте строку, чтобы увидеть формулы.</p>""")
+    for family, table in s.generation_.items():
+        used = int((s.report_.selected & (s.report_.source == family)).sum())
+        kept = int(table.selected.sum()) if "selected" in table else 0
+        parts.append(f"""<details><summary>{_text(_FAMILIES.get(family, family))} · {_text(family)}
+            <span>Строк {len(table)} · Отобрано {kept} · В итоге {used}</span></summary>""")
+        if kept:
+            table = table.sort_values("selected", ascending=False, kind="stable")
+        parts.append(
+            _grid(
+                table,
+                dict(
+                    feature="Поле",
+                    description="Определение",
+                    rank="Место",
+                    method="Метод",
+                    metric="Шкала",
+                    score="Балл",
+                    support="Поддержка",
+                    selected="Отобран",
+                    reason="Причина",
+                ),
+                highlight="selected",
+            )
+        )
+        parts.append("</details>")
+    parts.append("</article>")
+    return "".join(parts)
+
+
+_STYLES = """
+.compare{display:grid;grid-template-columns:92px 1fr 80px;gap:12px;align-items:center;margin:8px 0}
+.compare b{text-align:right}meter{width:100%;height:20px;accent-color:var(--teal)}
+meter::-webkit-meter-bar{background:#edf2f6;border:none}
+meter::-webkit-meter-optimum-value{background:var(--teal)}
+.compare:first-of-type meter::-webkit-meter-optimum-value{background:#8faeca}
+.flow{display:flex;gap:8px;flex-wrap:wrap}.flow div{flex:1;background:#edf4fa;padding:12px 16px;
+border-radius:8px;min-width:130px}.flow b{display:block;font-size:20px;color:var(--blue)}
+th{position:sticky;top:0}td.words{text-align:left;white-space:normal;min-width:155px;
+max-width:420px;overflow-wrap:anywhere}td{vertical-align:top}
+.scroll{max-height:62vh}details+details{border-top:1px solid var(--rule)}
+summary{padding:12px 0;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+summary span{display:block;font-size:13px;font-weight:400;color:var(--muted);padding-left:18px}
+input[type=search]{padding:8px 12px;font:inherit;color:inherit;width:min(100%,340px);
+border-radius:7px;border:1px solid #afc4d2;margin-bottom:12px}
+@media print{[data-page][hidden]{display:block!important}.scroll{max-height:none}input{display:none}}
+"""
+_ACTIONS = """
+const all=sel=>Array.from(document.querySelectorAll(sel));
+all('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
+  all('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  all('[data-page]').forEach(p=>p.hidden=p.dataset.page!==button.dataset.tab);
+  window.scrollTo(0,0);
+}));
+all('input[type=search]').forEach(field=>field.addEventListener('input',()=>{
+  const text=field.value.toLowerCase().trim();
+  field.nextElementSibling.querySelectorAll('tbody tr').forEach(row=>{
+    row.hidden=!row.textContent.toLowerCase().includes(text);
+  });
+}));
+"""
+
+
+def render(selector, path=None):
+    """Return offline HTML or write UTF-8 to path. Do not serialize estimator state."""
+    s = selector
+    a = s.audit_.iloc[0]
+    metric = "Макро AP" if a.metric == "macro_ap" else "AP"
+    pages = [
+        ("result", "Итог", _summary(s, a, metric)),
+        ("stages", "Сравнение этапов", _comparison(s, metric)),
+        ("features", "Признаки", _screening(s)),
+        ("generators", "Генераторы", _generation(s)),
+    ]
+    nav, blocks = [], []
+    for i, (name, title, body) in enumerate(pages):
+        active = "true" if not i else "false"
+        nav.append(f'<button data-tab="{name}" aria-pressed="{active}">{title}</button>')
+        hidden = " hidden" if i else ""
+        blocks.append(f'<section data-page="{name}"{hidden}>{body}</section>')
+    content = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>MIFSift · Автоматический отбор</title><style>{_CSS}{_STYLES}</style></head>
+    <body><header><div><div class="brand"><i></i>MIFSIFT AUTO · {_text(s.effort)}</div>
+    <h1>Автоматический отбор признаков</h1>
+    <div class="summary">
+    <div><b>{len(s.selected_features_)}</b><span>Выходных полей</span></div>
+    <div><b>{len(s.trials_)}</b><span>Наборов на подборе</span></div>
+    <div><b>{_number(a.score)}</b><span>{metric} на контроле</span></div>
+    <div><b>{_number(a.gain, True)}</b><span>Прирост к константе</span></div></div></div></header>
+    <nav><div>{"".join(nav)}</div></nav><main>{"".join(blocks)}</main>
+    <footer>Сохранены агрегаты, имена полей и определения. Формулы могут содержать значения категорий.</footer>
+    <script>{_ACTIONS}</script></body></html>"""
+    if path is None:
+        return content
+    output = Path(path)
+    output.write_text(content, encoding="utf-8")
+    return output

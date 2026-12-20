@@ -1,0 +1,797 @@
+{
+  "python": "3.12.13",
+  "numpy": "2.4.6",
+  "pandas": "3.0.3",
+  "sklearn": "1.8.0",
+  "runs": [
+    {
+      "scenario": "regime",
+      "seed": 37,
+      "train_size": 7000,
+      "test_size": 3000,
+      "train_positives": 280,
+      "test_positives": 93,
+      "results": [
+        {
+          "method": "windows",
+          "ap": 0.16368434998037684,
+          "columns": [
+            "value__mean__5",
+            "value__ewm__20",
+            "value__ewm__10",
+            "value__ewm__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.12708825012668967,
+          "replay_seconds": 0.004741958109661937
+        },
+        {
+          "method": "patterns",
+          "ap": 0.13599515890232186,
+          "columns": [
+            "pattern__event__#3>#3__count__10",
+            "pattern__event__#3>#3__recency__10",
+            "pattern__event__#3>#3__count__5",
+            "pattern__event__#3>#3__recency__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.0169832909014076,
+          "replay_seconds": 0.003997000167146325
+        },
+        {
+          "method": "markov",
+          "ap": 0.1829502873195244,
+          "columns": [
+            "markov__value__next_entropy__20",
+            "markov__value__mean_surprisal__10",
+            "markov__value__last_surprisal__20",
+            "markov__value__mean_surprisal__5"
+          ],
+          "candidates": 8,
+          "fit_seconds": 0.007499500177800655,
+          "replay_seconds": 0.003238874953240156
+        },
+        {
+          "method": "hmm",
+          "ap": 0.15878089748769525,
+          "columns": [
+            "hmm__value__state_1__10",
+            "hmm__value__state_1__20",
+            "hmm__value__state_1__5",
+            "hmm__value__state_0__10"
+          ],
+          "candidates": 18,
+          "fit_seconds": 0.02448441693559289,
+          "replay_seconds": 0.008853750070556998
+        },
+        {
+          "method": "shapelets",
+          "ap": 0.04534366708582306,
+          "columns": [
+            "shapelets__value__rms_5_3__20",
+            "shapelets__value__rms_5_6__10",
+            "shapelets__value__rms_5_7__20",
+            "shapelets__value__rms_5_6__20"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.034915209049358964,
+          "replay_seconds": 0.009333083871752024
+        },
+        {
+          "method": "auto",
+          "ap": 0.15390231866007772,
+          "columns": [
+            "hmm__value__state_0__10",
+            "hmm__value__state_0__20",
+            "hmm__value__state_0__5",
+            "markov__value__next_entropy__20"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03860391606576741,
+          "replay_seconds": 0.011429915903136134
+        }
+      ]
+    },
+    {
+      "scenario": "regime",
+      "seed": 73,
+      "train_size": 7000,
+      "test_size": 3000,
+      "train_positives": 226,
+      "test_positives": 100,
+      "results": [
+        {
+          "method": "windows",
+          "ap": 0.18822555903830204,
+          "columns": [
+            "value__mean__5",
+            "value__ewm__5",
+            "value__ewm__20",
+            "value__ewm__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.021489958046004176,
+          "replay_seconds": 0.00423295795917511
+        },
+        {
+          "method": "patterns",
+          "ap": 0.14925702153788992,
+          "columns": [
+            "pattern__event__#3>#3__count__5",
+            "pattern__event__#3>#3__recency__10",
+            "pattern__event__#3>#3__recency__5",
+            "pattern__event__#3>#3__count__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.015267750015482306,
+          "replay_seconds": 0.0036195828579366207
+        },
+        {
+          "method": "markov",
+          "ap": 0.14602883353788734,
+          "columns": [
+            "markov__value__last_surprisal__20",
+            "markov__value__mean_surprisal__5",
+            "markov__value__mean_surprisal__10",
+            "markov__value__next_entropy__20"
+          ],
+          "candidates": 8,
+          "fit_seconds": 0.006923917215317488,
+          "replay_seconds": 0.00293133407831192
+        },
+        {
+          "method": "hmm",
+          "ap": 0.12567176798203505,
+          "columns": [
+            "hmm__value__state_2__5",
+            "hmm__value__state_2__10",
+            "hmm__value__state_2__20",
+            "hmm__value__state_0__10"
+          ],
+          "candidates": 18,
+          "fit_seconds": 0.022841957863420248,
+          "replay_seconds": 0.008850000100210309
+        },
+        {
+          "method": "shapelets",
+          "ap": 0.03202144186071861,
+          "columns": [
+            "shapelets__value__rms_5_6__20",
+            "shapelets__value__rms_3_1__20",
+            "shapelets__value__rms_3_5__20",
+            "shapelets__value__rms_5_7__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03329033311456442,
+          "replay_seconds": 0.00853491690941155
+        },
+        {
+          "method": "auto",
+          "ap": 0.11854350984244048,
+          "columns": [
+            "markov__value__last_surprisal__20",
+            "hmm__value__state_0__10",
+            "hmm__value__state_0__20",
+            "hmm__value__state_0__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.034262791043147445,
+          "replay_seconds": 0.010811124928295612
+        }
+      ]
+    },
+    {
+      "scenario": "regime",
+      "seed": 109,
+      "train_size": 7000,
+      "test_size": 3000,
+      "train_positives": 232,
+      "test_positives": 83,
+      "results": [
+        {
+          "method": "windows",
+          "ap": 0.20474656294091303,
+          "columns": [
+            "value__ewm__20",
+            "value__ewm__10",
+            "value__ewm__5",
+            "value__mean__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.02098862500861287,
+          "replay_seconds": 0.004430750152096152
+        },
+        {
+          "method": "patterns",
+          "ap": 0.13731823947208902,
+          "columns": [
+            "pattern__event__#3>#3__count__5",
+            "pattern__event__#3>#3__count__10",
+            "pattern__event__#3>#3>#3__recency__10",
+            "pattern__event__#3>#3__recency__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.01472616707906127,
+          "replay_seconds": 0.0044003750663250685
+        },
+        {
+          "method": "markov",
+          "ap": 0.13763301190228341,
+          "columns": [
+            "markov__value__mean_surprisal__10",
+            "markov__value__mean_surprisal__5",
+            "markov__value__next_entropy__20",
+            "markov__value__last_surprisal__20"
+          ],
+          "candidates": 8,
+          "fit_seconds": 0.00678679090924561,
+          "replay_seconds": 0.0028866659849882126
+        },
+        {
+          "method": "hmm",
+          "ap": 0.16330468232258766,
+          "columns": [
+            "hmm__value__state_0__10",
+            "hmm__value__state_0__20",
+            "hmm__value__state_0__5",
+            "hmm__value__state_1__10"
+          ],
+          "candidates": 18,
+          "fit_seconds": 0.022680291905999184,
+          "replay_seconds": 0.008763791061937809
+        },
+        {
+          "method": "shapelets",
+          "ap": 0.030973437368193083,
+          "columns": [
+            "shapelets__value__rms_3_0__20",
+            "shapelets__value__rms_5_2__20",
+            "shapelets__value__rms_5_3__20",
+            "shapelets__value__rms_3_5__20"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03200595802627504,
+          "replay_seconds": 0.008409457979723811
+        },
+        {
+          "method": "auto",
+          "ap": 0.16542852428993632,
+          "columns": [
+            "hmm__value__state_0__10",
+            "hmm__value__state_0__20",
+            "hmm__value__state_0__5",
+            "markov__value__mean_surprisal__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03516541700810194,
+          "replay_seconds": 0.010640791850164533
+        }
+      ]
+    },
+    {
+      "scenario": "motif",
+      "seed": 37,
+      "train_size": 7000,
+      "test_size": 3000,
+      "train_positives": 204,
+      "test_positives": 78,
+      "results": [
+        {
+          "method": "windows",
+          "ap": 0.25029107434888004,
+          "columns": [
+            "value__delta__5",
+            "value__trend__5",
+            "value__mean__5",
+            "value__max__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.02110070805065334,
+          "replay_seconds": 0.002558500040322542
+        },
+        {
+          "method": "patterns",
+          "ap": 0.08125960103989796,
+          "columns": [
+            "pattern__event__#3>#1__recency__10",
+            "pattern__event__#3>#1__recency__5",
+            "pattern__event__#3>#1>#3__recency__5",
+            "pattern__event__#3>#1>#3__recency__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.015303458087146282,
+          "replay_seconds": 0.005003417143598199
+        },
+        {
+          "method": "markov",
+          "ap": 0.1481808938598288,
+          "columns": [
+            "markov__value__last_surprisal__20",
+            "markov__value__switch_rate__5",
+            "markov__value__mean_surprisal__5",
+            "markov__value__switch_rate__10"
+          ],
+          "candidates": 8,
+          "fit_seconds": 0.006661167135462165,
+          "replay_seconds": 0.002932625124230981
+        },
+        {
+          "method": "hmm",
+          "ap": 0.15494079915582518,
+          "columns": [
+            "hmm__value__mean_surprisal__5",
+            "hmm__value__last_surprisal__5",
+            "hmm__value__last_surprisal__10",
+            "hmm__value__last_surprisal__20"
+          ],
+          "candidates": 18,
+          "fit_seconds": 0.02280495804734528,
+          "replay_seconds": 0.008844959083944559
+        },
+        {
+          "method": "shapelets",
+          "ap": 0.2419695591904953,
+          "columns": [
+            "shapelets__value__rms_5_7__5",
+            "shapelets__value__rms_5_2__5",
+            "shapelets__value__rms_5_5__5",
+            "shapelets__value__rms_5_3__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.032142083160579205,
+          "replay_seconds": 0.007008915999904275
+        },
+        {
+          "method": "auto",
+          "ap": 0.2110002236309222,
+          "columns": [
+            "shapelets__value__rms_5_2__5",
+            "shapelets__value__rms_3_0__5",
+            "shapelets__value__rms_3_1__5",
+            "shapelets__value__rms_5_2__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.034128583036363125,
+          "replay_seconds": 0.007036915980279446
+        }
+      ]
+    },
+    {
+      "scenario": "motif",
+      "seed": 73,
+      "train_size": 7000,
+      "test_size": 3000,
+      "train_positives": 211,
+      "test_positives": 87,
+      "results": [
+        {
+          "method": "windows",
+          "ap": 0.22800133392830077,
+          "columns": [
+            "value__delta__5",
+            "value__trend__5",
+            "value__std__5",
+            "value__last__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.0202178331092,
+          "replay_seconds": 0.002524124924093485
+        },
+        {
+          "method": "patterns",
+          "ap": 0.05390108753670818,
+          "columns": [
+            "pattern__event__#3>#0__recency__5",
+            "pattern__event__#3>#0__recency__10",
+            "pattern__event__#3>#0>#2__recency__5",
+            "pattern__event__#3>#0>#2__recency__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.014575707959011197,
+          "replay_seconds": 0.004732915898784995
+        },
+        {
+          "method": "markov",
+          "ap": 0.10914927387456166,
+          "columns": [
+            "markov__value__last_surprisal__20",
+            "markov__value__mean_surprisal__5",
+            "markov__value__switch_rate__5",
+            "markov__value__mean_surprisal__10"
+          ],
+          "candidates": 8,
+          "fit_seconds": 0.006842958042398095,
+          "replay_seconds": 0.002838500076904893
+        },
+        {
+          "method": "hmm",
+          "ap": 0.13177620761000242,
+          "columns": [
+            "hmm__value__state_1__5",
+            "hmm__value__state_1__10",
+            "hmm__value__state_1__20",
+            "hmm__value__state_0__10"
+          ],
+          "candidates": 18,
+          "fit_seconds": 0.02325833309441805,
+          "replay_seconds": 0.008651625132188201
+        },
+        {
+          "method": "shapelets",
+          "ap": 0.242596162868299,
+          "columns": [
+            "shapelets__value__rms_5_5__5",
+            "shapelets__value__rms_5_2__5",
+            "shapelets__value__rms_5_3__5",
+            "shapelets__value__rms_3_1__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03209999995306134,
+          "replay_seconds": 0.0070422079879790545
+        },
+        {
+          "method": "auto",
+          "ap": 0.214482762673705,
+          "columns": [
+            "shapelets__value__rms_5_2__5",
+            "shapelets__value__rms_3_0__5",
+            "shapelets__value__rms_3_1__5",
+            "shapelets__value__rms_5_2__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03456662502139807,
+          "replay_seconds": 0.0069194999523460865
+        }
+      ]
+    },
+    {
+      "scenario": "motif",
+      "seed": 109,
+      "train_size": 7000,
+      "test_size": 3000,
+      "train_positives": 215,
+      "test_positives": 91,
+      "results": [
+        {
+          "method": "windows",
+          "ap": 0.2645041382663918,
+          "columns": [
+            "value__delta__5",
+            "value__trend__5",
+            "value__std__5",
+            "value__mean__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.020757999969646335,
+          "replay_seconds": 0.0029464159160852432
+        },
+        {
+          "method": "patterns",
+          "ap": 0.05753106025209373,
+          "columns": [
+            "pattern__event__#3>#0>#2__recency__10",
+            "pattern__event__#3>#0__recency__10",
+            "pattern__event__#3>#0>#2__recency__5",
+            "pattern__event__#3>#0__recency__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.01521970797330141,
+          "replay_seconds": 0.004914375022053719
+        },
+        {
+          "method": "markov",
+          "ap": 0.16768320901056868,
+          "columns": [
+            "markov__value__last_surprisal__20",
+            "markov__value__mean_surprisal__5",
+            "markov__value__switch_rate__5",
+            "markov__value__mean_surprisal__20"
+          ],
+          "candidates": 8,
+          "fit_seconds": 0.007019917014986277,
+          "replay_seconds": 0.0024739999789744616
+        },
+        {
+          "method": "hmm",
+          "ap": 0.1502684035249357,
+          "columns": [
+            "hmm__value__state_entropy__5",
+            "hmm__value__state_entropy__10",
+            "hmm__value__state_entropy__20",
+            "hmm__value__state_2__10"
+          ],
+          "candidates": 18,
+          "fit_seconds": 0.022846875013783574,
+          "replay_seconds": 0.008994166972115636
+        },
+        {
+          "method": "shapelets",
+          "ap": 0.25119897729262236,
+          "columns": [
+            "shapelets__value__rms_5_7__5",
+            "shapelets__value__rms_5_2__5",
+            "shapelets__value__rms_5_4__5",
+            "shapelets__value__rms_5_5__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03197662509046495,
+          "replay_seconds": 0.00708562508225441
+        },
+        {
+          "method": "auto",
+          "ap": 0.25116758112279197,
+          "columns": [
+            "shapelets__value__rms_5_2__5",
+            "shapelets__value__rms_5_1__5",
+            "shapelets__value__rms_3_0__5",
+            "shapelets__value__rms_5_2__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03472974989563227,
+          "replay_seconds": 0.007332082837820053
+        }
+      ]
+    },
+    {
+      "scenario": "noise",
+      "seed": 37,
+      "train_size": 7000,
+      "test_size": 3000,
+      "train_positives": 212,
+      "test_positives": 72,
+      "results": [
+        {
+          "method": "windows",
+          "ap": 0.026086277941307915,
+          "columns": [
+            "value__trend__20",
+            "value__trend__5",
+            "value__mean__5",
+            "value__mean__20"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.020810832967981696,
+          "replay_seconds": 0.0033909159246832132
+        },
+        {
+          "method": "patterns",
+          "ap": 0.023678476708715326,
+          "columns": [
+            "pattern__event__#3>#1>#2__recency__5",
+            "pattern__event__#0>#0>#2__presence__5",
+            "pattern__event__#3>#1>#2__presence__10",
+            "pattern__event__#3>#1>#2__recency__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.015047875000163913,
+          "replay_seconds": 0.004388791974633932
+        },
+        {
+          "method": "markov",
+          "ap": 0.027007898412758004,
+          "columns": [
+            "markov__value__switch_rate__20",
+            "markov__value__last_surprisal__20",
+            "markov__value__mean_surprisal__20",
+            "markov__value__switch_rate__5"
+          ],
+          "candidates": 8,
+          "fit_seconds": 0.006912791868671775,
+          "replay_seconds": 0.0024570419918745756
+        },
+        {
+          "method": "hmm",
+          "ap": 0.02348258907890224,
+          "columns": [
+            "hmm__value__last_surprisal__10",
+            "hmm__value__last_surprisal__20",
+            "hmm__value__last_surprisal__5",
+            "hmm__value__state_1__5"
+          ],
+          "candidates": 18,
+          "fit_seconds": 0.022321457974612713,
+          "replay_seconds": 0.0092267079744488
+        },
+        {
+          "method": "shapelets",
+          "ap": 0.02900954096959505,
+          "columns": [
+            "shapelets__value__rms_5_6__20",
+            "shapelets__value__rms_5_7__10",
+            "shapelets__value__rms_5_7__5",
+            "shapelets__value__rms_5_2__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03197195800021291,
+          "replay_seconds": 0.007321707904338837
+        },
+        {
+          "method": "auto",
+          "ap": 0.02736854986024271,
+          "columns": [
+            "hmm__value__last_surprisal__10",
+            "hmm__value__last_surprisal__20",
+            "hmm__value__last_surprisal__5",
+            "markov__value__switch_rate__20"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.034848707960918546,
+          "replay_seconds": 0.010790291940793395
+        }
+      ]
+    },
+    {
+      "scenario": "noise",
+      "seed": 73,
+      "train_size": 7000,
+      "test_size": 3000,
+      "train_positives": 208,
+      "test_positives": 102,
+      "results": [
+        {
+          "method": "windows",
+          "ap": 0.040347584453511484,
+          "columns": [
+            "value__std__5",
+            "value__max__10",
+            "value__std__20",
+            "value__mean__20"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.020735790953040123,
+          "replay_seconds": 0.0033329171128571033
+        },
+        {
+          "method": "patterns",
+          "ap": 0.03289190328918129,
+          "columns": [
+            "pattern__event__#2>#3__recency__10",
+            "pattern__event__#2>#3__recency__5",
+            "pattern__event__#3>#2>#3__count__5",
+            "pattern__event__#1>#2__recency__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.014379041967913508,
+          "replay_seconds": 0.005383916897699237
+        },
+        {
+          "method": "markov",
+          "ap": 0.04013653747034611,
+          "columns": [
+            "markov__value__last_surprisal__20",
+            "markov__value__mean_surprisal__20",
+            "markov__value__mean_surprisal__10"
+          ],
+          "candidates": 8,
+          "fit_seconds": 0.006907333852723241,
+          "replay_seconds": 0.0025281249545514584
+        },
+        {
+          "method": "hmm",
+          "ap": 0.03392813889284815,
+          "columns": [
+            "hmm__value__state_1__5",
+            "hmm__value__state_1__10",
+            "hmm__value__state_1__20",
+            "hmm__value__state_0__5"
+          ],
+          "candidates": 18,
+          "fit_seconds": 0.022592041874304414,
+          "replay_seconds": 0.00885841716080904
+        },
+        {
+          "method": "shapelets",
+          "ap": 0.033545568790288416,
+          "columns": [
+            "shapelets__value__rms_5_2__5",
+            "shapelets__value__rms_5_6__10",
+            "shapelets__value__rms_3_5__10",
+            "shapelets__value__rms_5_7__20"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03266637492924929,
+          "replay_seconds": 0.007774790981784463
+        },
+        {
+          "method": "auto",
+          "ap": 0.03589582888947009,
+          "columns": [
+            "markov__value__last_surprisal__20",
+            "markov__value__mean_surprisal__20",
+            "hmm__value__state_0__5",
+            "hmm__value__state_0__10"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03401004197075963,
+          "replay_seconds": 0.006859917193651199
+        }
+      ]
+    },
+    {
+      "scenario": "noise",
+      "seed": 109,
+      "train_size": 7000,
+      "test_size": 3000,
+      "train_positives": 194,
+      "test_positives": 81,
+      "results": [
+        {
+          "method": "windows",
+          "ap": 0.02456726405598461,
+          "columns": [
+            "value__trend__5",
+            "value__max__20",
+            "value__min__20",
+            "value__ewm__20"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.020371291087940335,
+          "replay_seconds": 0.003235916141420603
+        },
+        {
+          "method": "patterns",
+          "ap": 0.028169110963418346,
+          "columns": [
+            "pattern__event__#0>#1>#1__recency__10",
+            "pattern__event__#3>#0__recency__10",
+            "pattern__event__#3>#0>#2__presence__5",
+            "pattern__event__#3>#0>#2__recency__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.014445458073168993,
+          "replay_seconds": 0.004629083210602403
+        },
+        {
+          "method": "markov",
+          "ap": 0.025884336075300867,
+          "columns": [
+            "markov__value__mean_surprisal__5",
+            "markov__value__next_entropy__20"
+          ],
+          "candidates": 8,
+          "fit_seconds": 0.006763833109289408,
+          "replay_seconds": 0.0024415841326117516
+        },
+        {
+          "method": "hmm",
+          "ap": 0.027024820453636494,
+          "columns": [
+            "hmm__value__state_entropy__10",
+            "hmm__value__state_entropy__20",
+            "hmm__value__state_2__5",
+            "hmm__value__state_entropy__5"
+          ],
+          "candidates": 18,
+          "fit_seconds": 0.022436833009123802,
+          "replay_seconds": 0.00882441713474691
+        },
+        {
+          "method": "shapelets",
+          "ap": 0.03150570256380256,
+          "columns": [
+            "shapelets__value__rms_3_7__10",
+            "shapelets__value__rms_5_3__20",
+            "shapelets__value__rms_3_0__10",
+            "shapelets__value__rms_5_5__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.03175070811994374,
+          "replay_seconds": 0.0076185830403119326
+        },
+        {
+          "method": "auto",
+          "ap": 0.024884392437351865,
+          "columns": [
+            "shapelets__value__rms_3_1__10",
+            "hmm__value__state_0__10",
+            "hmm__value__state_0__20",
+            "markov__value__mean_surprisal__5"
+          ],
+          "candidates": 24,
+          "fit_seconds": 0.033776374999433756,
+          "replay_seconds": 0.012012541992589831
+        }
+      ]
+    }
+  ]
+}

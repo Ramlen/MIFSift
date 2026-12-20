@@ -9,12 +9,22 @@ import numpy as np
 import pandas as pd
 
 from .data import _names
+from .graphs import GraphSelector
 from .html_report import _CSS, _JS, _fmt, _text
 from .patterns import PatternSelector
 from .rules import RuleSelector
+from .states import StateSelector
 from .visualization import FeatureReport
 
-_KINDS = {"rule": "Правило", "pattern": "Паттерн", "interval": "Интервал"}
+_KINDS = {
+    "rule": "Правило",
+    "pattern": "Паттерн",
+    "interval": "Интервал",
+    "markov": "Переход",
+    "hmm": "Скрытое состояние",
+    "shapelet": "Фрагмент",
+    "graph": "Связь",
+}
 _CHARTS = {"ranking": "Оценка", "support": "Поддержка", "observed": "Факт и ожидание"}
 _FIELDS = {
     "feature": "Имя признака",
@@ -63,7 +73,7 @@ def _mask(table):
 
 
 def discovery_view(result, features, top_n, mask, title):
-    if isinstance(result, (RuleSelector, PatternSelector)):
+    if isinstance(result, (RuleSelector, PatternSelector, GraphSelector, StateSelector)):
         if not hasattr(result, "report_"):
             raise ValueError("Fit the selector before plotting")
         result = result.report_

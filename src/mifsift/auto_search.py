@@ -1,0 +1,384 @@
+"""Nested proposals, out-of-time comparison and one final automatic audit."""
+
+from __future__ import annotations
+
+import warnings
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from threadpoolctl import threadpool_limits
+
+from .api import select
+from .cost_search import cost_search
+from .data import Config
+from .metrics import ap_only
+from .temporal import UnconfirmedSelectionWarning
+
+LEVELS = ("light", "medium", "heavy")
+
+
+def _metric(y, prob):
+    """Average precision of the larger label, or macro AP for more than two classes."""
+    if not len(y):
+        return np.nan
+    if prob.shape[1] == 2:
+        return ap_only(y, prob[:, 1])
+    scores = [ap_only(y == i, p) for i, p in enumerate(prob.T)]
+    return float(np.mean(scores)) if np.isfinite(scores).all() else np.nan
+
+
+def _periods(n, time, parts):
+    if time is None:
+        return np.array_split(np.arange(n), min(parts, n))
+    bounds = np.r_[0, np.flatnonzero(time[1:] != time[:-1]) + 1, n]
+    return [
+        np.arange(bounds[g[0]], bounds[g[-1] + 1])
+        for g in np.array_split(np.arange(len(bounds) - 1), min(parts, len(bounds) - 1))
+    ]
+
+
+def _paired_error(y, left, right, time):
+    """Delete whole time blocks, preserving the pairing of the two predictions."""
+    changes = []
+    for group in _periods(len(y), time, 8):
+        keep = np.ones(len(y), dtype=bool)
+        keep[group] = False
+        if keep.any():
+            changes.append(_metric(y[keep], left[keep]) - _metric(y[keep], right[keep]))
+    if len(changes) < 2 or not np.isfinite(changes).all():
+        return np.nan
+    return float(np.std(changes) * np.sqrt(len(changes) - 1))
+
+
+def _column(s, n):
+    if pd.api.types.is_numeric_dtype(s):
+        x = s.to_numpy(dtype=float, na_value=np.nan)
+        return np.where(np.isfinite(x), x, np.nan), False
+    # Categories seen only in future are missing to the comparison model.
+    levels = s.iloc[:n].value_counts()
+    keys = levels[levels > 0].nlargest(64).index
+    codes = keys.get_indexer(s).astype(float)
+    codes[codes < 0] = np.nan
+    return codes, True
+
+
+class _Probe:
+    """One fixed proxy model. Cache bounded training-only encodings, not predictions."""
+
+    def __init__(self, values, y, start, end, budget, time=None):
+        self.values = values
+        self.y = y[:end]
+        self.start = start
+        self.keys = np.unique(y[:start])
+        self.cache = {}
+        self.limit = budget // 8
+        self.valid = (
+            self.keys[0] >= 0
+            and len(self.keys) > 1
+            and np.array_equal(self.keys, np.unique(y[start:end]))
+        )
+        self.scored = {}
+        self.time = time
+        self.groups = _periods(end - start, time, 3) if end > start else []
+
+    def predict(self, names):
+        s = self.start
+        if not names:
+            prior = np.bincount(self.y[:s]) / s
+            return np.broadcast_to(prior, (len(self.y) - s, len(prior)))
+        cols = []
+        cats = []
+        for c in names:
+            item = self.cache.get(c)
+            if item is None:
+                item = _column(self.values[c].iloc[: len(self.y)], s)
+                if item[0].nbytes <= self.limit:
+                    self.cache[c] = item
+                    self.limit -= item[0].nbytes
+            cols.append(item[0])
+            cats.append(item[1])
+        x = np.column_stack(cols)
+        model = HistGradientBoostingClassifier(
+            max_iter=28,
+            max_leaf_nodes=9,
+            learning_rate=0.12,
+            min_samples_leaf=max(3, min(20, s // 50)),
+            categorical_features=cats,
+            l2_regularization=1.0,
+            early_stopping=False,
+            random_state=42,
+        )
+        model.fit(x[:s], self.y[:s])
+        return model.predict_proba(x[s:])
+
+    def score(self, names):
+        # The order of inputs is fixed on the first evaluation of each set.
+        key = frozenset(names)
+        if key not in self.scored:
+            if not self.valid:
+                self.scored[key] = (np.nan, np.nan)
+            else:
+                y = self.y[self.start :]
+                p = self.predict(names)
+                metric = _metric(y, p)
+                # Penalize reliance on a single lucky section of tuning data.
+                blocks = [_metric(y[b], p[b]) for b in self.groups]
+                robust = (
+                    metric
+                    if not np.isfinite(blocks).all()
+                    else 0.7 * metric + 0.3 * float(np.median(blocks))
+                )
+                # Small multiplicative complexity penalty. Score the whole set,
+                # including incumbent proposals, by the same fixed criterion.
+                self.scored[key] = (robust / (1 + 0.02 * np.log(max(1, len(names)))), metric)
+        return self.scored[key]
+
+
+def _mix(lists, limit):
+    seen = {}
+    for row in zip(*[list(r[:limit]) + [None] * max(0, limit - len(r)) for r in lists]):
+        for c in row:
+            if c is not None:
+                seen.setdefault(c, None)
+        if len(seen) >= limit:
+            break
+    return list(seen)[:limit]
+
+
+class Tournament:
+    """Classical screening remains a candidate at every subsequent effort."""
+
+    def __init__(self, values, y, a, b, budget, time=None):
+        self.values = values
+        self.y = y[:a]
+        self.probe = _Probe(values, y, a, b, budget, time)
+        self.records = []
+        self.orders = []
+        self.trials = []
+        self.unique = set()
+        self.best = None
+        self.anchor = None
+        self.shortlist = []
+        self.stage = "light"
+        self.cfg = Config(
+            classic_max_rows=4096,
+            bins=12,
+            max_categories=32,
+            iterations=20,
+            extra_metrics=False,
+            feature_batch_size=4,
+            pair_memory_mb=max(4, min(48, budget >> 23)),
+        )
+        self.batch = max(4, min(64, budget // (max(1, a) * 128)))
+        self.fast_sample = np.linspace(0, a - 1, min(a, 16384), dtype=int)
+        if len(np.unique(self.y[self.fast_sample])) != len(np.unique(self.y)):
+            self.fast_sample = np.arange(a)
+
+    def rank(self, names, methods):
+        if not names:
+            return []
+        parts = []
+        joint = any(m in {"mrmr", "jmi", "extra_trees", "pair_mi"} for m in methods)
+        size = len(names) if joint else self.batch
+        for start in range(0, len(names), size):
+            fields = names[start : start + size]
+            rows = self.fast_sample if joint else np.arange(len(self.y))
+            df = pd.DataFrame({c: self.values[c].iloc[rows] for c in fields}, copy=False)
+            report = select(
+                df,
+                self.y[rows],
+                method=methods,
+                top_k=12 if joint else None,
+                config=self.cfg,
+                device="cpu",
+            )
+            parts.extend(
+                report[["feature", "method", "score", "rank", "reason"]].to_dict("records")
+            )
+        orders = []
+        for method in methods:
+            entries = [p for p in parts if p["method"] == method and np.isfinite(p["score"])]
+            if not joint:
+                entries.sort(key=lambda p: -p["score"])
+            for rank, p in enumerate(entries, 1):
+                p.update(rank=rank, stage=self.stage)
+                self.records.append(p)
+            order = [p["feature"] for p in entries if p["reason"] not in ("constant", "redundant")]
+            if order:
+                orders.append(order)
+                self.orders.append((method, order))
+        return orders
+
+    def offer(self, names, method):
+        if not names:
+            return self.probe.score(())[0]
+        key = frozenset(names)
+        score, ap = self.probe.score(names)
+        if key not in self.unique:
+            self.unique.add(key)
+            row = dict(
+                stage=self.stage,
+                method=method,
+                features=tuple(names),
+                size=len(names),
+                tune_ap=ap,
+                score=score,
+            )
+            self.trials.append(row)
+            # Keep the incumbent on ties unless a cheaper subset is equally good.
+            if self.best is None or (score, -len(names)) > (self.best["score"], -self.best["size"]):
+                self.best = row
+        return score
+
+    def stage_search(self, stage, new):
+        previous = self.best
+        before = len(self.trials)
+        self._proposals(stage, new)
+        if stage == "light" and self.probe.valid and self.best is not None:
+            # A classical union is safer than collapsing to one field on a weak
+            # tuning period. Require evidence for replacing it, even in light.
+            previous = self.anchor
+        if previous is None or self.best is previous or not self.probe.valid:
+            return
+
+        # Wider searches produce more lucky maxima. Scale the one-SE guard
+        # by the Gaussian maximum bound for additional proposals. The models
+        # are dependent and selected adaptively: this is not a hypothesis test.
+        challenger = self.best
+        delta = challenger["tune_ap"] - previous["tune_ap"]
+        se = _paired_error(
+            self.probe.y[self.probe.start :],
+            self.probe.predict(challenger["features"]),
+            self.probe.predict(previous["features"]),
+            self.probe.time,
+        )
+        count = len(self.trials) - before
+        factor = 1.0 if stage == "light" else max(1.0, float(np.sqrt(2 * np.log(max(count, 1)))))
+        threshold = factor * se
+        passed = bool(
+            (np.isfinite(threshold) and delta > threshold)
+            or (
+                stage != "light"
+                and set(challenger["features"]) < set(previous["features"])
+                and delta >= 0
+            )
+        )
+        challenger.update(
+            advance_gain=delta, advance_se=se, advance_threshold=threshold, advanced=passed
+        )
+        if not passed:
+            self.best = previous
+
+    def _proposals(self, stage, new):
+        self.stage = stage
+        if not new and not self.shortlist:
+            return
+        start = len(self.orders)
+        methods = ["mi", "anova"]
+        basic = self.rank(new, methods)
+        pool = _mix(basic + [self.shortlist], 36)
+        if not pool:
+            return
+        more = []
+        if stage != "light" and len(pool) > 1:
+            selectors = ["mrmr", "extra_trees"]
+            if stage == "heavy":
+                selectors += ["jmi", "pair_mi", "sklearn_mi"]
+            more = self.rank(pool, selectors)
+
+        consensus = _mix(more + basic + [self.shortlist], 32)
+        self.shortlist = consensus
+        limit = min(12, len(consensus), max(4, round(np.sqrt(len(consensus)) * 1.7)))
+        # Singleton, consensus, top-k and an unscreened guard for narrow tables.
+        for method, names in self.orders[start:]:
+            self.offer(names[:limit], method)
+        if stage == "light":
+            combined = list(dict.fromkeys(c for order in basic for c in order[:4]))
+            self.offer(combined, "mi+anova")
+            self.anchor = next(row for row in self.trials if set(row["features"]) == set(combined))
+        self.offer(consensus[:1], "single")
+        if len(consensus) >= 3:
+            self.offer(consensus[:3], "compact")
+        self.offer(consensus[:limit], "combined")
+        if len(pool) <= 12:
+            self.offer(pool, "all")
+        if not self.probe.valid or stage == "light":
+            return
+        for order in basic[:1]:
+            self.offer(order[:1], "new_single")
+            self.offer(order[:3], "new_compact")
+        if self.best is not None:
+            carried = list(self.best["features"])
+            self.offer(_mix([carried, consensus], limit), "joint")
+        for k in (2, 3, 8):
+            if k <= len(consensus):
+                self.offer(consensus[:k], "prefix")
+        if stage == "heavy":
+            # The shortlist is capped independently of the number of raw columns.
+            shortlist = consensus[:16]
+            for strategy, budget in (("stochastic", 12), ("pareto", 20)):
+                cost_search(
+                    shortlist,
+                    lambda names, strategy=strategy: self.offer(names, strategy),
+                    strategy=strategy,
+                    top_k=limit,
+                    search_budget=budget,
+                    random_state=42,
+                )
+            if self.best is not None:
+                # Backward elimination only sees the tuning outcomes.
+                for c in reversed(self.best["features"]):
+                    self.offer([v for v in self.best["features"] if v != c], "prune")
+
+
+def audit(values, y, b, chosen, budget, time=None):
+    """Audit a single locked proposal. Uncertainty uses a delete-block jackknife."""
+    model = _Probe(values, y, b, len(y), budget, None if time is None else time[b:])
+    metric = "ap" if len(np.unique(y[:b])) == 2 else "macro_ap"
+    baseline = actual = se = margin = np.nan
+    reason = "no_candidates" if not chosen else "insufficient_classes"
+    confirmed = False
+    if chosen and model.valid:
+        with threadpool_limits(limits=2):
+            truth = y[b:]
+            ref = model.predict(())
+            p = model.predict(chosen)
+            baseline = _metric(truth, ref)
+            actual = _metric(truth, p)
+            se = _paired_error(truth, p, ref, model.time)
+            reason = "insufficient_blocks"
+            if np.isfinite(se):
+                margin = actual - baseline - 1.64 * se
+                confirmed = bool(margin > 0)
+                reason = (
+                    "accepted"
+                    if confirmed
+                    else "no_gain"
+                    if actual <= baseline
+                    else "unstable_gain"
+                )
+    if chosen and not confirmed:
+        warnings.warn(
+            f"Automatic proposal is unconfirmed ({reason}). Validate it on new data.",
+            UnconfirmedSelectionWarning,
+            stacklevel=3,
+        )
+    return pd.DataFrame(
+        [
+            dict(
+                metric=metric,
+                features=tuple(chosen),
+                baseline=baseline,
+                score=actual,
+                gain=actual - baseline,
+                block_se=se,
+                margin=margin,
+                confirmed=confirmed,
+                fallback=bool(chosen and not confirmed),
+                decision="confirmed" if confirmed else "provisional" if chosen else "empty",
+                reason=reason,
+                n_rows=len(y) - b,
+            )
+        ]
+    )

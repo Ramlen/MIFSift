@@ -1,0 +1,704 @@
+{
+  "versions": {
+    "python": "3.12.13",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "pandas": "3.0.3",
+    "sklearn": "1.8.0",
+    "mifsift": "0.10.1"
+  },
+  "seeds": [
+    19,
+    29,
+    39
+  ],
+  "n": 12000,
+  "split": [
+    7200,
+    9600
+  ],
+  "costs": {
+    "premium": 5.0,
+    "proxy": 0.5,
+    "left": 0.75,
+    "right": 0.75,
+    "noise0": 0.5,
+    "noise1": 0.5,
+    "noise2": 0.5,
+    "noise3": 0.5
+  },
+  "policies": {
+    "separate": {
+      "resources": {
+        "left": "first",
+        "right": "second"
+      },
+      "resource_costs": {
+        "first": 2.5,
+        "second": 2.5
+      },
+      "max_cost": 5
+    },
+    "shared": {
+      "resources": {
+        "left": "common",
+        "right": "common"
+      },
+      "resource_costs": {
+        "common": 2.5
+      },
+      "max_cost": 5
+    },
+    "relaxed": {
+      "resources": {
+        "left": "common",
+        "right": "common"
+      },
+      "resource_costs": {
+        "common": 2.5
+      },
+      "max_cost": 12
+    }
+  },
+  "settings": {
+    "method": [
+      "mi",
+      "raw_ap"
+    ],
+    "final_model": "boost",
+    "final_metric": "ap",
+    "top_k": 3,
+    "shortlist_size": 8,
+    "device": "cpu",
+    "cv": 2,
+    "chronological": true,
+    "time_windows": 1,
+    "random_state": 42,
+    "on_failure": "reject"
+  },
+  "model": {
+    "iterations": 24,
+    "depth": 3,
+    "min_leaf": 20,
+    "threads": 2
+  },
+  "search_budget": 16,
+  "rows": [
+    {
+      "seed": 19,
+      "policy": "separate",
+      "feasible": false,
+      "audit_positives": 166,
+      "strategy": "search",
+      "selected": [
+        "premium",
+        "right",
+        "left"
+      ],
+      "base_ap": 0.09932701741293229,
+      "ap": 0.4421488411243966,
+      "delta_ap": 0.3428218237114643,
+      "confirmed": true,
+      "subsets": 23,
+      "search_evaluations": null,
+      "cost": 11.5,
+      "seconds": 0.5469298330135643
+    },
+    {
+      "seed": 19,
+      "policy": "separate",
+      "feasible": true,
+      "audit_positives": 166,
+      "strategy": "stochastic",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.09932701741293229,
+      "ap": 0.31093941472780373,
+      "delta_ap": 0.21161239731487144,
+      "confirmed": true,
+      "subsets": 16,
+      "search_evaluations": 15,
+      "cost": 5.0,
+      "seconds": 0.3943447498604655
+    },
+    {
+      "seed": 19,
+      "policy": "separate",
+      "feasible": true,
+      "audit_positives": 166,
+      "strategy": "pareto",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.09932701741293229,
+      "ap": 0.31093941472780373,
+      "delta_ap": 0.21161239731487144,
+      "confirmed": true,
+      "subsets": 17,
+      "search_evaluations": 16,
+      "cost": 5.0,
+      "seconds": 0.4264930000063032
+    },
+    {
+      "seed": 19,
+      "policy": "shared",
+      "feasible": false,
+      "audit_positives": 166,
+      "strategy": "search",
+      "selected": [
+        "premium",
+        "right",
+        "left"
+      ],
+      "base_ap": 0.09932701741293229,
+      "ap": 0.4421488411243966,
+      "delta_ap": 0.3428218237114643,
+      "confirmed": true,
+      "subsets": 23,
+      "search_evaluations": null,
+      "cost": 9.0,
+      "seconds": 0.5469298330135643
+    },
+    {
+      "seed": 19,
+      "policy": "shared",
+      "feasible": true,
+      "audit_positives": 166,
+      "strategy": "stochastic",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.09932701741293229,
+      "ap": 0.31093941472780373,
+      "delta_ap": 0.21161239731487144,
+      "confirmed": true,
+      "subsets": 17,
+      "search_evaluations": 16,
+      "cost": 5.0,
+      "seconds": 0.41433445806615055
+    },
+    {
+      "seed": 19,
+      "policy": "shared",
+      "feasible": true,
+      "audit_positives": 166,
+      "strategy": "pareto",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.09932701741293229,
+      "ap": 0.31093941472780373,
+      "delta_ap": 0.21161239731487144,
+      "confirmed": true,
+      "subsets": 17,
+      "search_evaluations": 16,
+      "cost": 5.0,
+      "seconds": 0.41600841702893376
+    },
+    {
+      "seed": 19,
+      "policy": "relaxed",
+      "feasible": true,
+      "audit_positives": 166,
+      "strategy": "search",
+      "selected": [
+        "premium",
+        "right",
+        "left"
+      ],
+      "base_ap": 0.09932701741293229,
+      "ap": 0.4421488411243966,
+      "delta_ap": 0.3428218237114643,
+      "confirmed": true,
+      "subsets": 23,
+      "search_evaluations": null,
+      "cost": 9.0,
+      "seconds": 0.5469298330135643
+    },
+    {
+      "seed": 19,
+      "policy": "relaxed",
+      "feasible": true,
+      "audit_positives": 166,
+      "strategy": "stochastic",
+      "selected": [
+        "premium",
+        "left",
+        "proxy"
+      ],
+      "base_ap": 0.09932701741293229,
+      "ap": 0.38784391007386043,
+      "delta_ap": 0.28851689266092817,
+      "confirmed": true,
+      "subsets": 18,
+      "search_evaluations": 16,
+      "cost": 8.75,
+      "seconds": 0.4223598330281675
+    },
+    {
+      "seed": 19,
+      "policy": "relaxed",
+      "feasible": true,
+      "audit_positives": 166,
+      "strategy": "pareto",
+      "selected": [
+        "premium",
+        "right",
+        "left"
+      ],
+      "base_ap": 0.09932701741293229,
+      "ap": 0.4421488411243966,
+      "delta_ap": 0.3428218237114643,
+      "confirmed": true,
+      "subsets": 18,
+      "search_evaluations": 16,
+      "cost": 9.0,
+      "seconds": 0.41617179196327925
+    },
+    {
+      "seed": 29,
+      "policy": "separate",
+      "feasible": false,
+      "audit_positives": 191,
+      "strategy": "search",
+      "selected": [
+        "premium",
+        "left",
+        "right"
+      ],
+      "base_ap": 0.1435264382987166,
+      "ap": 0.5447308224365126,
+      "delta_ap": 0.401204384137796,
+      "confirmed": true,
+      "subsets": 23,
+      "search_evaluations": null,
+      "cost": 11.5,
+      "seconds": 0.5330168751534075
+    },
+    {
+      "seed": 29,
+      "policy": "separate",
+      "feasible": true,
+      "audit_positives": 191,
+      "strategy": "stochastic",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.1435264382987166,
+      "ap": 0.36940581895662156,
+      "delta_ap": 0.22587938065790494,
+      "confirmed": true,
+      "subsets": 16,
+      "search_evaluations": 15,
+      "cost": 5.0,
+      "seconds": 0.3845291251782328
+    },
+    {
+      "seed": 29,
+      "policy": "separate",
+      "feasible": true,
+      "audit_positives": 191,
+      "strategy": "pareto",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.1435264382987166,
+      "ap": 0.36940581895662156,
+      "delta_ap": 0.22587938065790494,
+      "confirmed": true,
+      "subsets": 17,
+      "search_evaluations": 16,
+      "cost": 5.0,
+      "seconds": 0.3924049169290811
+    },
+    {
+      "seed": 29,
+      "policy": "shared",
+      "feasible": false,
+      "audit_positives": 191,
+      "strategy": "search",
+      "selected": [
+        "premium",
+        "left",
+        "right"
+      ],
+      "base_ap": 0.1435264382987166,
+      "ap": 0.5447308224365126,
+      "delta_ap": 0.401204384137796,
+      "confirmed": true,
+      "subsets": 23,
+      "search_evaluations": null,
+      "cost": 9.0,
+      "seconds": 0.5330168751534075
+    },
+    {
+      "seed": 29,
+      "policy": "shared",
+      "feasible": true,
+      "audit_positives": 191,
+      "strategy": "stochastic",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.1435264382987166,
+      "ap": 0.36940581895662156,
+      "delta_ap": 0.22587938065790494,
+      "confirmed": true,
+      "subsets": 17,
+      "search_evaluations": 16,
+      "cost": 5.0,
+      "seconds": 0.38970691710710526
+    },
+    {
+      "seed": 29,
+      "policy": "shared",
+      "feasible": true,
+      "audit_positives": 191,
+      "strategy": "pareto",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.1435264382987166,
+      "ap": 0.36940581895662156,
+      "delta_ap": 0.22587938065790494,
+      "confirmed": true,
+      "subsets": 17,
+      "search_evaluations": 16,
+      "cost": 5.0,
+      "seconds": 0.4047983328346163
+    },
+    {
+      "seed": 29,
+      "policy": "relaxed",
+      "feasible": true,
+      "audit_positives": 191,
+      "strategy": "search",
+      "selected": [
+        "premium",
+        "left",
+        "right"
+      ],
+      "base_ap": 0.1435264382987166,
+      "ap": 0.5447308224365126,
+      "delta_ap": 0.401204384137796,
+      "confirmed": true,
+      "subsets": 23,
+      "search_evaluations": null,
+      "cost": 9.0,
+      "seconds": 0.5330168751534075
+    },
+    {
+      "seed": 29,
+      "policy": "relaxed",
+      "feasible": true,
+      "audit_positives": 191,
+      "strategy": "stochastic",
+      "selected": [
+        "premium",
+        "left",
+        "proxy"
+      ],
+      "base_ap": 0.1435264382987166,
+      "ap": 0.4488469938925224,
+      "delta_ap": 0.3053205555938058,
+      "confirmed": true,
+      "subsets": 19,
+      "search_evaluations": 16,
+      "cost": 8.75,
+      "seconds": 0.43919262499548495
+    },
+    {
+      "seed": 29,
+      "policy": "relaxed",
+      "feasible": true,
+      "audit_positives": 191,
+      "strategy": "pareto",
+      "selected": [
+        "premium",
+        "left",
+        "right"
+      ],
+      "base_ap": 0.1435264382987166,
+      "ap": 0.5447308224365126,
+      "delta_ap": 0.401204384137796,
+      "confirmed": true,
+      "subsets": 18,
+      "search_evaluations": 16,
+      "cost": 9.0,
+      "seconds": 0.4346967078745365
+    },
+    {
+      "seed": 39,
+      "policy": "separate",
+      "feasible": false,
+      "audit_positives": 167,
+      "strategy": "search",
+      "selected": [
+        "premium",
+        "left",
+        "right"
+      ],
+      "base_ap": 0.10862569161168875,
+      "ap": 0.46007925901094515,
+      "delta_ap": 0.3514535673992564,
+      "confirmed": true,
+      "subsets": 23,
+      "search_evaluations": null,
+      "cost": 11.5,
+      "seconds": 0.5237372908741236
+    },
+    {
+      "seed": 39,
+      "policy": "separate",
+      "feasible": true,
+      "audit_positives": 167,
+      "strategy": "stochastic",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.10862569161168875,
+      "ap": 0.30006353177521394,
+      "delta_ap": 0.1914378401635252,
+      "confirmed": true,
+      "subsets": 16,
+      "search_evaluations": 15,
+      "cost": 5.0,
+      "seconds": 0.3849849170073867
+    },
+    {
+      "seed": 39,
+      "policy": "separate",
+      "feasible": true,
+      "audit_positives": 167,
+      "strategy": "pareto",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.10862569161168875,
+      "ap": 0.30006353177521394,
+      "delta_ap": 0.1914378401635252,
+      "confirmed": true,
+      "subsets": 17,
+      "search_evaluations": 16,
+      "cost": 5.0,
+      "seconds": 0.40166958305053413
+    },
+    {
+      "seed": 39,
+      "policy": "shared",
+      "feasible": false,
+      "audit_positives": 167,
+      "strategy": "search",
+      "selected": [
+        "premium",
+        "left",
+        "right"
+      ],
+      "base_ap": 0.10862569161168875,
+      "ap": 0.46007925901094515,
+      "delta_ap": 0.3514535673992564,
+      "confirmed": true,
+      "subsets": 23,
+      "search_evaluations": null,
+      "cost": 9.0,
+      "seconds": 0.5237372908741236
+    },
+    {
+      "seed": 39,
+      "policy": "shared",
+      "feasible": true,
+      "audit_positives": 167,
+      "strategy": "stochastic",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.10862569161168875,
+      "ap": 0.30006353177521394,
+      "delta_ap": 0.1914378401635252,
+      "confirmed": true,
+      "subsets": 17,
+      "search_evaluations": 16,
+      "cost": 5.0,
+      "seconds": 0.3978145830333233
+    },
+    {
+      "seed": 39,
+      "policy": "shared",
+      "feasible": true,
+      "audit_positives": 167,
+      "strategy": "pareto",
+      "selected": [
+        "premium"
+      ],
+      "base_ap": 0.10862569161168875,
+      "ap": 0.30006353177521394,
+      "delta_ap": 0.1914378401635252,
+      "confirmed": true,
+      "subsets": 17,
+      "search_evaluations": 16,
+      "cost": 5.0,
+      "seconds": 0.413690916961059
+    },
+    {
+      "seed": 39,
+      "policy": "relaxed",
+      "feasible": true,
+      "audit_positives": 167,
+      "strategy": "search",
+      "selected": [
+        "premium",
+        "left",
+        "right"
+      ],
+      "base_ap": 0.10862569161168875,
+      "ap": 0.46007925901094515,
+      "delta_ap": 0.3514535673992564,
+      "confirmed": true,
+      "subsets": 23,
+      "search_evaluations": null,
+      "cost": 9.0,
+      "seconds": 0.5237372908741236
+    },
+    {
+      "seed": 39,
+      "policy": "relaxed",
+      "feasible": true,
+      "audit_positives": 167,
+      "strategy": "stochastic",
+      "selected": [
+        "premium",
+        "left"
+      ],
+      "base_ap": 0.10862569161168875,
+      "ap": 0.376313448568376,
+      "delta_ap": 0.26768775695668723,
+      "confirmed": true,
+      "subsets": 18,
+      "search_evaluations": 16,
+      "cost": 8.25,
+      "seconds": 0.4259504589717835
+    },
+    {
+      "seed": 39,
+      "policy": "relaxed",
+      "feasible": true,
+      "audit_positives": 167,
+      "strategy": "pareto",
+      "selected": [
+        "premium",
+        "left",
+        "right"
+      ],
+      "base_ap": 0.10862569161168875,
+      "ap": 0.46007925901094515,
+      "delta_ap": 0.3514535673992564,
+      "confirmed": true,
+      "subsets": 20,
+      "search_evaluations": 16,
+      "cost": 9.0,
+      "seconds": 0.45721370796673
+    }
+  ],
+  "summary": [
+    {
+      "policy": "separate",
+      "strategy": "search",
+      "feasible": 0,
+      "base_ap": 0.11715971577444588,
+      "ap": 0.4823196408572848,
+      "delta_ap": 0.3651599250828389,
+      "cost": 11.5,
+      "seconds": 0.5345613330136985,
+      "subsets": 23
+    },
+    {
+      "policy": "separate",
+      "strategy": "stochastic",
+      "feasible": 3,
+      "base_ap": 0.11715971577444588,
+      "ap": 0.32680292181987974,
+      "delta_ap": 0.20964320604543385,
+      "cost": 5.0,
+      "seconds": 0.38795293068202835,
+      "subsets": 16
+    },
+    {
+      "policy": "separate",
+      "strategy": "pareto",
+      "feasible": 3,
+      "base_ap": 0.11715971577444588,
+      "ap": 0.32680292181987974,
+      "delta_ap": 0.20964320604543385,
+      "cost": 5.0,
+      "seconds": 0.40685583332863945,
+      "subsets": 17
+    },
+    {
+      "policy": "shared",
+      "strategy": "search",
+      "feasible": 0,
+      "base_ap": 0.11715971577444588,
+      "ap": 0.4823196408572848,
+      "delta_ap": 0.3651599250828389,
+      "cost": 9.0,
+      "seconds": 0.5345613330136985,
+      "subsets": 23
+    },
+    {
+      "policy": "shared",
+      "strategy": "stochastic",
+      "feasible": 3,
+      "base_ap": 0.11715971577444588,
+      "ap": 0.32680292181987974,
+      "delta_ap": 0.20964320604543385,
+      "cost": 5.0,
+      "seconds": 0.4006186527355264,
+      "subsets": 17
+    },
+    {
+      "policy": "shared",
+      "strategy": "pareto",
+      "feasible": 3,
+      "base_ap": 0.11715971577444588,
+      "ap": 0.32680292181987974,
+      "delta_ap": 0.20964320604543385,
+      "cost": 5.0,
+      "seconds": 0.4114992222748697,
+      "subsets": 17
+    },
+    {
+      "policy": "relaxed",
+      "strategy": "search",
+      "feasible": 3,
+      "base_ap": 0.11715971577444588,
+      "ap": 0.4823196408572848,
+      "delta_ap": 0.3651599250828389,
+      "cost": 9.0,
+      "seconds": 0.5345613330136985,
+      "subsets": 23
+    },
+    {
+      "policy": "relaxed",
+      "strategy": "stochastic",
+      "feasible": 3,
+      "base_ap": 0.11715971577444588,
+      "ap": 0.40433478417825297,
+      "delta_ap": 0.2871750684038071,
+      "cost": 8.583333333333334,
+      "seconds": 0.42916763899847865,
+      "subsets": 18.333333333333332
+    },
+    {
+      "policy": "relaxed",
+      "strategy": "pareto",
+      "feasible": 3,
+      "base_ap": 0.11715971577444588,
+      "ap": 0.4823196408572848,
+      "delta_ap": 0.3651599250828389,
+      "cost": 9.0,
+      "seconds": 0.43602740260151523,
+      "subsets": 18.666666666666668
+    }
+  ]
+}
