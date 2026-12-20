@@ -4,7 +4,7 @@ MIFSift ranks candidate features for classification and measures how much they
 add to a baseline. It supports numeric and categorical columns, missing values,
 rare events, frozen binary scores and fitted classifiers. The input must fit in memory.
 
-[User guide](https://github.com/Ramlen/MIFSift#readme) · [API reference](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/reference/API.md) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/BENCHMARK_080.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.8.2/examples)
+[User guide](https://github.com/Ramlen/MIFSift#readme) · [API reference](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/reference/API.md) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/BENCHMARK_083.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.8.3/examples)
 
 ## Install
 
@@ -17,6 +17,22 @@ The base package uses NumPy, pandas, SciPy, scikit-learn and threadpoolctl.
 Install the optional `torch` extra for GPU histograms, MINE and MINERVA, or the
 `catboost` extra for CatBoost. Install `mifsift[viz]` for Matplotlib figures and standalone HTML. The `all` extra includes all three. Use a PyTorch build
 compatible with your accelerator.
+
+## Held-out contributions for wide data in 0.8.3
+
+With `method="loco"`, fit a joint classifier and refit without each input.
+The default score measures the decrease in held-out log loss, in nats.
+Use `Config(loco_model="tree")` for a cheaper probe or `metric="ap"`
+for the change in Average Precision. A Python scoring function also works.
+
+With `method="masked_mine"`, train a single PyTorch critic per fold on
+complete and partially hidden inputs. Score each feature by the held-out
+drop in the critic objective divided by target entropy. Both selectors
+are opt-in. Their estimates depend on the fitted models and may be negative.
+
+See the [guide](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/WIDE_MI.md),
+[example](https://github.com/Ramlen/MIFSift/blob/v0.8.3/examples/wide_mi.py)
+and [comparison on 57 to 1,558 features](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/BENCHMARK_083.md).
 
 ## Vector mutual information in 0.8.2
 
@@ -42,8 +58,8 @@ print(report[["method", "feature", "score", "score_feature", "joint_mi"]])
 
 The default scale remains target entropy. Discrete MI scores also support
 `feature`, `geometric`, `arithmetic`, `min`, `max` and `none` (nats).
-Chance correction is a separate setting. See the [guide](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/MULTIVARIATE_MI.md)
-and [comparison with 0.8.1](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/BENCHMARK_082.md).
+Chance correction is a separate setting. See the [guide](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/MULTIVARIATE_MI.md)
+and [comparison with 0.8.1](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/BENCHMARK_082.md).
 
 ## Custom business metrics in 0.8.1
 
@@ -67,7 +83,7 @@ def cost(y_true, y_score, *, amount):
 
 MIFSift aligns the additional data with validation rows and bootstrap samples.
 A column referenced by name is excluded from automatic feature discovery.
-Positive gain always indicates improvement. See the [complete examples](https://github.com/Ramlen/MIFSift/blob/v0.8.2/examples/business_metrics.py) and [metric reference](https://github.com/Ramlen/MIFSift/blob/v0.8.2/docs/reference/API.md#custom_metrics).
+Positive gain always indicates improvement. See the [complete examples](https://github.com/Ramlen/MIFSift/blob/v0.8.3/examples/business_metrics.py) and [metric reference](https://github.com/Ramlen/MIFSift/blob/v0.8.3/docs/reference/API.md#custom_metrics).
 
 ## Compare features
 

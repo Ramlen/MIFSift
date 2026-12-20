@@ -60,7 +60,7 @@ def test_gpu_methods(device):
     np.testing.assert_allclose(a.score, b.score, atol=2e-5)
 
 
-@pytest.mark.parametrize("method", ["mine", "minerva"])
+@pytest.mark.parametrize("method", ["mine", "minerva", "masked_mine"])
 def test_gpu_neural(device, method):
     df, y = sample()
     cfg = Config(neural_steps=20, gate_steps=10, neural_batch_size=128, hidden=12)
@@ -84,7 +84,7 @@ def test_real_multi_cuda():
     )
     for methods in (
         ["mi", "newton", "mrmr"],
-        ["mine", "minerva"],
+        ["mine", "minerva", "masked_mine"],
         ["raw_ap", "raw_pr_auc", "raw_roc_auc"],
     ):
         kw = dict(conditional=["old"], method=methods, cv=2, config=cfg)

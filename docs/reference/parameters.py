@@ -76,7 +76,7 @@ PARAMS = {
     ),
     "metric": (
         "str | Callable",
-        "Метрика прироста у `tree`, `boost`, `permutation`, `newton`, `catboost` и `catboost_batch`. Можно передать функцию `fn(y_true, y_score, **kwargs)`. Именованные методы, например `ap`, сохраняют свой критерий. "
+        "Метрика прироста у `tree`, `boost`, `permutation`, `loco`, `newton`, `catboost` и `catboost_batch`. Можно передать функцию `fn(y_true, y_score, **kwargs)`. Именованные методы, например `ap`, сохраняют свой критерий. "
         + METRICS,
     ),
     "quick_select.metric": (

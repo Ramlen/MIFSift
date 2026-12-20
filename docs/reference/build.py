@@ -108,14 +108,14 @@ def render_page(p, names):
             for key, entry in METHODS.items():
                 if entry.group == group:
                     modes = "2–128" if entry.multi else "2"
-                    if key in ("tree", "boost", "permutation"):
+                    if key in ("tree", "boost", "permutation", "loco"):
                         modes += "*"
                     html.append(
                         f'<a class="method" href="#{key}"><b>{key}</b><span>{entry.title}</span><small>{modes} кл.</small></a>'
                     )
                     md.append(f"[`{key}`](#{key}) · {entry.title} · классов {modes}")
             if group == METHODS["tree"].group:
-                note = "Для tree, boost и permutation при числе классов больше двух доступны logloss и пользовательская метрика на матрице вероятностей."
+                note = "Для tree, boost, permutation и loco при числе классов больше двух доступны logloss и пользовательская метрика на матрице вероятностей."
                 html.append("<p>" + note + "</p>")
                 md.append(note)
     if p.signature:
@@ -156,6 +156,8 @@ def render_page(p, names):
     heading("См. также")
     if p.key in {"vector_mi", "normalization", "unique_mi", "shapley_mi"}:
         md.append("[Многомерная взаимная информация](../MULTIVARIATE_MI.md)")
+    if p.key in {"wide_mi", "loco", "masked_mine"}:
+        md.append("[Вклад признаков в широких таблицах](../WIDE_MI.md)")
     html.append(
         '<div class="links">'
         + "".join(f'<a href="#{k}">{escape(names[k])} ↗</a>' for k in p.links)

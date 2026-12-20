@@ -19,17 +19,17 @@ from .models import (
 from .paired import model_evidence
 
 
-def _joint(d, tr, margin):
+def _joint(d, tr, margin, kind="boost"):
     choices = {}
     if margin is None:
-        base = _design(d, d.given, tr, "boost", choices=choices)
+        base = _design(d, d.given, tr, kind, choices=choices)
     else:
         base = (np.clip(margin, -1e30, 1e30).astype(np.float32)[:, None], [False])
     blocks = [base[0]]
     mask = list(base[1])
     spans = {}
     for col in d.features:
-        x, flags = _design(d, [col], tr, "boost", choices=choices)
+        x, flags = _design(d, [col], tr, kind, choices=choices)
         spans[col] = slice(len(mask), len(mask) + len(flags))
         mask.extend(flags)
         blocks.append(x)

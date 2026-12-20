@@ -13,9 +13,9 @@ _FAMILIES = {
     "correlation": ("pearson", "spearman", "kendall", "anova"),
     "direct": ("raw_roc_auc", "raw_ap", "raw_pr_auc"),
     "newton": ("newton", "ap", "roc_auc", "pr_auc", "precision_at_k", "recall_at_fpr"),
-    "trees": ("tree", "boost", "extra_trees", "permutation"),
+    "trees": ("tree", "boost", "extra_trees", "permutation", "loco"),
     "catboost": ("catboost", "catboost_batch"),
-    "neural": ("mine", "minerva"),
+    "neural": ("mine", "minerva", "masked_mine"),
 }
 FAMILY = {m: f for f, members in _FAMILIES.items() for m in members}
 

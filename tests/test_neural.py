@@ -29,7 +29,16 @@ def test_exact_label_expectation_and_gradients(loss):
 
 
 @pytest.mark.parametrize(
-    "method,loss", [("mine", "dv"), ("mine", "js"), ("mine", "nwj"), ("minerva", "dv")]
+    "method,loss",
+    [
+        ("mine", "dv"),
+        ("mine", "js"),
+        ("mine", "nwj"),
+        ("minerva", "dv"),
+        ("masked_mine", "dv"),
+        ("masked_mine", "js"),
+        ("masked_mine", "nwj"),
+    ],
 )
 def test_rare_signal_with_mixed_inputs_and_determinism(method, loss):
     rng = np.random.default_rng(8)

@@ -31,9 +31,9 @@
 | Корреляции | `pearson`, `spearman`, `kendall`, `anova` |
 | Прямое ранжирование | `raw_roc_auc`, `raw_ap`, `raw_pr_auc` |
 | Поправка Ньютона | `newton`, `ap`, `pr_auc`, `roc_auc`, `precision_at_k`, `recall_at_fpr` |
-| Деревья sklearn | `tree`, `boost`, `extra_trees`, `permutation` |
+| Деревья sklearn | `tree`, `boost`, `extra_trees`, `permutation`, `loco` |
 | Достройка CatBoost | `catboost`, `catboost_batch` |
-| Нейросети | `mine`, `minerva` |
+| Нейросети | `mine`, `minerva`, `masked_mine` |
 
 Если баллы совпали, выше ставится признак с большей поддержкой семейств, затем сохраняется входной порядок. Число голосов без поправки хранится в `support`. Сравните также `family_support` и `available_families`. Колонка с одним доступным семейством может иметь максимальный балл при ограниченном объёме свидетельств.
 

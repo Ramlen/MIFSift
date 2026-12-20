@@ -73,6 +73,8 @@ class Config:
     joint_max_states: int = 65_536
     shapley_permutations: int = 128
     shapley_exact_max: int = 8
+    loco_model: str = "boost"
+    mask_batch_size: int = 8
 
     @property
     def temporal(self):
@@ -82,6 +84,8 @@ class Config:
         )
 
     def __post_init__(self):
+        if not isinstance(self.loco_model, str) or self.loco_model not in ("boost", "tree"):
+            raise ValueError("loco_model must be 'boost' or 'tree'")
         if not isinstance(self.mi_normalization, str) or self.mi_normalization not in MODES:
             raise ValueError(f"Choose mi_normalization from {MODES}")
         if not isinstance(self.mi_report_all, (bool, np.bool_)):
@@ -93,6 +97,7 @@ class Config:
         ):
             raise ValueError("shapley_exact_max must be an integer in [0,12]")
         for name in (
+            "mask_batch_size",
             "joint_max_states",
             "shapley_permutations",
             "pair_max_pairs",

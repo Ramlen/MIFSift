@@ -131,7 +131,7 @@ def make_api(key, used):
     if key in {"select", "quick_select", "recommend", "Config", "MIFSiftSelector"}:
         links = ["custom_metrics", *links]
     if key in {"select", "recommend", "Config"}:
-        links = ["normalization", "vector_mi", *links]
+        links = ["normalization", "vector_mi", "wide_mi", *links]
     return Page(
         key, group, key, title, intro, example, links, sig, params, sections, (typ, description)
     )
@@ -139,7 +139,7 @@ def make_api(key, used):
 
 def method_page(key, entry):
     binary = "2–128 классов" if entry.multi else "2 класса"
-    if key in ("tree", "boost", "permutation"):
+    if key in ("tree", "boost", "permutation", "loco"):
         binary += " · при числе классов > 2 доступны logloss и функция"
     details = [
         ("Как вычисляется score", entry.score),
@@ -163,11 +163,15 @@ def method_page(key, entry):
         fields[2:] = ["unique_mi", "without_mi", "joint_mi"]
     elif key == "shapley_mi":
         fields[2:] = ["shapley_mi", "shapley_se", "joint_score"]
+    elif key == "loco":
+        fields[2:] = ["logloss", "base_logloss", "batch_delta_logloss"]
+    elif key == "masked_mine":
+        fields[2:] = ["masked_delta_nats", "single_mask_steps"]
     code = "table = ms.select(\n" + args.rstrip() + "\n)\nprint(table[" + repr(fields) + "])"
     links = ["select", "report", "inference", *entry.links.split()]
     if key in {"mi", "stats", "pair_mi", "unique_mi", "shapley_mi"}:
         links.insert(1, "normalization")
-    if key in {"tree", "boost", "newton", "catboost", "catboost_batch", "permutation"}:
+    if key in {"tree", "boost", "newton", "catboost", "catboost_batch", "permutation", "loco"}:
         details.append(
             (
                 "Собственная шкала",
@@ -209,6 +213,7 @@ def build_pages():
                 "data",
                 "normalization",
                 "vector_mi",
+                "wide_mi",
                 "custom_metrics",
                 "strategies",
                 "inference",

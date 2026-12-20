@@ -27,8 +27,8 @@ from .paired import prepare
 CORRELATIONS = ("pearson", "spearman", "kendall")
 FILTERS = ("mi", "stats", "entropy", *CORRELATIONS)
 FORWARD = ("mrmr", "jmi", "cmim")
-PROBES = ("tree", "boost", "newton", "catboost", "catboost_batch", "permutation")
-NEURAL = ("mine", "minerva")
+PROBES = ("tree", "boost", "newton", "catboost", "catboost_batch", "permutation", "loco")
+NEURAL = ("mine", "minerva", "masked_mine")
 VECTOR = ("unique_mi", "shapley_mi")
 METHODS = (
     FILTERS
@@ -188,6 +188,8 @@ def select(
     Config(mi_normalization="target", mi_report_all=False): discrete MI score scale and
         optional display of all scales for mi, stats, pair_mi, unique_mi and shapley_mi.
     permutation: loss of held-out quality after permuting one column of a joint booster.
+    loco: refit without each candidate and measure the held-out quality gap.
+    masked_mine: estimate the held-out gap with one mask-aware joint critic per fold.
     Config(cat_encoding="auto"): select training-only encoders per sklearn feature and fold.
         With cat_order="time" and categorical inputs, keep rows in chronological order.
     baseline: held-out raw binary margins, probabilities (set baseline_kind), or a fitted
@@ -291,6 +293,7 @@ def select(
             "tree",
             "boost",
             "permutation",
+            "loco",
             *CLASSICAL,
             "extra_trees",
             "pair_mi",
@@ -299,11 +302,12 @@ def select(
             *NEURAL,
         }
         if set(methods) - allowed or (
-            metric not in ("logloss", "custom") and set(methods) & {"tree", "boost", "permutation"}
+            metric not in ("logloss", "custom")
+            and set(methods) & {"tree", "boost", "permutation", "loco"}
         ):
             raise ValueError(
                 "Multiclass supports mi/entropy/chi2/g_test/sklearn_mi/anova/extra_trees/"
-                "pair_mi/unique_mi/shapley_mi/mrmr/jmi/cmim, tree/boost/permutation with "
+                "pair_mi/unique_mi/shapley_mi/mrmr/jmi/cmim, tree/boost/permutation/loco with "
                 "logloss or a callable and neural methods"
             )
     requested = set(methods)
@@ -410,12 +414,21 @@ def select(
             rows = raw[name]
         elif name in ("tree", "boost"):
             rows = report_predictive(d, predictive(d, name, "cpu"), name, metric, "cpu")
+        elif name == "loco":
+            from .loco import loco
+
+            rows = loco(d, metric)
         elif name == "permutation":
             from .permutation import permutation
 
             rows = permutation(d, metric)
         elif name in ("catboost", "catboost_batch"):
             rows = cat_extension(d, name == "catboost_batch", metric)
+        elif name == "masked_mine":
+            torch_module()
+            from .masked import masked_mine
+
+            rows = masked_mine(d, backend)
         elif name in NEURAL:
             torch_module()  # Explain the optional extra before importing PyTorch-dependent classes.
             from .neural import neural

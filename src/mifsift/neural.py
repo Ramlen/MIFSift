@@ -121,13 +121,16 @@ class Critic(nn.Module):
         self.w2, self.b2 = weights(hidden, hidden), nn.Parameter(torch.zeros(heads, 1, hidden))
         self.w3, self.b3 = weights(hidden, k), nn.Parameter(torch.zeros(heads, 1, k))
 
-    def forward(self, num, cat, drop=None):
+    def encode(self, num, cat):
         blocks = []
         if num is not None:
             blocks.append(num)
         if cat is not None:
             blocks.append(torch.tanh(self.embedding(cat)))
-        x = torch.cat(blocks, dim=1).index_select(1, self.order)
+        return torch.cat(blocks, dim=1).index_select(1, self.order)
+
+    def forward(self, num, cat, drop=None):
+        x = self.encode(num, cat)
         candidate, given = x[:, : self.m, :], x[:, self.m :, :]
         if self.joint:
             gate = self.gates
@@ -171,7 +174,7 @@ class _ParallelCritic(nn.Module):
         return self.parallel(num, cat, drop).transpose(0, 1)
 
 
-def _train(d, tr, inputs, net, choose, device):
+def _train(d, tr, inputs, net, choose, device, *, masked_backward=None):
     cfg = d.cfg
     rng = np.random.default_rng(d.seed)
     y = d.y[tr]
@@ -188,12 +191,15 @@ def _train(d, tr, inputs, net, choose, device):
             net.gates.requires_grad_(True)
             optim.add_param_group(dict(params=[net.gates], lr=cfg.gate_lr))
         idx = np.concatenate([rng.choice(group, per, replace=True) for group in by_label])
-        value = net(*inputs.batch(idx, device))
-        loss = -objective(value, labels, mass, pi, cfg.mine_loss).sum()
-        if step >= cfg.neural_steps:
-            loss = loss + _gate_penalty(net.gates, cfg)
+        batch = inputs.batch(idx, device)
         optim.zero_grad(set_to_none=True)
-        loss.backward()
+        if masked_backward is None:
+            loss = -objective(net(*batch), labels, mass, pi, cfg.mine_loss).sum()
+            if step >= cfg.neural_steps:
+                loss = loss + _gate_penalty(net.gates, cfg)
+            loss.backward()
+        else:
+            masked_backward(net, step, batch, labels, mass, pi, cfg.mine_loss)
         nn.utils.clip_grad_norm_(net.parameters(), 5.0)
         optim.step()
         if step >= cfg.neural_steps and cfg.project_gates:

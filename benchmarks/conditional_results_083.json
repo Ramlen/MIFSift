@@ -1,0 +1,504 @@
+[
+  {
+    "seed": 0,
+    "truth": [
+      "x145",
+      "x150",
+      "x156",
+      "x58"
+    ],
+    "prevalence": 0.0298,
+    "methods": {
+      "baseline": {
+        "seconds": 0.0,
+        "selected": [],
+        "recovered": 0,
+        "ap": 0.045286071136565936
+      },
+      "mi": {
+        "seconds": 0.083718,
+        "selected": [
+          "x145",
+          "x156",
+          "x58",
+          "x150"
+        ],
+        "recovered": 4,
+        "ap": 0.218361549841513
+      },
+      "extra_trees": {
+        "seconds": 0.210441,
+        "selected": [
+          "x156",
+          "x145",
+          "x150",
+          "x58"
+        ],
+        "recovered": 4,
+        "ap": 0.218361549841513
+      },
+      "permutation": {
+        "seconds": 0.544025,
+        "selected": [
+          "x156",
+          "x150",
+          "x58",
+          "x145"
+        ],
+        "recovered": 4,
+        "ap": 0.218361549841513
+      },
+      "minerva": {
+        "seconds": 3.6196,
+        "selected": [
+          "x156",
+          "x150",
+          "x58",
+          "x151"
+        ],
+        "recovered": 3,
+        "ap": 0.15322418394803128
+      },
+      "loco": {
+        "seconds": 6.14476,
+        "selected": [
+          "x156",
+          "x7",
+          "x47"
+        ],
+        "recovered": 1,
+        "ap": 0.07562366685971635
+      },
+      "masked_mine": {
+        "seconds": 0.466099,
+        "selected": [
+          "x156",
+          "x58",
+          "x145",
+          "x150"
+        ],
+        "recovered": 4,
+        "ap": 0.218361549841513
+      },
+      "oracle": {
+        "seconds": 0.0,
+        "selected": [
+          "x145",
+          "x150",
+          "x156",
+          "x58"
+        ],
+        "recovered": 4,
+        "ap": 0.218361549841513
+      },
+      "all": {
+        "seconds": 0.0,
+        "selected": null,
+        "recovered": 4,
+        "ap": 0.22765831894713826
+      }
+    }
+  },
+  {
+    "seed": 1,
+    "truth": [
+      "x113",
+      "x173",
+      "x29",
+      "x8"
+    ],
+    "prevalence": 0.0308,
+    "methods": {
+      "baseline": {
+        "seconds": 0.0,
+        "selected": [],
+        "recovered": 0,
+        "ap": 0.04546114488348531
+      },
+      "mi": {
+        "seconds": 0.08037,
+        "selected": [
+          "x8",
+          "x113",
+          "x29",
+          "x173"
+        ],
+        "recovered": 4,
+        "ap": 0.2048914263028849
+      },
+      "extra_trees": {
+        "seconds": 0.186858,
+        "selected": [
+          "x8",
+          "x113",
+          "x29",
+          "x173"
+        ],
+        "recovered": 4,
+        "ap": 0.2048914263028849
+      },
+      "permutation": {
+        "seconds": 0.550677,
+        "selected": [
+          "x29",
+          "x173",
+          "x8",
+          "x113"
+        ],
+        "recovered": 4,
+        "ap": 0.2048914263028849
+      },
+      "minerva": {
+        "seconds": 1.34111,
+        "selected": [
+          "x113",
+          "x8",
+          "x29",
+          "x173"
+        ],
+        "recovered": 4,
+        "ap": 0.2048914263028849
+      },
+      "loco": {
+        "seconds": 6.15636,
+        "selected": [
+          "x8",
+          "x113",
+          "x4"
+        ],
+        "recovered": 2,
+        "ap": 0.1429874459299624
+      },
+      "masked_mine": {
+        "seconds": 0.526699,
+        "selected": [
+          "x113",
+          "x8",
+          "x22",
+          "x173"
+        ],
+        "recovered": 3,
+        "ap": 0.15568515458392776
+      },
+      "oracle": {
+        "seconds": 0.0,
+        "selected": [
+          "x113",
+          "x173",
+          "x29",
+          "x8"
+        ],
+        "recovered": 4,
+        "ap": 0.2048914263028849
+      },
+      "all": {
+        "seconds": 0.0,
+        "selected": null,
+        "recovered": 4,
+        "ap": 0.2010950514774029
+      }
+    }
+  },
+  {
+    "seed": 2,
+    "truth": [
+      "x156",
+      "x22",
+      "x230",
+      "x25"
+    ],
+    "prevalence": 0.03235,
+    "methods": {
+      "baseline": {
+        "seconds": 0.0,
+        "selected": [],
+        "recovered": 0,
+        "ap": 0.05251906722471146
+      },
+      "mi": {
+        "seconds": 0.080985,
+        "selected": [
+          "x156",
+          "x25",
+          "x22",
+          "x230"
+        ],
+        "recovered": 4,
+        "ap": 0.23240543858135773
+      },
+      "extra_trees": {
+        "seconds": 0.19858,
+        "selected": [
+          "x25",
+          "x156",
+          "x230",
+          "x22"
+        ],
+        "recovered": 4,
+        "ap": 0.23240543858135773
+      },
+      "permutation": {
+        "seconds": 0.588791,
+        "selected": [
+          "x156",
+          "x25",
+          "x22",
+          "x230"
+        ],
+        "recovered": 4,
+        "ap": 0.23240543858135773
+      },
+      "minerva": {
+        "seconds": 1.37023,
+        "selected": [
+          "x25",
+          "x156",
+          "x230",
+          "x22"
+        ],
+        "recovered": 4,
+        "ap": 0.23240543858135773
+      },
+      "loco": {
+        "seconds": 6.120575,
+        "selected": [
+          "x25",
+          "x156",
+          "x94"
+        ],
+        "recovered": 2,
+        "ap": 0.1558921677747902
+      },
+      "masked_mine": {
+        "seconds": 0.458486,
+        "selected": [
+          "x25",
+          "x156",
+          "x22",
+          "x230"
+        ],
+        "recovered": 4,
+        "ap": 0.23240543858135773
+      },
+      "oracle": {
+        "seconds": 0.0,
+        "selected": [
+          "x156",
+          "x22",
+          "x230",
+          "x25"
+        ],
+        "recovered": 4,
+        "ap": 0.23240543858135773
+      },
+      "all": {
+        "seconds": 0.0,
+        "selected": null,
+        "recovered": 4,
+        "ap": 0.22286270536031216
+      }
+    }
+  },
+  {
+    "seed": 3,
+    "truth": [
+      "x127",
+      "x174",
+      "x24",
+      "x251"
+    ],
+    "prevalence": 0.0333,
+    "methods": {
+      "baseline": {
+        "seconds": 0.0,
+        "selected": [],
+        "recovered": 0,
+        "ap": 0.055081017859610976
+      },
+      "mi": {
+        "seconds": 0.085554,
+        "selected": [
+          "x251",
+          "x174",
+          "x127",
+          "x24"
+        ],
+        "recovered": 4,
+        "ap": 0.23468044395987772
+      },
+      "extra_trees": {
+        "seconds": 0.1976,
+        "selected": [
+          "x251",
+          "x24",
+          "x174",
+          "x127"
+        ],
+        "recovered": 4,
+        "ap": 0.23468044395987772
+      },
+      "permutation": {
+        "seconds": 0.612391,
+        "selected": [
+          "x24",
+          "x251",
+          "x174",
+          "x127"
+        ],
+        "recovered": 4,
+        "ap": 0.23468044395987772
+      },
+      "minerva": {
+        "seconds": 1.361548,
+        "selected": [
+          "x251",
+          "x127",
+          "x174",
+          "x24"
+        ],
+        "recovered": 4,
+        "ap": 0.23468044395987772
+      },
+      "loco": {
+        "seconds": 6.113773,
+        "selected": [
+          "x24",
+          "x251",
+          "x188",
+          "x174"
+        ],
+        "recovered": 3,
+        "ap": 0.22239921014944333
+      },
+      "masked_mine": {
+        "seconds": 0.486753,
+        "selected": [
+          "x251",
+          "x127",
+          "x24",
+          "x34"
+        ],
+        "recovered": 3,
+        "ap": 0.2041458771874122
+      },
+      "oracle": {
+        "seconds": 0.0,
+        "selected": [
+          "x127",
+          "x174",
+          "x24",
+          "x251"
+        ],
+        "recovered": 4,
+        "ap": 0.23468044395987772
+      },
+      "all": {
+        "seconds": 0.0,
+        "selected": null,
+        "recovered": 4,
+        "ap": 0.2702467296818032
+      }
+    }
+  },
+  {
+    "seed": 4,
+    "truth": [
+      "x103",
+      "x202",
+      "x55",
+      "x6"
+    ],
+    "prevalence": 0.03395,
+    "methods": {
+      "baseline": {
+        "seconds": 0.0,
+        "selected": [],
+        "recovered": 0,
+        "ap": 0.060072823243009575
+      },
+      "mi": {
+        "seconds": 0.082028,
+        "selected": [
+          "x103",
+          "x6",
+          "x55",
+          "x202"
+        ],
+        "recovered": 4,
+        "ap": 0.22678403709923545
+      },
+      "extra_trees": {
+        "seconds": 0.193194,
+        "selected": [
+          "x103",
+          "x6",
+          "x55",
+          "x202"
+        ],
+        "recovered": 4,
+        "ap": 0.22678403709923545
+      },
+      "permutation": {
+        "seconds": 0.534695,
+        "selected": [
+          "x103",
+          "x55",
+          "x6",
+          "x202"
+        ],
+        "recovered": 4,
+        "ap": 0.22678403709923545
+      },
+      "minerva": {
+        "seconds": 1.291367,
+        "selected": [
+          "x103",
+          "x6",
+          "x55",
+          "x202"
+        ],
+        "recovered": 4,
+        "ap": 0.22678403709923545
+      },
+      "loco": {
+        "seconds": 6.016398,
+        "selected": [
+          "x103",
+          "x6",
+          "x143",
+          "x72"
+        ],
+        "recovered": 2,
+        "ap": 0.1700279461363234
+      },
+      "masked_mine": {
+        "seconds": 0.487946,
+        "selected": [
+          "x6",
+          "x55",
+          "x103",
+          "x202"
+        ],
+        "recovered": 4,
+        "ap": 0.22678403709923545
+      },
+      "oracle": {
+        "seconds": 0.0,
+        "selected": [
+          "x103",
+          "x202",
+          "x55",
+          "x6"
+        ],
+        "recovered": 4,
+        "ap": 0.22678403709923545
+      },
+      "all": {
+        "seconds": 0.0,
+        "selected": null,
+        "recovered": 4,
+        "ap": 0.23388477806780303
+      }
+    }
+  }
+]

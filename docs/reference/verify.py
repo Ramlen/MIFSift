@@ -3,6 +3,7 @@
 import os
 import tempfile
 from contextlib import redirect_stdout
+from dataclasses import replace
 from io import StringIO
 
 import numpy as np
@@ -81,7 +82,7 @@ def custom_scenarios(df):
     screening = ms.select(
         data,
         "fraud",
-        method=["tree", "boost", "newton", "catboost", "catboost_batch", "permutation"],
+        method=["tree", "boost", "newton", "catboost", "catboost_batch", "permutation", "loco"],
         metric=cost,
         device="cpu",
         cv=2,
@@ -183,7 +184,7 @@ def custom_scenarios(df):
     table = ms.select(
         data[["velocity", "noise"]],
         np.arange(len(data)) % 3,
-        method=["tree", "boost", "permutation"],
+        method=["tree", "boost", "permutation", "loco"],
         cv=2,
         metric=class_cost,
         greater_is_better=False,
@@ -273,6 +274,97 @@ def information_scenarios(df):
     print(f"Checked {len(MODES)} MI scales, conditional contributions and Shapley additivity.")
 
 
+def wide_scenarios(df):
+    """Compare refits and paired mask scores without equating their scales."""
+    data = df.assign(extra=df.index.to_numpy() % 7)
+    options = dict(
+        data=data,
+        target="fraud",
+        features=["velocity", "channel", "noise", "extra"],
+        conditional=["amount"],
+        cv=2,
+        device="cpu",
+    )
+    cfg = ms.Config(
+        loco_model="tree",
+        cat_encoding="onehot",
+        neural_batch_size=64,
+        neural_steps=5,
+        mask_batch_size=2,
+        hidden=8,
+        mi_normalization="none",
+    )
+    result = ms.select(
+        **options, method=["loco", "masked_mine"], config=cfg, p_value=True, n_bootstrap=32
+    )
+    validate(result, "report")
+    assert len(result) == 8 and result.folds.eq(2).all()
+    assert result.n_scored.eq(len(data)).all()
+    assert "mi_denominator" not in result
+    for column in ["p_value", "q_value", "ci_low", "ci_high"]:
+        assert np.isfinite(result[column]).all()
+    refit = result[result.method == "loco"].set_index("feature")
+    assert refit.comparison.eq("leave_one_covariate_out").all()
+    assert refit.loco_model.eq("tree").all()
+    assert refit.loc["channel", "encoded_columns"] > 1
+    np.testing.assert_allclose(refit.score, refit.base_logloss - refit.logloss, atol=1e-12)
+    np.testing.assert_allclose(
+        refit.batch_delta_logloss, refit.original_logloss - refit.logloss, atol=1e-12
+    )
+    masked = result[result.method == "masked_mine"]
+    assert masked.metric.eq("masked_delta_over_hy").all()
+    assert masked.conditioning.eq("protected_inputs").all()
+    # Ten slots across four candidates leave eight usable slots under equal allocation.
+    assert masked.single_mask_steps.eq(2).all()
+    np.testing.assert_allclose(
+        masked.masked_delta_nats, masked.critic - masked.reference_critic, atol=1e-12
+    )
+    np.testing.assert_allclose(masked.masked_joint_nats, masked.masked_joint_nats.iloc[0])
+
+    single = ms.select(
+        data, "fraud", features=["velocity"], method="masked_mine", cv=2, device="cpu", config=cfg
+    )
+    assert single.single_mask_steps.eq(0).all()
+    assert single.reference_critic.eq(0).all()
+    np.testing.assert_allclose(single.masked_delta_nats, single.masked_joint_nats)
+    protected = ms.select(**{**options, "features": ["velocity"]}, method="masked_mine", config=cfg)
+    assert protected.single_mask_steps.eq(cfg.neural_steps).all()
+    for steps, width, count in [(1, 1, 1), (2, 8, 2)]:
+        # Cover both accumulated gradients and an oversized mask block.
+        check = ms.select(
+            **options,
+            method="masked_mine",
+            config=replace(cfg, neural_steps=steps, mask_batch_size=width),
+        )
+        assert check.single_mask_steps.eq(count).all() and np.isfinite(check.score).all()
+
+    external = ms.select(
+        **options,
+        method=["loco", "masked_mine"],
+        baseline=np.log(data.amount.fillna(1.0)) - 6,
+        metric="ap",
+        config=cfg,
+    )
+    validate(external, "report")
+    assert set(external.conditioning) == {"external_calibrated", "external_margin"}
+    refit = external[external.method == "loco"]
+    np.testing.assert_allclose(refit.score, refit.ap - refit.base_ap, atol=1e-12)
+
+    multiclass = ms.select(
+        data[["velocity", "channel", "noise"]],
+        np.arange(len(data)) % 3,
+        method=["loco", "masked_mine"],
+        config=cfg,
+        cv=2,
+        device="cpu",
+    )
+    validate(multiclass, "report")
+    assert len(multiclass) == 6 and np.isfinite(multiclass.score).all()
+    print(
+        "Checked LOCO refits and masked critic under conditional, external and multiclass inputs."
+    )
+
+
 def main():
     pages = build_pages()
     source = os.getcwd()
@@ -299,6 +391,7 @@ def main():
             scenarios(ns["df"])
             custom_scenarios(ns["df"])
             information_scenarios(ns["df"])
+            wide_scenarios(ns["df"])
         finally:
             os.chdir(source)
 
