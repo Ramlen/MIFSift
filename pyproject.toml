@@ -6,11 +6,11 @@ build-backend = "setuptools.build_meta"
 name = "mifsift"
 authors = [{name = "Ramlen"}]
 dynamic = ["version"]
-description = "Conditional, information-theoretic and predictive feature screening for classification"
+description = "Feature selection for tabular data and event histories using mutual information and model validation"
 readme = "PYPI.md"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["feature-selection", "mutual-information", "classification", "imbalanced-data", "gpu"]
+keywords = ["feature-selection", "mutual-information", "classification", "imbalanced-data", "event-history", "time-series", "gpu"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
@@ -28,6 +28,8 @@ Documentation = "https://github.com/Ramlen/MIFSift/blob/main/docs/reference/API.
 Repository = "https://github.com/Ramlen/MIFSift"
 Issues = "https://github.com/Ramlen/MIFSift/issues"
 Changelog = "https://github.com/Ramlen/MIFSift/blob/main/CHANGELOG.md"
+Examples = "https://github.com/Ramlen/MIFSift/tree/main/examples"
+"Event histories" = "https://github.com/Ramlen/MIFSift/blob/main/docs/SEGMENTS.md"
 
 [project.optional-dependencies]
 torch = ["torch>=2.2"]

@@ -144,8 +144,10 @@ def make_api(key, used):
         links = ["custom_metrics", *links]
     if key in {"select", "recommend", "Config"}:
         links = ["normalization", "vector_mi", "wide_mi", *links]
-    if key in {"select", "recommend", "MIFSiftSelector"}:
+    if key in {"select", "quick_select", "recommend", "MIFSiftSelector"}:
         links = [*links, "select_sequences"]
+    if key == "select_sequences":
+        links = [*links, "select", "METHODS"]
     return Page(
         key,
         group,
@@ -236,10 +238,11 @@ def build_pages():
             ENTRY,
             "С чего начать",
             "Справочник MIFSift",
-            "Отбирайте признаки для классификации, проверяйте пользу новых входов и сравнивайте методы на будущих периодах.",
+            "Выберите, с чего начать. Для готовых колонок подойдёт `select`. Для расчёта признаков по прошлым операциям используйте `select_sequences`.",
             'r = ms.quick_select(df, "fraud", return_report=True)\nprint(r.confirmed_features)\nprint(r.audit[["decision", "baseline", "score", "gain"]])',
             [
                 "data",
+                "METHODS",
                 "sequence_data",
                 "segments",
                 "normalization",

@@ -14,21 +14,26 @@ HERE = Path(__file__).parent
 VERSION = ms.__version__
 ROUTES = [
     (
-        "quick_select",
-        "Мне нужен список",
-        "Получить решение по AP или своей метрике и проверить его статус.",
-    ),
-    (
         "select",
-        "Мне нужен рейтинг",
-        "Сопоставить оценки, интервалы и причины отказа по каждому входу.",
+        "Есть таблица признаков",
+        "Получить рейтинг готовых колонок, интервалы и причины отказа.",
     ),
-    ("recommend", "У меня есть модель", "Сравнить наборы поверх базы на независимой части данных."),
     (
         "select_sequences",
         "Есть история событий",
-        "Построить признаки из последовательностей и оценить их пользу.",
+        "Построить признаки из журнала операций или массивов в ячейках.",
     ),
+    (
+        "quick_select",
+        "Нужен быстрый отбор",
+        "Получить решение по AP или своей метрике и проверить его статус.",
+    ),
+    (
+        "segments",
+        "Нужен срез по категории",
+        "Сравнить каналы, валюты и их сочетания в истории клиента.",
+    ),
+    ("recommend", "У меня есть модель", "Сравнить наборы поверх базы на независимой части данных."),
     (
         "SequenceSelector",
         "У меня новый период",
@@ -36,8 +41,36 @@ ROUTES = [
     ),
     ("MIFSiftSelector", "Я строю Pipeline", "Повторять отбор внутри каждой обучающей части."),
     ("visualize", "Мне нужны графики", "Создать карточки признаков, HTML или фигуру для ноутбука."),
-    ("METHODS", "Я выбираю метод", "Сравнить критерии, область применения и ограничения."),
 ]
+
+SHORTCUTS = {
+    "select": [
+        ("METHODS", "Все методы"),
+        ("report", "Поля отчёта"),
+        ("select_sequences", "Перейти к истории событий"),
+    ],
+    "select_sequences": [
+        ("sequence_data", "Формат данных"),
+        ("segments", "Сегменты"),
+        ("sequence_report", "Поля отчёта"),
+        ("SequenceSelector", "Применить к новым данным"),
+        ("select", "Готовые признаки"),
+    ],
+    "SequenceSelector": [
+        ("select_sequences", "Отбор по истории"),
+        ("SequenceSelector.transform", "Передать контекст"),
+        ("MIFSiftSelector", "Отбор готовых колонок"),
+    ],
+    "MIFSiftSelector": [
+        ("select", "Табличный отбор"),
+        ("SequenceSelector", "Признаки из истории"),
+    ],
+    "segments": [
+        ("segment_window", "Как выбрать окно"),
+        ("same_as_current", "Текущий ключ"),
+        ("select_sequences", "Все параметры"),
+    ],
+}
 
 
 def inline(text):
@@ -97,6 +130,14 @@ def render_page(p, names):
         md.append("**" + subtitle + "**")
     html.append('<p class="lead">' + inline(p.intro) + "</p>")
     md.append(p.intro)
+    if p.key in SHORTCUTS:
+        links = SHORTCUTS[p.key]
+        html.append(
+            '<div class="links">'
+            + "".join(f'<a href="#{key}">{escape(label)} ↗</a>' for key, label in links)
+            + "</div>"
+        )
+        md.append(" · ".join(f"[{label}](#{key})" for key, label in links))
     if p.extra:
         html.append(
             '<div class="tags">' + "".join(f"<span>{item}</span>" for item in p.extra) + "</div>"
@@ -218,6 +259,7 @@ def build():
         blocks.append(block)
     markdown = (
         f'# MIFSift {VERSION} · Справочник API\n\n<a id="contents"></a>\n\n'
+        + "[Начало работы](#start) · [Готовые признаки](#select) · [История событий](#select_sequences) · [Сегменты](#segments) · [Каталог методов](#METHODS)"
         + "".join(menu)
         + "\n\n"
         + "\n\n".join(parts)

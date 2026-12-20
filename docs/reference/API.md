@@ -2,7 +2,7 @@
 
 <a id="contents"></a>
 
-
+[Начало работы](#start) · [Готовые признаки](#select) · [История событий](#select_sequences) · [Сегменты](#segments) · [Каталог методов](#METHODS)
 
 **Начало работы**
 
@@ -14,7 +14,7 @@
 
 **История событий**
 
-[Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Последние события или совпадения](#segment_window) · [Передача информации между рядами](#transfer_entropy) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [select_sequences](#select_sequences) · [SequenceSelector](#SequenceSelector) · [SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request)
+[Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [Сегменты истории по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Последние события или совпадения](#segment_window) · [Передача информации между рядами](#transfer_entropy) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [select_sequences](#select_sequences) · [SequenceSelector](#SequenceSelector) · [SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request)
 
 **Каталог методов**
 
@@ -66,23 +66,23 @@
 
 [К оглавлению](#contents)
 
-Отбирайте признаки для классификации, проверяйте пользу новых входов и сравнивайте методы на будущих периодах.
+Выберите, с чего начать. Для готовых колонок подойдёт `select`. Для расчёта признаков по прошлым операциям используйте `select_sequences`.
+
+**[select](#select)**. Получить рейтинг готовых колонок, интервалы и причины отказа.
+
+**[select_sequences](#select_sequences)**. Построить признаки из журнала операций или массивов в ячейках.
 
 **[quick_select](#quick_select)**. Получить решение по AP или своей метрике и проверить его статус.
 
-**[select](#select)**. Сопоставить оценки, интервалы и причины отказа по каждому входу.
+**[segments](#segments)**. Сравнить каналы, валюты и их сочетания в истории клиента.
 
 **[recommend](#recommend)**. Сравнить наборы поверх базы на независимой части данных.
-
-**[select_sequences](#select_sequences)**. Построить признаки из последовательностей и оценить их пользу.
 
 **[SequenceSelector](#SequenceSelector)**. Восстановить выбранные признаки по истории без повторного отбора.
 
 **[MIFSiftSelector](#MIFSiftSelector)**. Повторять отбор внутри каждой обучающей части.
 
 **[visualize](#visualize)**. Создать карточки признаков, HTML или фигуру для ноутбука.
-
-**[METHODS](#METHODS)**. Сравнить критерии, область применения и ограничения.
 
 ### Установка
 
@@ -100,7 +100,7 @@ print(r.audit[["decision", "baseline", "score", "gain"]])
 
 ### См. также
 
-[Таблица и цель](#data) · [Два формата истории](#sequence_data) · [История по категориям](#segments) · [Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
+[Таблица и цель](#data) · [METHODS](#METHODS) · [Два формата истории](#sequence_data) · [Сегменты истории по категориям](#segments) · [Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
 
 <a id="quick_select"></a>
 
@@ -190,7 +190,7 @@ print(result.audit[["decision", "baseline", "score", "gain"]])
 
 ### См. также
 
-[Пользовательские метрики](#custom_metrics) · [recommend](#recommend) · [Recommendation](#Recommendation) · [UnconfirmedSelectionWarning](#UnconfirmedSelectionWarning) · [audit](#audit) · [Порядок и разбиения](#time)
+[Пользовательские метрики](#custom_metrics) · [recommend](#recommend) · [Recommendation](#Recommendation) · [UnconfirmedSelectionWarning](#UnconfirmedSelectionWarning) · [audit](#audit) · [Порядок и разбиения](#time) · [select_sequences](#select_sequences)
 
 <a id="select"></a>
 
@@ -201,6 +201,8 @@ print(result.audit[["decision", "baseline", "score", "gain"]])
 **Оценка и ранжирование признаков**
 
 Каждый селектор оценивает кандидатов в собственной шкале. Передайте несколько методов одним списком, чтобы получить отдельные рейтинги и общий порядок с равными весами семейств.
+
+[Все методы](#METHODS) · [Поля отчёта](#report) · [Перейти к истории событий](#select_sequences)
 
 ```python
 mifsift.select(data, target, features=None, conditional=None, *, method='mi',
@@ -581,7 +583,7 @@ print(left)
 
 [Руководство по последовательностям](../SEQUENCES.md)
 
-[select_sequences](#select_sequences) · [Окна и агрегаты истории](#sequence_features) · [История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Передача информации между рядами](#transfer_entropy) · [SequenceSelector](#SequenceSelector)
+[select_sequences](#select_sequences) · [Окна и агрегаты истории](#sequence_features) · [Сегменты истории по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Передача информации между рядами](#transfer_entropy) · [SequenceSelector](#SequenceSelector)
 
 <a id="sequence_features"></a>
 
@@ -693,15 +695,17 @@ print(table[["aggregation", "median_events", "coverage", "score"]])
 
 [Руководство по последовательностям](../SEQUENCES.md)
 
-[select_sequences](#select_sequences) · [Два формата истории](#sequence_data) · [История по категориям](#segments) · [Последние события или совпадения](#segment_window) · [Результат отбора по истории](#sequence_report) · [SequenceSelector](#SequenceSelector)
+[select_sequences](#select_sequences) · [Два формата истории](#sequence_data) · [Сегменты истории по категориям](#segments) · [Последние события или совпадения](#segment_window) · [Результат отбора по истории](#sequence_report) · [SequenceSelector](#SequenceSelector)
 
 <a id="segments"></a>
 
-## История по категориям
+## Сегменты истории по категориям
 
 [К оглавлению](#contents)
 
 Чтобы получить сумму покупок в магазине, передайте числовую серию `amount` и попросите оставить события с `channel='pos'`. Та же операция поддерживает составные ключи, частые категории и сравнение с текущей строкой.
+
+[Как выбрать окно](#segment_window) · [Текущий ключ](#same_as_current) · [Все параметры](#select_sequences)
 
 ### Заранее известные значения
 
@@ -713,7 +717,7 @@ print(table[["aggregation", "median_events", "coverage", "score"]])
 
 ### Какие события учитываются в частотах
 
-В журнале каждое событие, доступное как прошлое хотя бы для одной строки отбора, учитывается один раз. В массивах подсчитываются все позиции в историях строк отбора. Копии одной операции в массивах разных строк могут повлиять на частоты несколько раз. Если список категорий должен совпадать между форматами, задайте его явно.
+В журнале каждое событие, доступное как прошлое хотя бы для одной строки отбора, учитывается один раз. В массивах подсчитываются все позиции в историях строк отбора. Копии одной операции в массивах разных строк могут повлиять на частоты несколько раз. При равной частоте приоритет получает первое вхождение в подготовленном потоке. Если список категорий должен совпадать между форматами, задайте его явно.
 
 ### Совместное применение
 
@@ -823,7 +827,7 @@ print(log[["aggregation", "match_rate", "coverage", "score"]])
 
 [Сегменты истории](../SEGMENTS.md)
 
-[История по категориям](#segments) · [Последние события или совпадения](#segment_window) · [Два формата истории](#sequence_data) · [select_sequences](#select_sequences) · [SequenceSelector.transform](#SequenceSelector.transform)
+[Сегменты истории по категориям](#segments) · [Последние события или совпадения](#segment_window) · [Два формата истории](#sequence_data) · [select_sequences](#select_sequences) · [SequenceSelector.transform](#SequenceSelector.transform)
 
 <a id="segment_window"></a>
 
@@ -873,7 +877,7 @@ print(report[["window", "segment_window", "aggregation", "match_rate", "score"]]
 
 [Сегменты истории](../SEGMENTS.md)
 
-[История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Два формата истории](#sequence_data) · [Результат отбора по истории](#sequence_report) · [SequenceSelector.transform](#SequenceSelector.transform)
+[Сегменты истории по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Два формата истории](#sequence_data) · [Результат отбора по истории](#sequence_report) · [SequenceSelector.transform](#SequenceSelector.transform)
 
 <a id="transfer_entropy"></a>
 
@@ -1035,7 +1039,7 @@ print(report[columns].sort_values(["aggregation", "window"]))
 
 [Руководство по последовательностям](../SEQUENCES.md)
 
-[select_sequences](#select_sequences) · [Окна и агрегаты истории](#sequence_features) · [История по категориям](#segments) · [Последние события или совпадения](#segment_window) · [Контроль на будущем периоде](#sequence_validation) · [report](#report) · [Значимость и интервалы](#inference)
+[select_sequences](#select_sequences) · [Окна и агрегаты истории](#sequence_features) · [Сегменты истории по категориям](#segments) · [Последние события или совпадения](#segment_window) · [Контроль на будущем периоде](#sequence_validation) · [report](#report) · [Значимость и интервалы](#inference)
 
 <a id="sequence_validation"></a>
 
@@ -1100,6 +1104,8 @@ print(audit["decision"], audit["gain"])
 **Отбор признаков из истории событий**
 
 Постройте агрегаты последовательностей и проверьте, какие из них добавляют информацию о цели. Передайте либо готовые массивы по строкам, либо журнал событий с идентификатором и временем.
+
+[Формат данных](#sequence_data) · [Сегменты](#segments) · [Поля отчёта](#sequence_report) · [Применить к новым данным](#SequenceSelector) · [Готовые признаки](#select)
 
 ```python
 mifsift.select_sequences(data, target, sequences, conditional=None, *,
@@ -1206,7 +1212,7 @@ print(report[["feature", "score", "selected"]])
 
 [Сегменты истории](../SEGMENTS.md)
 
-[Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Последние события или совпадения](#segment_window) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [Передача информации между рядами](#transfer_entropy) · [SequenceSelector](#SequenceSelector) · [mi](#mi) · [recommend](#recommend)
+[Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [Сегменты истории по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Последние события или совпадения](#segment_window) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [Передача информации между рядами](#transfer_entropy) · [SequenceSelector](#SequenceSelector) · [mi](#mi) · [recommend](#recommend) · [select](#select) · [METHODS](#METHODS)
 
 <a id="SequenceSelector"></a>
 
@@ -1217,6 +1223,8 @@ print(report[["feature", "score", "selected"]])
 **Обучаемый генератор признаков из истории**
 
 Трансформер scikit-learn выбирает агрегаты на обучении и вычисляет выбранные колонки на следующем периоде. Исходные строки между вызовами не сохраняются.
+
+[Отбор по истории](#select_sequences) · [Передать контекст](#SequenceSelector.transform) · [Отбор готовых колонок](#MIFSiftSelector)
 
 ```python
 mifsift.SequenceSelector(sequences, *, conditional=None, entity=None, time=None,
@@ -1300,7 +1308,7 @@ print(B.head())
 
 [Сегменты истории](../SEGMENTS.md)
 
-[SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request) · [select_sequences](#select_sequences) · [Два формата истории](#sequence_data) · [История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Результат отбора по истории](#sequence_report) · [MIFSiftSelector](#MIFSiftSelector)
+[SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request) · [select_sequences](#select_sequences) · [Два формата истории](#sequence_data) · [Сегменты истории по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Результат отбора по истории](#sequence_report) · [MIFSiftSelector](#MIFSiftSelector)
 
 <a id="SequenceSelector.fit"></a>
 
@@ -4435,6 +4443,8 @@ print(ms.Config(cat_encoding='ordered').temporal)
 **Отбор внутри Pipeline**
 
 Трансформер scikit-learn обучается на каждой обучающей части отдельно. Преобразование применяет зафиксированную маску к исходным колонкам, сохраняя их порядок и значения.
+
+[Табличный отбор](#select) · [Признаки из истории](#SequenceSelector)
 
 ```python
 mifsift.MIFSiftSelector(method=None, *, top_k=5, mode='select', features=None,

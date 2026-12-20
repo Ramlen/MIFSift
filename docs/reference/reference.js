@@ -12,6 +12,7 @@
   const normalize = value => value.toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[\s_.-]+/g," ").trim();
   const index = articles.map(page => ({
     page,
+    key: normalize(page.id),
     name: normalize(page.dataset.name),
     label: normalize($(".subtitle",page)?.textContent || ""),
     rows: all("tr td:first-child", page).map(td => normalize(td.textContent)),
@@ -56,7 +57,8 @@
   });
   let active=0;
   function refresh() {
-    const q=normalize(input.value);
+    // Accept names copied from the examples, including ms.select_sequences().
+    const q=normalize(input.value.trim().replace(/^(?:mifsift|ms)\./i,"").replace(/\(\s*\)?$/,""));
     results.replaceChildren();
     results.hidden=!q;
     if (!q) return;
@@ -68,7 +70,7 @@
       const row = exact<0 ? item.rows.findIndex(v=>v.includes(q)) : exact;
       // Link field names to the defining signature before method-level summaries.
       const definition = exact>=0 && (item.page.id==="Config" || field!==q);
-      const score = item.name === q || normalize(item.page.id) === q ? 10 : item.name.startsWith(q) ? 9
+      const score = item.name === q || item.key === q ? 10 : item.name.startsWith(q) || item.key.startsWith(q) ? 9
         : definition ? 8.5 : exact>=0 ? 8 : item.name.includes(q) ? 7
         : item.label.includes(q) ? 6 : row >= 0 ? 5 : item.words.includes(q) ? 4
         : tokens.every(t => (item.name+" "+item.words).includes(t)) ? 1 : 0;
