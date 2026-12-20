@@ -1,0 +1,125 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MIFSift · Пример отбора признаков</title><style>
+:root{color-scheme:light;--green:#006456;--ink:#172e3c;--rule:#d8e2e4}
+*{box-sizing:border-box} body{margin:0 auto;padding:38px 28px 60px;max-width:1220px;font:15px/1.5 system-ui,sans-serif;color:var(--ink);background:#fafcfb}
+header{margin-bottom:20px} header b{color:var(--green);font-size:13px;letter-spacing:1.6px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.15;letter-spacing:-.03em;margin:10px 0}
+h2{font-size:20px;letter-spacing:-.02em;line-height:1.2;margin:0 0 8px} h2 small{font:13px monospace;color:#526777;margin-left:10px}p{margin:6px 0 12px;color:#405868;max-width:95ch}
+input{accent-color:var(--green);margin-left:0}label{display:inline-block;margin:4px 24px 4px 2px;cursor:pointer;font-size:14px;font-weight:600}
+section{padding:24px 0 8px;border-top:1px solid #aebfc2;margin-top:22px;scroll-margin-top:12px}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;background:white;white-space:nowrap}
+td,th{padding:11px 12px;border-bottom:1px solid var(--rule);text-align:right}th{font-size:12px;background:#edf3f2;color:#335052}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2),td:last-child,th:last-child{text-align:left}
+td:nth-child(2){font:14px ui-monospace,monospace;font-weight:600}td strong,.yes{color:var(--green);font-weight:700}
+.no{color:#87512a}td small{font-size:12px;color:#526777}article{margin-top:24px;background:#e6f4f0;border-left:3px solid var(--green);padding:16px 20px}
+article p{margin:5px 0}main{margin-top:16px}footer{margin-top:26px;font-size:13px;color:#526777}
+#strict:checked~main .before,#strict:not(:checked)~main .after,#stats:not(:checked)~main .infer,
+#only:checked~#strict:checked~main tr.reject,#only:checked~#strict:not(:checked)~main tr.base-reject{display:none}
+@media(max-width:680px){body{padding:24px 14px}td,th{padding:9px 10px}h2 small{display:block;margin:6px 0}label{margin-right:12px}}
+@media print{body{padding:0}section{break-inside:avoid}label,input{display:none}td,th{padding:5px;font-size:10px}}
+</style>
+    <body><header><b>MIFSIFT / 0.5.0</b><h1>Какие признаки добавляют информацию о риске?</h1>
+    <p>Синтетическая выборка · 6 000 строк · 91 событий · 4 кандидата · 5 методов</p></header>
+    <input id="only" type="checkbox"><label for="only">Только выбранные</label>
+    <input id="strict" type="checkbox" checked><label for="strict">Фильтр q ≤ 0,05</label>
+    <input id="stats" type="checkbox" checked><label for="stats">Показать p, q и интервалы</label>
+    <main><article><strong>Как читать отчёт</strong><p>Первые три таблицы показывают самостоятельную связь с событием. Две последние проверяют, что остаётся после учёта известной информации.</p>
+    <p>Условная MI и снижение log-loss подтверждают вклад velocity и age_days. Проверить их вместе нужно на следующем периоде.</p></article>
+    <section><h2>ROC-AUC по признаку<small>raw_roc_auc</small></h2><p>У age_days выше риск при меньшем значении. Из двух направлений выбирается лучшее. Двусторонний тест Манна–Уитни учитывает этот выбор.</p>
+    <div class="scroll"><table><thead><tr><th>№</th><th>Признак</th><th>По x</th><th>По −x</th><th>Риск выше</th><th>Score</th>
+    <th class="infer">95% ДИ</th><th class="infer">p-value</th><th class="infer">q-value</th><th>Решение</th></tr></thead>
+    <tbody><tr class=""><td>1</td><td>age_days</td><td>0,25916</td><td>0,74084</td><td><small>при меньшем x</small></td>
+        <td><strong>0,74084</strong></td>
+        <td class="infer" title="delong_projected">[0,69481 · 0,78687]</td>
+        <td class="infer" title="mann_whitney_asymptotic_two_sided">2,85e-15</td><td class="infer">1,14e-14</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class=""><td>2</td><td>velocity</td><td>0,73807</td><td>0,26193</td><td><small>при большем x</small></td>
+        <td><strong>0,73807</strong></td>
+        <td class="infer" title="delong_projected">[0,69149 · 0,78465]</td>
+        <td class="infer" title="mann_whitney_asymptotic_two_sided">5,88e-15</td><td class="infer">1,18e-14</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class="reject base-reject"><td>3</td><td>known_copy</td><td>0,60390</td><td>0,39610</td><td><small>при большем x</small></td>
+        <td><strong>0,60390</strong></td>
+        <td class="infer" title="delong_projected">[0,55437 · 0,65343]</td>
+        <td class="infer" title="mann_whitney_asymptotic_two_sided">2,78e-08</td><td class="infer">3,7e-08</td>
+        <td><span class="after no" title="redundant">Дубликат</span><span class="before no" title="redundant">Дубликат</span></td></tr><tr class="reject "><td>4</td><td>noise</td><td>0,53430</td><td>0,46570</td><td><small>при большем x</small></td>
+        <td><strong>0,53430</strong></td>
+        <td class="infer" title="delong_projected">[0,50000 · 0,59410]</td>
+        <td class="infer" title="mann_whitney_asymptotic_two_sided">0,26069</td><td class="infer">0,26069</td>
+        <td><span class="after no" title="fdr">Выше порога q</span><span class="before yes" title="selected">Выбран</span></td></tr></tbody></table></div></section><section><h2>Average Precision по признаку<small>raw_ap</small></h2><p>При доле событий 1,52% у age_days средняя точность достигает 6,34%. В каждом повторе нулевого бутстрепа заново выбирается направление.</p>
+    <div class="scroll"><table><thead><tr><th>№</th><th>Признак</th><th>По x</th><th>По −x</th><th>Риск выше</th><th>Score</th>
+    <th class="infer">95% ДИ</th><th class="infer">p-value</th><th class="infer">q-value</th><th>Решение</th></tr></thead>
+    <tbody><tr class=""><td>1</td><td>age_days</td><td>0,00932</td><td>0,06344</td><td><small>при меньшем x</small></td>
+        <td><strong>0,06344</strong></td>
+        <td class="infer" title="stratified_bootstrap_simultaneous">[0,03429 · 0,11925]</td>
+        <td class="infer" title="pooled_bootstrap_max">0,00200</td><td class="infer">0,00267</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class=""><td>2</td><td>velocity</td><td>0,04780</td><td>0,00938</td><td><small>при большем x</small></td>
+        <td><strong>0,04780</strong></td>
+        <td class="infer" title="stratified_bootstrap_simultaneous">[0,03120 · 0,07865]</td>
+        <td class="infer" title="pooled_bootstrap_max">0,00200</td><td class="infer">0,00267</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class="reject base-reject"><td>3</td><td>known_copy</td><td>0,02259</td><td>0,01281</td><td><small>при большем x</small></td>
+        <td><strong>0,02259</strong></td>
+        <td class="infer" title="stratified_bootstrap_simultaneous">[0,01742 · 0,03161]</td>
+        <td class="infer" title="pooled_bootstrap_max">0,00200</td><td class="infer">0,00267</td>
+        <td><span class="after no" title="redundant">Дубликат</span><span class="before no" title="redundant">Дубликат</span></td></tr><tr class="reject "><td>4</td><td>noise</td><td>0,01705</td><td>0,01391</td><td><small>при большем x</small></td>
+        <td><strong>0,01705</strong></td>
+        <td class="infer" title="stratified_bootstrap_simultaneous">[0,01394 · 0,02238]</td>
+        <td class="infer" title="pooled_bootstrap_max">0,56600</td><td class="infer">0,56600</td>
+        <td><span class="after no" title="fdr">Выше порога q</span><span class="before yes" title="selected">Выбран</span></td></tr></tbody></table></div></section><section><h2>Площадь под PR-кривой<small>raw_pr_auc</small></h2><p>У двоичного known_copy всего два уровня. Прямые между точками кривой дают большую площадь даже под нулевой гипотезой. Проверьте AP и q-value.</p>
+    <div class="scroll"><table><thead><tr><th>№</th><th>Признак</th><th>По x</th><th>По −x</th><th>Риск выше</th><th>Score</th>
+    <th class="infer">95% ДИ</th><th class="infer">p-value</th><th class="infer">q-value</th><th>Решение</th></tr></thead>
+    <tbody><tr class="reject base-reject"><td>1</td><td>known_copy</td><td>0,19888</td><td>0,33261</td><td><small>при меньшем x</small></td>
+        <td><strong>0,33261</strong></td>
+        <td class="infer" title="stratified_bootstrap_simultaneous">[0,26654 · 0,39192]</td>
+        <td class="infer" title="pooled_bootstrap_max">1,00000</td><td class="infer">1,00000</td>
+        <td><span class="after no" title="redundant">Дубликат</span><span class="before no" title="redundant">Дубликат</span></td></tr><tr class=""><td>2</td><td>age_days</td><td>0,00919</td><td>0,06100</td><td><small>при меньшем x</small></td>
+        <td><strong>0,06100</strong></td>
+        <td class="infer" title="stratified_bootstrap_simultaneous">[0,03162 · 0,11130]</td>
+        <td class="infer" title="pooled_bootstrap_max">0,00200</td><td class="infer">0,00400</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class=""><td>3</td><td>velocity</td><td>0,04495</td><td>0,00923</td><td><small>при большем x</small></td>
+        <td><strong>0,04495</strong></td>
+        <td class="infer" title="stratified_bootstrap_simultaneous">[0,02906 · 0,06918]</td>
+        <td class="infer" title="pooled_bootstrap_max">0,00200</td><td class="infer">0,00400</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class="reject "><td>4</td><td>noise</td><td>0,01659</td><td>0,01356</td><td><small>при большем x</small></td>
+        <td><strong>0,01659</strong></td>
+        <td class="infer" title="stratified_bootstrap_simultaneous">[0,01340 · 0,02091]</td>
+        <td class="infer" title="pooled_bootstrap_max">0,51000</td><td class="infer">0,68000</td>
+        <td><span class="after no" title="fdr">Выше порога q</span><span class="before yes" title="selected">Выбран</span></td></tr></tbody></table></div></section><section><h2>Условная взаимная информация<small>mi</small></h2><p>После учёта known признак age_days объясняет около 7,5% оставшейся энтропии с поправкой на случайность. Копия known больше ничего не объясняет.</p>
+    <div class="scroll"><table><thead><tr><th>№</th><th>Признак</th><th>Score</th>
+    <th class="infer">95% ДИ</th><th class="infer">p-value</th><th class="infer">q-value</th><th>Решение</th></tr></thead>
+    <tbody><tr class=""><td>1</td><td>age_days</td>
+        <td><strong>0,07515</strong></td>
+        <td class="infer" title="fixed_strata_absolute_bootstrap">[0,03783 · 0,11247]</td>
+        <td class="infer" title="conditional_null_bootstrap">0,00200</td><td class="infer">0,00400</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class=""><td>2</td><td>velocity</td>
+        <td><strong>0,05773</strong></td>
+        <td class="infer" title="fixed_strata_absolute_bootstrap">[0,01995 · 0,09551]</td>
+        <td class="infer" title="conditional_null_bootstrap">0,00200</td><td class="infer">0,00400</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class="reject base-reject"><td>3</td><td>known_copy</td>
+        <td><strong>0,00000</strong></td>
+        <td class="infer" title="degenerate">[0,00000 · 0,00000]</td>
+        <td class="infer" title="degenerate">1,00000</td><td class="infer">1,00000</td>
+        <td><span class="after no" title="redundant">Дубликат</span><span class="before no" title="redundant">Дубликат</span></td></tr><tr class="reject base-reject"><td>4</td><td>noise</td>
+        <td><strong>-0,00475</strong></td>
+        <td class="infer" title="fixed_strata_absolute_bootstrap">[-0,03629 · 0,02679]</td>
+        <td class="infer" title="conditional_null_bootstrap">0,80200</td><td class="infer">1,00000</td>
+        <td><span class="after no" title="below_threshold">Ниже порога</span><span class="before no" title="below_threshold">Ниже порога</span></td></tr></tbody></table></div></section><section><h2>Снижение log-loss<small>newton</small></h2><p>Поправка к замороженным логитам проверена на трёх фолдах. Для velocity и age_days выигрыш положителен, у noise потеря растёт.</p>
+    <div class="scroll"><table><thead><tr><th>№</th><th>Признак</th><th>Score</th>
+    <th class="infer">95% ДИ</th><th class="infer">p-value</th><th class="infer">q-value</th><th>Решение</th></tr></thead>
+    <tbody><tr class=""><td>1</td><td>velocity</td>
+        <td><strong>0,00323</strong></td>
+        <td class="infer" title="paired_welch_folds">[0,00186 · 0,00460]</td>
+        <td class="infer" title="paired_welch_folds">1,93e-06</td><td class="infer">7,72e-06</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class=""><td>2</td><td>age_days</td>
+        <td><strong>0,00317</strong></td>
+        <td class="infer" title="paired_welch_folds">[0,00177 · 0,00456]</td>
+        <td class="infer" title="paired_welch_folds">4,47e-06</td><td class="infer">8,94e-06</td>
+        <td><span class="after yes" title="selected">Выбран</span><span class="before yes" title="selected">Выбран</span></td></tr><tr class="reject base-reject"><td>3</td><td>known_copy</td>
+        <td><strong>9,56e-05</strong></td>
+        <td class="infer" title="paired_welch_folds">[-0,000298 · 0,00049]</td>
+        <td class="infer" title="paired_welch_folds">0,31706</td><td class="infer">0,42275</td>
+        <td><span class="after no" title="redundant">Дубликат</span><span class="before no" title="redundant">Дубликат</span></td></tr><tr class="reject base-reject"><td>4</td><td>noise</td>
+        <td><strong>-0,000734</strong></td>
+        <td class="infer" title="paired_welch_folds">[-0,00126 · -0,000205]</td>
+        <td class="infer" title="paired_welch_folds">0,99674</td><td class="infer">0,99674</td>
+        <td><span class="after no" title="below_threshold">Ниже порога</span><span class="before no" title="below_threshold">Ниже порога</span></td></tr></tbody></table></div></section></main><footer>Пример из examples/report.py. Переключатели меняют представление готовых расчётов. Скрытие статистики не меняет решения.
+    Коррекция Бенджамини–Хохберга применяется внутри каждого метода. Для бутстрепа использовано 499 повторов.
+    Интервалы относятся к отдельным оценкам. Это демонстрация на искусственных данных.</footer></body></html>

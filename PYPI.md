@@ -1,0 +1,94 @@
+# MIFSift
+
+MIFSift ranks candidate features for classification and measures how much they
+add to a baseline. It supports numeric and categorical columns, missing values,
+rare events, frozen binary scores and fitted classifiers. The input must fit in memory.
+
+[User guide](https://github.com/Ramlen/MIFSift#readme) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.5.0/docs/BENCHMARK.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.5.0/examples)
+
+## Install
+
+```bash
+python -m pip install mifsift
+python -m pip install "mifsift[all]"
+```
+
+The base package uses NumPy, pandas, SciPy, scikit-learn and threadpoolctl.
+Install the optional `torch` extra for GPU histograms, MINE and MINERVA, or the
+`catboost` extra for CatBoost. Install `mifsift[viz]` for Matplotlib figures and standalone HTML. The `all` extra includes all three. Use a PyTorch build
+compatible with your accelerator.
+
+## Compare features
+
+```python
+import numpy as np
+import pandas as pd
+from scipy.special import expit
+from mifsift import quick_select, recommend, select
+
+rng = np.random.default_rng(42)
+n = 20_000
+base = -4.5 + rng.normal(size=n)
+speed = rng.normal(size=n)
+df = pd.DataFrame({
+    "base": base,
+    "speed": speed,
+    "channel": rng.choice(["web", "app", None], size=n),
+    "noise": rng.normal(size=n),
+    "event": rng.binomial(1, expit(base + 1.4 * speed - 1)),
+})
+# Rows are already in chronological order.
+print(quick_select(df, "event"))
+options = dict(conditional=["base"], baseline="base", method=["mi", "raw_ap", "ap"])
+report = select(df, "event", **options)
+print(report[["method", "feature", "score", "rank", "combined_rank"]])
+
+result = recommend(df, "event", **options, final_model="boost", top_k=2)
+print(result.selected_features)
+print(result.overview)
+print(result.audit)
+```
+
+- `quick_select(df, "event")` returns up to five features for a binary target.
+  It assumes chronological row order, screens up to 200,000 rows across three
+  disjoint samples, and checks for stable Average Precision gains. Set
+  `chronological=False` for independent rows. Pass `return_report=True` to see
+  `features_to_add`, the proposal before the final check in `selected_features`
+  and the reason in `audit.quick_reason`. An empty list is a valid outcome.
+  Remove any columns unavailable at prediction time before calling the function.
+- `select` returns a pandas table with per-method ranks. Multiple selectors also
+  produce a family-balanced rank. Direct metrics such as `raw_ap` evaluate both
+  feature directions. The predictive selector `ap` measures held-out improvement.
+- `recommend` is a binary classification workflow. It screens on one sample,
+  compares proposals and checks removals on a second sample, then measures
+  the locked set on a third sample. Average Precision is the default objective.
+  The search is heuristic. Noise may be selected on finite samples. The audit can
+  show a loss, even for the winning set. Set `stability=1.0` for more conservative
+  pruning based on variability across validation blocks.
+- Set `p_value=True` to request tests and confidence intervals. The separate
+  `filter_by_q=True` option filters screening results using per-method adjusted
+  p-values. Screening inference does not cover the adaptive subset search.
+- Pass `split=(screen, tune, audit)` with three disjoint arrays of row positions for
+  temporal evaluation. Inner `cv` indices refer to the screening sample.
+  Supply only out-of-sample baseline scores or a model trained independently.
+- `device="auto"` uses supported accelerators visible to each backend. Limit CUDA
+  with a request such as `device="cuda:0,2"` or force CPU with `device="cpu"`.
+  Some stages, including scikit-learn models and statistical inference, run on the CPU.
+
+## Categories and plots
+
+Use `Config(cat_encoding="auto")` with `tree` or `boost` to compare encoders
+inside each training fold. By default in this mode the input must be in time
+order. Training statistics exclude the current and future labels. Use
+`cat_order="random"` for independent rows. The default `Config()` preserves
+the original sklearn encodings. Statistical selectors `chi2`, `g_test` and
+`hellinger` use discrete contingency tables, including a separate missing level.
+
+With the visualization extra installed, `visualize(result, df, "event")` builds
+feature profiles from discovery rows only. Call `view.to_html("report.html")`
+on the returned view, or `view.save("profile.svg", "profile", feature="speed")`.
+Category values are visible by default. Pass `mask_categories=True` to replace
+them with labels before sharing.
+
+The source distribution contains the Russian user guide, method definitions,
+statistical assumptions, worked examples and tests. Python 3.10+ · MIT.

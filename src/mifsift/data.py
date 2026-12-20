@@ -1,0 +1,414 @@
+"""Input validation, fold handling and train-only encoders."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from functools import cached_property
+
+import numpy as np
+import pandas as pd
+from pandas.api.types import is_bool_dtype, is_numeric_dtype
+from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold, TimeSeriesSplit
+
+from .backend import bucketize
+from .devices import validate_device
+
+
+@dataclass(frozen=True)
+class Config:
+    """Optional tuning knobs, shared by every invocation of select."""
+
+    bins: int = 16
+    max_categories: int = 64
+    bin_sample: int | None = 200_000
+    max_strata: int = 128
+    conditioning: str = "auto"
+    feature_batch_size: int = 16
+    row_batch_size: int = 131_072
+    bias_correction: bool = True
+    extra_metrics: bool = True
+    fdr: str = "bh"
+    depth: int = 3
+    iterations: int = 24
+    learning_rate: float = 0.12
+    min_leaf: int = 20
+    l2: float = 5.0
+    repeats: int = 3
+    threads: int = 2
+    alert_fraction: float = 0.01
+    max_fpr: float = 0.01
+    neural_steps: int = 150
+    gate_steps: int = 150
+    neural_batch_size: int = 2048
+    hidden: int = 32
+    neural_lr: float = 0.003
+    gate_lr: float = 0.025
+    sparsity: float = 0.01
+    drift: float = 0.01
+    gate_radius: float = 1.0
+    mine_loss: str = "dv"
+    cat_encoding: str = "native"
+    cat_overrides: Mapping = field(default_factory=dict)
+    cat_order: str = "time"
+    cat_smoothing: float = 20.0
+    cat_prior: float | None = None
+    cat_permutations: int = 3
+    cat_onehot_limit: int = 12
+    cat_pilot_size: int = 50_000
+    cat_metric: str = "ap"
+
+    @property
+    def temporal(self):
+        return self.cat_order == "time" and any(
+            x in ("auto", "ordered", "frequency")
+            for x in (self.cat_encoding, *self.cat_overrides.values())
+        )
+
+    def __post_init__(self):
+        for name in (
+            "bins",
+            "max_categories",
+            "max_strata",
+            "feature_batch_size",
+            "row_batch_size",
+            "depth",
+            "iterations",
+            "min_leaf",
+            "repeats",
+            "threads",
+            "neural_steps",
+            "gate_steps",
+            "neural_batch_size",
+            "hidden",
+            "cat_permutations",
+            "cat_onehot_limit",
+            "cat_pilot_size",
+        ):
+            v = getattr(self, name)
+            if not isinstance(v, int) or isinstance(v, bool) or v < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if not (2 <= self.bins <= 254 and 2 <= self.max_categories <= 254):
+            raise ValueError("bins and max_categories must be in [2,254]")
+        if self.bin_sample is not None and (
+            not isinstance(self.bin_sample, int) or self.bin_sample < 2
+        ):
+            raise ValueError("bin_sample must be None or an integer >= 2")
+        options = ("native", "auto", "ordered", "frequency", "onehot")
+        if (
+            not isinstance(self.cat_overrides, Mapping)
+            or self.cat_encoding not in options
+            or any(opt not in options for opt in self.cat_overrides.values())
+        ):
+            raise ValueError(f"Choose cat_encoding and cat_overrides from {options}")
+        if self.cat_order not in ("time", "random") or self.cat_metric not in (
+            "ap",
+            "logloss",
+            "roc_auc",
+        ):
+            raise ValueError("Choose cat_order=time/random and cat_metric=ap/logloss/roc_auc")
+        if self.cat_prior is not None and not 0 <= self.cat_prior <= 1:
+            raise ValueError("cat_prior must be a probability or None")
+        if not np.isfinite(self.cat_smoothing) or self.cat_smoothing <= 0:
+            raise ValueError("cat_smoothing must be finite and positive")
+        if self.cat_onehot_limit > 254:
+            raise ValueError("cat_onehot_limit must be at most 254")
+        if self.conditioning not in ("auto", "joint", "risk"):
+            raise ValueError("conditioning must be auto, joint or risk")
+        if self.fdr not in ("bh", "by") or self.mine_loss not in ("dv", "nwj", "js"):
+            raise ValueError("Use fdr=bh/by and mine_loss=dv/nwj/js")
+        for name in ("learning_rate", "l2", "neural_lr", "gate_lr", "gate_radius"):
+            if not np.isfinite(getattr(self, name)) or getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be finite and positive")
+        if not (0 < self.alert_fraction <= 1 and 0 < self.max_fpr <= 1):
+            raise ValueError("alert_fraction and max_fpr must be in (0, 1]")
+        if not (0 <= self.sparsity < np.inf and 0 <= self.drift < np.inf):
+            raise ValueError("sparsity and drift must be finite and non-negative")
+
+
+def chunks(seq, size):
+    for start in range(0, len(seq), size):
+        yield seq[start : start + size]
+
+
+def _names(value):
+    if value is None:
+        return []
+    if isinstance(value, (str, int, np.integer)):
+        return [value]
+    return list(value)
+
+
+def _vector(x, frame, name):
+    if isinstance(x, pd.Series) and not x.index.equals(frame.index):
+        raise ValueError(f"{name} Series index must match data.index in order")
+    a = np.asarray(x)
+    if a.ndim != 1 or len(a) != len(frame):
+        raise ValueError(f"{name} must be a 1D vector of length {len(frame)}")
+    if pd.isna(a).any():
+        raise ValueError(f"{name} contains missing values")
+    return a
+
+
+def _indices(vals, n):
+    vals = np.asarray(vals)
+    if vals.dtype.kind == "b" and vals.shape == (n,):
+        vals = np.flatnonzero(vals)
+    if (
+        vals.ndim != 1
+        or vals.dtype.kind not in "iu"
+        or not len(vals)
+        or vals.max() >= n
+        or vals.min() < 0
+    ):
+        raise ValueError("Invalid train/validation indices")
+    return vals
+
+
+class Data:
+    def __init__(
+        self,
+        data,
+        target,
+        features,
+        conditional,
+        categorical,
+        positive_label,
+        cv,
+        groups,
+        baseline,
+        baseline_kind,
+        device,
+        random_state,
+        config,
+    ):
+        if not isinstance(data, pd.DataFrame):
+            if hasattr(data, "to_pandas"):
+                data = data.to_pandas()
+            else:
+                array = np.asarray(data)
+                if array.ndim != 2:
+                    raise ValueError("data must be 2-dimensional")
+                data = pd.DataFrame(array, copy=False)
+        if not data.columns.is_unique or not len(data):
+            raise ValueError("Expected nonempty data with unique column names")
+        self.frame, self.cfg, self.n = data, config, len(data)
+        self.seed, self.device = random_state, device
+        validate_device(device)
+        excluded = set()
+
+        def input_vector(value, name):
+            column = None
+            if isinstance(value, (str, int, np.integer)):
+                if value not in data:
+                    raise ValueError(f"Unknown {name} column: {value!r}")
+                column, value = value, data[value]
+            elif (
+                isinstance(value, pd.Series)
+                and value.name in data
+                and value.equals(data[value.name])
+            ):
+                column = value.name
+            if column is not None:
+                if column in excluded:
+                    raise ValueError("target, groups and baseline must use distinct columns")
+                excluded.add(column)
+            return _vector(value, data, name)
+
+        y = input_vector(target, "target")
+        self.groups = None if groups is None else input_vector(groups, "groups")
+        protected = excluded.copy()
+        # Factorize once and sort only the small class dictionary.
+        self.y, self.labels = pd.factorize(y, sort=True)
+        self.k = len(self.labels)
+        if not 2 <= self.k <= 128:
+            raise ValueError("Expected a discrete classification target with 2..128 classes")
+        if positive_label is not None:
+            if self.k != 2 or positive_label not in self.labels:
+                raise ValueError("positive_label must be a known label of a binary target")
+            if self.labels[0] == positive_label:
+                self.labels = self.labels[::-1]
+                self.y = 1 - self.y
+        self.y = self.y.astype(np.int32, copy=False)
+        if self.groups is not None:
+            self.groups = pd.factorize(self.groups)[0]
+        self.cv, self.base_model, self.base_margin = cv, None, None
+        if baseline_kind not in ("logit", "probability"):
+            raise ValueError("baseline_kind must be logit or probability")
+        if baseline is not None:
+            if self.k != 2:
+                raise ValueError("External baselines require binary classification")
+            if hasattr(baseline, "predict"):
+                self.base_model = baseline
+            else:
+                b = input_vector(baseline, "baseline").astype(float, copy=False)
+                if not np.isfinite(b).all():
+                    raise ValueError("Baseline must be finite")
+                if baseline_kind == "probability":
+                    if (b < 0).any() or (b > 1).any():
+                        raise ValueError("Probabilities must be in [0,1]")
+                    from scipy.special import logit
+
+                    b = logit(b.clip(1e-12, 1 - 1e-12))
+                self.base_margin = b
+        self.given = _names(conditional)
+        self.features = (
+            _names(features)
+            if features is not None
+            else [c for c in data if c not in excluded and c not in self.given]
+        )
+        cols = self.features + self.given
+        if not self.features or len(set(cols)) != len(cols) or (set(self.features) & excluded):
+            raise ValueError(
+                "Candidates must be nonempty, unique and disjoint from target, groups, baseline and conditional"
+            )
+        if not set(cols).issubset(data.columns) or set(self.given) & protected:
+            raise ValueError("Unknown feature or forbidden conditional column")
+        if self.base_model is not None and not self.given:
+            raise ValueError("Pass the fitted model's input columns as conditional")
+        self.cats = set(_names(categorical))
+        if not self.cats.issubset(data.columns):
+            raise ValueError("Unknown categorical feature")
+        for col in cols:
+            s = data[col]
+            if is_bool_dtype(s.dtype) or not is_numeric_dtype(s.dtype):
+                # Object arrays often mix real numbers and text in separate columns.
+                if s.dtype == object and pd.api.types.infer_dtype(s, skipna=True) in (
+                    "integer",
+                    "floating",
+                    "mixed-integer-float",
+                    "decimal",
+                ):
+                    continue
+                self.cats.add(col)
+        if set(self.cfg.cat_overrides) - self.cats:
+            raise ValueError("cat_overrides keys must identify categorical inputs")
+        self.temporal = self.cfg.temporal and bool(self.cats.intersection(cols))
+        self._profile = {}
+        self.bin_device = "cpu"
+
+    @cached_property
+    def folds(self):
+        cv = self.cv
+        if isinstance(cv, int):
+            if isinstance(cv, bool) or cv < 2 or np.bincount(self.y).min() < cv:
+                raise ValueError("cv must be at least 2 and no greater than the rarest class count")
+            if self.temporal:
+                cv = TimeSeriesSplit(n_splits=cv)
+            else:
+                splitter = StratifiedKFold if self.groups is None else StratifiedGroupKFold
+                cv = splitter(n_splits=cv, shuffle=True, random_state=self.seed)
+        if hasattr(cv, "split"):
+            cv = cv.split(
+                self.frame, self.y, None if isinstance(cv, TimeSeriesSplit) else self.groups
+            )
+        out = []
+        seen = np.zeros(self.n, bool)
+        for train, test in cv:
+            tr, va = _indices(train, self.n), _indices(test, self.n)
+            if self.temporal and (
+                tr.max() >= va.min() or np.any(tr[1:] <= tr[:-1]) or np.any(va[1:] <= va[:-1])
+            ):
+                raise ValueError(
+                    "Temporal encoding needs sorted folds with all training rows before validation"
+                )
+            seen.fill(False)
+            seen[tr] = True
+            if seen[va].any() or seen.sum() != len(tr):
+                raise ValueError("Overlapping train/validation or duplicate training rows")
+            seen[va] = True
+            if seen.sum() != len(va) + len(tr):
+                raise ValueError("Duplicate validation rows")
+            if self.groups is not None:
+                gs = np.zeros(self.groups.max() + 1, bool)
+                gs[self.groups[tr]] = True
+                if gs[self.groups[va]].any():
+                    raise ValueError("Groups overlap between train and validation")
+            if any(np.unique(self.y[idx]).size < self.k for idx in (tr, va)):
+                raise ValueError("Every train and validation fold must contain every class")
+            if self.n <= np.iinfo(np.int32).max:
+                tr, va = tr.astype(np.int32, copy=False), va.astype(np.int32, copy=False)
+            out.append((tr, va))
+        if not out:
+            raise ValueError("cv yielded no folds")
+        return out
+
+    def numerical(self, col, rows=None):
+        s = self.frame[col]
+        if rows is not None:
+            s = s.iloc[rows]
+        v = s.to_numpy(dtype=np.float64, na_value=np.nan, copy=False)
+        if np.isinf(v).any():
+            v = v.copy()
+            v[np.isinf(v)] = np.nan
+        return v
+
+    def profile(self, col):
+        if col not in self._profile:
+            if col in self.cats:
+                s = self.frame[col]
+                missing = int(s.isna().sum())
+                constant = missing == self.n or (not missing and s.eq(s.iloc[0]).all())
+            else:
+                a = self.numerical(col)
+                missing = int(np.isnan(a).sum())
+                constant = missing == self.n or (not missing and a.min() == a.max())
+            self._profile[col] = dict(
+                missing_rate=missing / self.n,
+                constant=bool(constant),
+                kind="categorical" if col in self.cats else "numeric",
+            )
+        return self._profile[col]
+
+    def codes(self, col, fit=None, rows=None):
+        """One byte per cell. 0 reserved for missing, 1 for other categories."""
+        if col in self.cats:
+            s = self.frame[col]
+            train = s if fit is None else s.iloc[fit]
+            counts = train.value_counts(dropna=True)
+            levels = counts[counts > 0].nlargest(self.cfg.max_categories - 1).index
+            v = s if rows is None else s.iloc[rows]
+            code = pd.Index(levels).get_indexer(v).astype(np.int32) + 2
+            code[v.isna().to_numpy()] = 0
+            return code.astype(np.uint8)
+        s = self.frame[col]
+        if self.bin_device != "cpu" and s.dtype in (
+            np.dtype("float32"),
+            np.dtype("int8"),
+            np.dtype("int16"),
+            np.dtype("uint8"),
+        ):
+            return self.cut(s.to_numpy(dtype=np.float32, na_value=np.nan), fit, rows)
+        return self.cut(self.numerical(col), fit, rows)
+
+    def cut(self, a, fit=None, rows=None):
+        n = len(a) if fit is None else len(fit)
+        cap = self.cfg.bin_sample
+        all_fit = fit
+        if cap is not None and n > cap:
+            sample = np.random.default_rng(self.seed).choice(n, cap, replace=False)
+            fit = sample if fit is None else fit[sample]
+        ref = a if fit is None else a[fit]
+        ref = ref[np.isfinite(ref)]
+        v = a if rows is None else a[rows]
+        if cap is not None and n > cap and (not len(ref) or ref.min() == ref.max()):
+            # A small quantile sample can miss all observed values or a rare flag.
+            # Only inspect training rows, and give infinities the same code as NaN.
+            full = a if all_fit is None else a[all_fit]
+            full = full[np.isfinite(full)]
+            if not len(ref):
+                ref = full
+            elif len(full):
+                ref = np.array([full.min(), ref[0], full.max()], dtype=ref.dtype)
+        if not len(ref):
+            return np.isfinite(v).astype(np.uint8)
+        q = np.arange(1, self.cfg.bins) / self.cfg.bins
+        cuts = np.unique(np.quantile(ref, q, method="inverted_cdf"))
+        # Preserve rare low-cardinality indicators even if every quantile coincides.
+        if len(cuts) < len(q) or cuts[-1] == ref.max():
+            vals = pd.unique(ref)
+            if len(vals) <= self.cfg.bins:
+                cuts = np.sort(vals)[:-1]
+            else:
+                cuts = cuts[cuts < ref.max()]
+        return bucketize(v, cuts, self.cfg.row_batch_size, self.bin_device)

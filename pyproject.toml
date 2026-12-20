@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mifsift"
+authors = [{name = "Ramlen"}]
+dynamic = ["version"]
+description = "Conditional, information-theoretic and predictive feature screening for classification"
+readme = "PYPI.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["feature-selection", "mutual-information", "classification", "imbalanced-data", "gpu"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.11", "pandas>=2.0", "scikit-learn>=1.4", "threadpoolctl>=3.1"]
+
+[project.urls]
+Homepage = "https://github.com/Ramlen/MIFSift"
+Documentation = "https://github.com/Ramlen/MIFSift#readme"
+Repository = "https://github.com/Ramlen/MIFSift"
+Issues = "https://github.com/Ramlen/MIFSift/issues"
+Changelog = "https://github.com/Ramlen/MIFSift/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+torch = ["torch>=2.2"]
+catboost = ["catboost>=1.2"]
+viz = ["matplotlib>=3.7"]
+all = ["torch>=2.2", "catboost>=1.2", "matplotlib>=3.7"]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[tool.setuptools.dynamic]
+version = {attr = "mifsift.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B023", "RUF022", "RUF059"]

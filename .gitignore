@@ -1,0 +1,18 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+dist/
+build/
+catboost_info/
+*.pyc
+.DS_Store
+.env
+.pypirc
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Downloaded benchmark inputs and local reruns
+.benchmark-data/

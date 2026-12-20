@@ -1,0 +1,207 @@
+[
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "quick",
+    "status": "accepted",
+    "internal_gain": 0.6432217535822704,
+    "selected_features": [
+      "V12",
+      "V14"
+    ],
+    "selected_features_ap": 0.7396705973734852,
+    "features_to_add": [
+      "V12",
+      "V14"
+    ],
+    "features_to_add_ap": 0.7396705973734852
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "recommend",
+    "status": "improved",
+    "internal_gain": 0.6824165984336723,
+    "selected_features": [
+      "V14",
+      "V12",
+      "V9",
+      "V21",
+      "V3"
+    ],
+    "selected_features_ap": 0.7366829913593507,
+    "features_to_add": [
+      "V14",
+      "V12",
+      "V9",
+      "V21",
+      "V3"
+    ],
+    "features_to_add_ap": 0.7366829913593507
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "quick",
+    "status": "accepted",
+    "internal_gain": 0.7802736322851719,
+    "selected_features": [
+      "V14",
+      "V10",
+      "V4",
+      "V16"
+    ],
+    "selected_features_ap": 0.7750982410068573,
+    "features_to_add": [
+      "V14",
+      "V10",
+      "V4",
+      "V16"
+    ],
+    "features_to_add_ap": 0.7750982410068573
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "recommend",
+    "status": "improved",
+    "internal_gain": 0.7777170087453387,
+    "selected_features": [
+      "V10",
+      "V14",
+      "V18",
+      "V12",
+      "V16"
+    ],
+    "selected_features_ap": 0.7462703697460052,
+    "features_to_add": [
+      "V10",
+      "V14",
+      "V18",
+      "V12",
+      "V16"
+    ],
+    "features_to_add_ap": 0.7462703697460052
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "quick",
+    "status": "accepted",
+    "internal_gain": 0.6470403398390586,
+    "selected_features": [
+      "V17",
+      "V12"
+    ],
+    "selected_features_ap": 0.6565343172776138,
+    "features_to_add": [
+      "V17",
+      "V12"
+    ],
+    "features_to_add_ap": 0.6565343172776138
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "recommend",
+    "status": "improved",
+    "internal_gain": 0.6450497232714651,
+    "selected_features": [
+      "V10",
+      "V4",
+      "V17"
+    ],
+    "selected_features_ap": 0.7248379100419745,
+    "features_to_add": [
+      "V10",
+      "V4",
+      "V17"
+    ],
+    "features_to_add_ap": 0.7248379100419745
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "quick",
+    "status": "no_gain",
+    "internal_gain": -0.001982260581075701,
+    "selected_features": [
+      "age"
+    ],
+    "selected_features_ap": 0.06041054608244357,
+    "features_to_add": [],
+    "features_to_add_ap": 0.058110472381904525
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "recommend",
+    "status": "no_gain",
+    "internal_gain": -0.001705123691421867,
+    "selected_features": [
+      "age",
+      "emp.var.rate"
+    ],
+    "selected_features_ap": 0.05284789540806995,
+    "features_to_add": [],
+    "features_to_add_ap": 0.058110472381904525
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "quick",
+    "status": "no_gain",
+    "internal_gain": -0.011335255865359023,
+    "selected_features": [
+      "euribor3m",
+      "age",
+      "contact"
+    ],
+    "selected_features_ap": 0.1742700948960041,
+    "features_to_add": [],
+    "features_to_add_ap": 0.10971223021582734
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "recommend",
+    "status": "no_gain",
+    "internal_gain": -0.010568281551496861,
+    "selected_features": [
+      "euribor3m",
+      "housing",
+      "age",
+      "month",
+      "default"
+    ],
+    "selected_features_ap": 0.23989502503044527,
+    "features_to_add": [],
+    "features_to_add_ap": 0.10971223021582734
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "quick",
+    "status": "empty",
+    "internal_gain": 0.0,
+    "selected_features": [],
+    "selected_features_ap": 0.31246919664859535,
+    "features_to_add": [],
+    "features_to_add_ap": 0.31246919664859535
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "recommend",
+    "status": "improved",
+    "internal_gain": 0.015340194636313864,
+    "selected_features": [
+      "default"
+    ],
+    "selected_features_ap": 0.32205000667281286,
+    "features_to_add": [
+      "default"
+    ],
+    "features_to_add_ap": 0.32205000667281286
+  }
+]
