@@ -16,7 +16,7 @@ ROUTES = [
     (
         "quick_select",
         "Мне нужен список",
-        "Получить решение по Average Precision и проверить его статус.",
+        "Получить решение по AP или своей метрике и проверить его статус.",
     ),
     (
         "select",
@@ -115,7 +115,7 @@ def render_page(p, names):
                     )
                     md.append(f"[`{key}`](#{key}) · {entry.title} · классов {modes}")
             if group == METHODS["tree"].group:
-                note = "Для tree, boost и permutation при числе классов больше двух доступна только logloss."
+                note = "Для tree, boost и permutation при числе классов больше двух доступны logloss и пользовательская метрика на матрице вероятностей."
                 html.append("<p>" + note + "</p>")
                 md.append(note)
     if p.signature:

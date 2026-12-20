@@ -4,7 +4,7 @@ MIFSift ranks candidate features for classification and measures how much they
 add to a baseline. It supports numeric and categorical columns, missing values,
 rare events, frozen binary scores and fitted classifiers. The input must fit in memory.
 
-[User guide](https://github.com/Ramlen/MIFSift#readme) · [API reference](https://github.com/Ramlen/MIFSift/blob/v0.8.0/docs/reference/API.md) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.8.0/docs/BENCHMARK_080.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.8.0/examples)
+[User guide](https://github.com/Ramlen/MIFSift#readme) · [API reference](https://github.com/Ramlen/MIFSift/blob/v0.8.1/docs/reference/API.md) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.8.1/docs/BENCHMARK_080.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.8.1/examples)
 
 ## Install
 
@@ -17,6 +17,30 @@ The base package uses NumPy, pandas, SciPy, scikit-learn and threadpoolctl.
 Install the optional `torch` extra for GPU histograms, MINE and MINERVA, or the
 `catboost` extra for CatBoost. Install `mifsift[viz]` for Matplotlib figures and standalone HTML. The `all` extra includes all three. Use a PyTorch build
 compatible with your accelerator.
+
+## Custom business metrics in 0.8.1
+
+Pass a Python function to `select(metric=...)`, `quick_select(metric=...)` or
+`recommend(final_metric=...)`. For binary targets the function receives 0/1
+labels and event probabilities. It must return one finite number. For example,
+to minimize missed fraud value plus the cost of each review, define a function
+and pass a column of transaction amounts through `metric_data`.
+
+```python
+from mifsift import quick_select
+
+def cost(y_true, y_score, *, amount):
+    review = y_score >= 0.10
+    return (5 * review + amount * y_true * ~review).mean()
+
+# df must include candidate features, fraud labels and transaction amounts.
+# result = quick_select(df, "fraud", metric=cost, greater_is_better=False,
+#                       metric_data={"amount": "amount_rub"}, return_report=True)
+```
+
+MIFSift aligns the additional data with validation rows and bootstrap samples.
+A column referenced by name is excluded from automatic feature discovery.
+Positive gain always indicates improvement. See the [complete examples](https://github.com/Ramlen/MIFSift/blob/v0.8.1/examples/business_metrics.py) and [metric reference](https://github.com/Ramlen/MIFSift/blob/v0.8.1/docs/reference/API.md#custom_metrics).
 
 ## Compare features
 

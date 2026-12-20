@@ -96,6 +96,8 @@ def _pilot(d, tr, col):
     inner = copy(d)
     inner.frame = d.frame[[col]].iloc[rows]
     inner.y = d.y[rows]
+    if callable(cfg.cat_metric):
+        inner.metric_data = {k: v[rows] for k, v in d.metric_data.items()}
     inner.n = len(rows)
     inner.base_margin = None if d.base_margin is None else d.base_margin[rows]
     return inner, a, b
@@ -121,7 +123,8 @@ def choose(d, col, tr, kind):
     if small:
         candidates.append("onehot")
     candidates.extend(["frequency", "ordered"])
-    key = cfg.cat_metric if d.k == 2 else "logloss"
+    custom = callable(cfg.cat_metric)
+    key = d.cat_objective.key if custom or d.k == 2 else "logloss"
     scores = {}
     for name in candidates:
         x, mask = encode(inner, col, fit, kind, name)
@@ -129,6 +132,17 @@ def choose(d, col, tr, kind):
             x = np.column_stack((inner.base_margin.astype(np.float32), x))
             mask = [False] + mask
         _, pred = _fit(inner, fit, valid, (x, mask), kind, predict_train=False)
-        scores[name] = evaluate(inner.y[valid], pred, cfg, key != "logloss")[key]
-    best = (min if key == "logloss" else max)(scores, key=scores.get)
-    return best, {"metric": key, "n_fit": len(fit), "n_validation": len(valid), "scores": scores}
+        scores[name] = (
+            d.cat_objective.score(inner, valid, pred)
+            if custom
+            else evaluate(inner.y[valid], pred, cfg, key != "logloss")[key]
+        )
+    maximize = d.cat_objective.greater_is_better if custom else key != "logloss"
+    best = (max if maximize else min)(scores, key=scores.get)
+    return best, {
+        "metric": key,
+        "n_fit": len(fit),
+        "n_validation": len(valid),
+        "scores": scores,
+        **d.cat_objective.metadata,
+    }

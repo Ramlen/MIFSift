@@ -170,7 +170,7 @@ def _encoder_details(group):
         diagnostics = row.get("encoder_validation")
         for fold, winner in enumerate(row.encoder_by_fold, 1):
             detail = diagnostics[fold - 1] if isinstance(diagnostics, tuple) else {}
-            metric = detail.get("metric", "—")
+            metric = detail.get("metric_name", detail.get("metric", "—"))
             if "fallback" in detail:
                 metric = "Мало событий"
             records.append(
@@ -210,6 +210,10 @@ def _feature_panels(v):
                 ("method", "Метод"),
                 ("rank", "Место"),
                 ("score", "Оценка"),
+                ("metric_name", "Функция"),
+                ("greater_is_better", "Больше лучше"),
+                ("base_custom", "Сравнение"),
+                ("custom", "Значение"),
                 ("encoder", "Кодирование"),
                 ("p_value", "p"),
                 ("q_value", "q"),
@@ -268,6 +272,10 @@ def _method_panels(v, links):
                 ("feature", "Признак"),
                 ("rank", "Место"),
                 ("score", "Оценка"),
+                ("metric_name", "Функция"),
+                ("greater_is_better", "Больше лучше"),
+                ("base_custom", "Сравнение"),
+                ("custom", "Значение"),
                 ("encoder", "Кодирование"),
                 ("ci_low", "Низ ДИ"),
                 ("ci_high", "Верх ДИ"),
@@ -308,7 +316,7 @@ def render(v):
         row = v.audit.iloc[0]
         meta.append(
             (
-                f"Прирост {row.metric.upper()} на контроле",
+                f"Прирост {row.get('metric_name', row.metric.upper())} на контроле",
                 f"{row.gain:+.5f}",
                 "good" if row.gain > 0 else "loss",
             )
@@ -325,11 +333,15 @@ def render(v):
             status = (
                 "Быстрый отбор вернул пустой список, поскольку на контроле нет прироста."
                 if row.status == "no_gain"
-                else "Быстрый отбор вернул пустой список, поскольку AP не выросла относительно исходного скора."
+                else (
+                    "Быстрый отбор вернул пустой список, поскольку AP не выросла относительно исходного скора."
+                    if row.metric == "ap"
+                    else "Быстрый отбор не подтвердил улучшение относительно исходного скора."
+                )
                 if row.get("gain_vs_frozen", 1) <= 0
                 else "Недостаточно контрольных блоков с обоими классами. Быстрый отбор вернул пустой список."
                 if row.get("quick_reason") == "insufficient_blocks"
-                else "Прирост AP недостаточно устойчив по контрольным блокам. Быстрый отбор вернул пустой список."
+                else "Прирост метрики недостаточно устойчив по контрольным блокам. Быстрый отбор вернул пустой список."
             )
             if row.get("fallback", False):
                 message = f"Предварительный набор — {_text(chosen)}"
@@ -415,6 +427,8 @@ def render(v):
                 ("n_eliminated", "Выбыло"),
                 ("time_windows", "Окон"),
                 ("metric", "Метрика"),
+                ("metric_name", "Функция"),
+                ("greater_is_better", "Больше лучше"),
                 ("baseline", "База"),
                 ("score", "Итог"),
                 ("gain", "Прирост"),

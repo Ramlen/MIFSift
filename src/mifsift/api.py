@@ -20,12 +20,12 @@ from .interactions import interactions
 from .kolmogorov import kolmogorov
 from .metrics import statistics
 from .models import cat_extension, predictive, report_predictive
+from .objective import RANKING, Objective
 from .paired import prepare
 
 CORRELATIONS = ("pearson", "spearman", "kendall")
 FILTERS = ("mi", "stats", "entropy", *CORRELATIONS)
 FORWARD = ("mrmr", "jmi", "cmim")
-RANKING = ("roc_auc", "ap", "pr_auc", "precision_at_k", "recall_at_fpr")
 PROBES = ("tree", "boost", "newton", "catboost", "catboost_batch", "permutation")
 NEURAL = ("mine", "minerva")
 METHODS = (
@@ -152,6 +152,8 @@ def select(
     min_positive_folds=1,
     selected_only=False,
     metric="logloss",
+    metric_data=None,
+    greater_is_better=True,
     p_value: bool = False,
     n_bootstrap: int = 999,
     confidence_level: float = 0.95,
@@ -179,7 +181,10 @@ def select(
     baseline: held-out raw binary margins, probabilities (set baseline_kind), or a fitted
         classifier. Used by predictive selectors and explicit risk conditioning.
     cv: stratified fold count, sklearn splitter or iterable of positional (train, validation).
-    metric: improvement in logloss, ap, pr_auc, roc_auc, precision_at_k or recall_at_fpr.
+    metric: built-in predictive criterion or fn(y_true, y_score, **metric_data).
+        Binary y_score is the event probability. Multiclass scores are a probability matrix.
+    metric_data: map keyword names to column names or aligned 1D arrays.
+    greater_is_better: False minimizes callable metrics. Built-ins keep their direction.
     p_value: compute tests, per-method adjusted q-values, and confidence intervals.
     confidence_level: two-sided coverage of pointwise intervals (default 0.95).
     n_bootstrap: draws when analytic inference is unavailable (default 999).
@@ -234,9 +239,10 @@ def select(
         columns = list(columns)
         if not columns or len(set(columns)) != len(columns):
             raise ValueError("columns must contain unique output names")
-    metric = aliases.get(metric, metric)
-    if metric not in ("logloss", *RANKING):
-        raise ValueError("Invalid predictive metric")
+    if isinstance(metric, str):
+        metric = aliases.get(metric, metric)
+    objective = Objective(metric, greater_is_better, parameter="predictive metric")
+    metric = objective.key
     d = Data(
         data,
         target,
@@ -251,7 +257,10 @@ def select(
         device,
         random_state,
         config or Config(),
+        metric_data=metric_data,
+        greater_is_better=greater_is_better,
     )
+    d.objective = objective
     if d.base_margin is not None and not d.given:
         # Use the same frozen score as a conditioning variable for non-predictive filters.
         key = "__mifsift_external_margin__"
@@ -277,10 +286,10 @@ def select(
             *NEURAL,
         }
         if set(methods) - allowed or (
-            metric != "logloss" and set(methods) & {"tree", "boost", "permutation"}
+            metric not in ("logloss", "custom") and set(methods) & {"tree", "boost", "permutation"}
         ):
             raise ValueError(
-                "Multiclass supports mi/entropy/chi2/g_test/sklearn_mi/anova/extra_trees/pair_mi/mrmr/jmi/cmim, tree/boost/permutation with logloss and neural methods"
+                "Multiclass supports mi/entropy/chi2/g_test/sklearn_mi/anova/extra_trees/pair_mi/mrmr/jmi/cmim, tree/boost/permutation with logloss or a callable and neural methods"
             )
     requested = set(methods)
     d.infer = bool(p_value)
@@ -318,9 +327,7 @@ def select(
     d.bin_device = backend
     if requested.intersection(FORWARD) and len(requested) > 1:
         d._code_budget = 64 * 1024**2
-    d.want_ranks = (
-        d.cfg.extra_metrics or metric != "logloss" or bool(requested.intersection(RANKING))
-    )
+    d.want_ranks = d.cfg.extra_metrics or metric in RANKING or bool(requested.intersection(RANKING))
     filters, newton, raw = None, None, None
     screen = associations = None
     tested_mi = None
@@ -426,6 +433,8 @@ def _display(df, selected_only, columns, infer):
             "feature",
             "score",
             "metric",
+            "metric_name",
+            "greater_is_better",
             "score_up",
             "score_down",
             "direction",

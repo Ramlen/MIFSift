@@ -59,6 +59,8 @@ def _tick_labels(names, n=26):
 
 
 def _number(x):
+    if abs(x) >= 1000:
+        return f"{x:.5g}"
     return f"{x:.4f}" if abs(x) >= 0.001 or x == 0 else f"{x:.3g}"
 
 
@@ -110,6 +112,13 @@ def _bars(names, values, colors, title, subtitle, intervals=None):
     return fig
 
 
+def _metric_label(row):
+    if row.metric in ("custom", "delta_custom") and isinstance(row.get("metric_name"), str):
+        name = _short(row.metric_name, 26)
+        return ("Прирост " if row.metric == "delta_custom" else "") + name
+    return row.metric
+
+
 def _scores(view, method):
     method = view.report.method.iloc[0] if method is None else method
     g = view.report.loc[view.report.method == method].sort_values("rank")
@@ -126,7 +135,7 @@ def _scores(view, method):
         g.score,
         [TEAL if b else PALE for b in g.selected],
         f"Оценки признаков  /  {method}",
-        f"{g.metric.iloc[0]}    ·    {note}",
+        f"{_metric_label(g.iloc[0])}    ·    {note}",
         intervals,
     )
 
@@ -224,7 +233,7 @@ def _methods(view):
         else "Турнир селекторов"
         if "winner" in g
         else "Прирост по наборам",
-        f"Проверочная выборка    ·    {g.model.iloc[0]}    ·    {g.metric.iloc[0]}    ·    Положительное значение означает улучшение",
+        f"Проверочная выборка    ·    {g.model.iloc[0]}    ·    {_metric_label(g.iloc[0])}    ·    Положительное значение означает улучшение",
     )
 
 
@@ -232,7 +241,7 @@ def _audit(view):
     if view.audit is None:
         raise ValueError("An independent audit requires recommend()")
     row = view.audit.iloc[0]
-    subtitle = f"Контрольная выборка    ·    {row.model}    ·    {row.metric}    ·    Событий {int(row.positives):,} из {int(row.n_scored):,}"
+    subtitle = f"Контрольная выборка    ·    {row.model}    ·    {_metric_label(row)}    ·    Событий {int(row.positives):,} из {int(row.n_scored):,}"
     if row.get("fallback", False):
         subtitle += "    ·    Предварительный набор"
     fig = _fig("Проверка итогового набора", subtitle, 3.8)
@@ -246,12 +255,15 @@ def _audit(view):
         a.annotate(
             _number(x),
             (x, y),
-            xytext=(5, 0),
+            xytext=(5 if x >= 0 else -5, 0),
             textcoords="offset points",
+            ha="left" if x >= 0 else "right",
             va="center",
             weight="bold",
         )
-    a.set_xlim(0, max(row.score, row.baseline, 1e-8) * 1.48)
+    low, high = min(row.score, row.baseline, 0.0), max(row.score, row.baseline, 0.0)
+    pad = 0.48 * (high - low or 1e-8)
+    a.set_xlim(low - pad if low < 0 else 0.0, high + pad if high >= 0 else 0.0)
     b.axvline(0, color=MUTED, ls="--", lw=1)
     color = TEAL if row.gain > 0 else WARM
     lo, hi = row.get("ci_low", np.nan), row.get("ci_high", np.nan)

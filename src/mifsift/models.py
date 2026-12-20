@@ -162,6 +162,14 @@ def gain(base, new, key):
     return base[key] - new[key] if key == "logloss" else new[key] - base[key]
 
 
+def _evaluate_predictions(d, rows, y, prob, *, include_custom=True):
+    """Keep the built-in diagnostics alongside the requested user objective."""
+    values = evaluate(y, prob, d.cfg, d.want_ranks)
+    if include_custom and d.metric == "custom":
+        values["custom"] = d.objective.score(d, rows, prob)
+    return values
+
+
 def _aggregate(d, results, device, kind, metric, source):
     rows = []
     for c in d.features:
@@ -179,6 +187,8 @@ def _aggregate(d, results, device, kind, metric, source):
             conditioning=source,
             comparison=kind,
         )
+        if metric == "custom":
+            row.update(d.objective.metadata)
         if "_encoder" in runs[0]:
             chosen = tuple(r["_encoder"][0] for r in runs)
             row.update(
@@ -187,6 +197,9 @@ def _aggregate(d, results, device, kind, metric, source):
                 encoder_validation=tuple(r["_encoder"][1] for r in runs),
             )
         for col in runs[0]:
+            # Newton shares predictions, not custom report fields, with AP/AUC.
+            if metric != "custom" and col in ("custom", "base_custom", "delta_custom"):
+                continue
             if col not in ("_evidence", "_encoder"):
                 row[col] = float(np.mean([r[col] for r in runs]))
         if d.infer:
@@ -207,12 +220,23 @@ def _calibrated_loss(start, test, y_train, y_test):
     return float(np.mean(np.logaddexp(0.0, raw) - raw * y_test))
 
 
-def _contrast(base, new):
-    return {
+def _contrast(d, base, new, *, original=None):
+    """Orient every gain separately, including mixed custom and built-in reports."""
+
+    def delta(before, key):
+        if key == "custom":
+            return d.objective.delta(before[key], new[key])
+        return gain(before, new, key)
+
+    row = {
         **{"base_" + k: v for k, v in base.items()},
         **new,
-        **{"delta_" + k: gain(base, new, k) for k in base},
+        **{"delta_" + k: delta(base, k) for k in base},
     }
+    if original is not None:
+        row.update({"batch_delta_" + k: delta(original, k) for k in original})
+        row.update({"original_" + k: v for k, v in original.items()})
+    return row
 
 
 def _damped_step(g, h, l2):
@@ -258,6 +282,7 @@ def predictive(d, method, device):
         else "fold_prior"
     )
     results = defaultdict(list)
+    include_custom = method != "newton" or "custom" in d.newton_metrics
     for tr, va in d.folds:
         choices = {}
         if method == "newton":
@@ -285,7 +310,7 @@ def predictive(d, method, device):
 
             pred = probes()
         y = d.y[va]
-        base = evaluate(y, pv, d.cfg, d.want_ranks)
+        base = _evaluate_predictions(d, va, y, pv, include_custom=include_custom)
         if method == "newton":
             control = _calibrated_loss(
                 logit(pt[:, 1].clip(1e-12, 1 - 1e-12)),
@@ -294,7 +319,8 @@ def predictive(d, method, device):
                 y,
             )
         for c, p in pred:
-            row = _contrast(base, evaluate(y, p, d.cfg, d.want_ranks))
+            metrics = _evaluate_predictions(d, va, y, p, include_custom=include_custom)
+            row = _contrast(d, base, metrics)
             if c in choices:
                 row["_encoder"] = choices[c]
             if method == "newton":
@@ -390,7 +416,7 @@ def cat_extension(d, batch, metric):
             prior = logit(d.y[tr].mean())
             start, test = np.full(len(tr), prior), np.full(len(va), prior)
         base_p = binary(expit(test))
-        base = evaluate(y, base_p, cfg, d.want_ranks)
+        base = _evaluate_predictions(d, va, y, base_p)
         calibrated = _calibrated_loss(start, test, d.y[tr], y)
         groups = [d.features] if batch else ([c] for c in d.features)
         for cols in groups:
@@ -400,13 +426,13 @@ def cat_extension(d, batch, metric):
                 extra = classifier().fit(pool(frame, tr, start))
                 # Predict WITHOUT Pool.baseline. Add the held-out logit exactly once.
                 actual_p = binary(expit(test + raw(extra, val)))
-                actual = evaluate(y, actual_p, cfg, d.want_ranks)
+                actual = _evaluate_predictions(d, va, y, actual_p)
             else:
                 extra, actual, actual_p = None, base, base_p
             if not batch:
                 results[cols[0]].append(
                     dict(
-                        _contrast(base, actual),
+                        _contrast(d, base, actual),
                         calibrated_delta_logloss=calibrated - actual["logloss"],
                     )
                 )
@@ -428,13 +454,11 @@ def cat_extension(d, batch, metric):
                         perm_p = binary(expit(test + raw(extra, val)))
                         if d.infer:
                             before_p.append(perm_p)
-                        sims.append(evaluate(y, perm_p, cfg, d.want_ranks))
+                        sims.append(_evaluate_predictions(d, va, y, perm_p))
                     val[c] = values
                     broken = {k: np.mean([s[k] for s in sims]) for k in actual}
-                change = _contrast(broken, actual)
+                change = _contrast(d, broken, actual, original=base)
                 change["calibrated_delta_logloss"] = calibrated - actual["logloss"]
-                change.update({"batch_delta_" + k: gain(base, actual, k) for k in actual})
-                change.update({"original_" + k: v for k, v in base.items()})
                 if d.infer:
                     change["_evidence"] = model_evidence(d, va, before_p, actual_p, {d.metric})
                 results[c].append(change)

@@ -7,8 +7,15 @@ from collections import defaultdict
 import numpy as np
 from threadpoolctl import threadpool_limits
 
-from .metrics import evaluate
-from .models import _aggregate, _boost_classifier, _contrast, _design, _fit, external_margin, gain
+from .models import (
+    _aggregate,
+    _boost_classifier,
+    _contrast,
+    _design,
+    _evaluate_predictions,
+    _fit,
+    external_margin,
+)
 from .paired import model_evidence
 
 
@@ -46,8 +53,8 @@ def permutation(d, metric):
             del x
             pred = clf.predict_proba(valid)
             truth = d.y[va]
-            reference = evaluate(truth, p0, d.cfg, d.want_ranks)
-            full = evaluate(truth, pred, d.cfg, d.want_ranks)
+            reference = _evaluate_predictions(d, va, truth, p0)
+            full = _evaluate_predictions(d, va, truth, pred)
             for col in d.features:
                 span = spans[col]
                 original = valid[:, span].copy()
@@ -56,14 +63,12 @@ def permutation(d, metric):
                 for _ in range(d.cfg.repeats):
                     valid[:, span] = original[rng.permutation(len(va))]
                     shuffled = clf.predict_proba(valid)
-                    scores.append(evaluate(truth, shuffled, d.cfg, d.want_ranks))
+                    scores.append(_evaluate_predictions(d, va, truth, shuffled))
                     if d.infer:
                         before.append(shuffled)
                 valid[:, span] = original
                 broken = {k: np.mean([s[k] for s in scores]) for k in full}
-                row = _contrast(broken, full)
-                row.update({"batch_delta_" + k: gain(reference, full, k) for k in full})
-                row.update({"original_" + k: v for k, v in reference.items()})
+                row = _contrast(d, broken, full, original=reference)
                 row["encoded_columns"] = original.shape[1]
                 row["permutation_std"] = float(np.std([s[metric] for s in scores]))
                 if col in choices:

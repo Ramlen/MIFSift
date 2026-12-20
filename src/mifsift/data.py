@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 
@@ -14,6 +14,7 @@ from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold, TimeS
 
 from .backend import bucketize
 from .devices import validate_device
+from .objective import Objective
 
 
 @dataclass(frozen=True)
@@ -57,7 +58,7 @@ class Config:
     cat_permutations: int = 3
     cat_onehot_limit: int = 12
     cat_pilot_size: int = 50_000
-    cat_metric: str = "ap"
+    cat_metric: str | Callable = "ap"
     mrmr_variant: str = "normalized"
     mrmr_trace: bool = False
     gate_regularizer: str = "ratio"
@@ -122,12 +123,15 @@ class Config:
             or any(opt not in options for opt in self.cat_overrides.values())
         ):
             raise ValueError(f"Choose cat_encoding and cat_overrides from {options}")
-        if self.cat_order not in ("time", "random") or self.cat_metric not in (
-            "ap",
-            "logloss",
-            "roc_auc",
+        if self.cat_order not in ("time", "random") or not (
+            callable(self.cat_metric)
+            or (
+                isinstance(self.cat_metric, str) and self.cat_metric in ("ap", "logloss", "roc_auc")
+            )
         ):
-            raise ValueError("Choose cat_order=time/random and cat_metric=ap/logloss/roc_auc")
+            raise ValueError(
+                "Choose cat_order=time/random and cat_metric=ap/logloss/roc_auc or callable"
+            )
         if self.cat_prior is not None and not 0 <= self.cat_prior <= 1:
             raise ValueError("cat_prior must be a probability or None")
         if not np.isfinite(self.cat_smoothing) or self.cat_smoothing <= 0:
@@ -206,6 +210,36 @@ def _vector(x, frame, name):
     return a
 
 
+def _metric_vectors(data, frame):
+    """Align row metadata once. Keep evaluation-only columns out of automatic selection."""
+    vectors = {}
+    reserved = set()
+    if data is None:
+        return vectors, reserved
+    if not isinstance(data, Mapping):
+        raise ValueError("metric_data must map keyword names to columns or 1D arrays")
+    for key, value in data.items():
+        if not isinstance(key, str) or not key.isidentifier():
+            raise ValueError("metric_data keys must be valid keyword names")
+        if isinstance(value, (str, int, np.integer)):
+            if value not in frame:
+                raise ValueError(f"Unknown metric_data column: {value!r}")
+            reserved.add(value)
+            value = frame[value]
+        if isinstance(value, pd.Series):
+            if not value.index.equals(frame.index):
+                raise ValueError(
+                    f"metric_data[{key!r}] Series index must match data.index in order"
+                )
+            if value.name in frame and value.equals(frame[value.name]):
+                reserved.add(value.name)
+        array = np.asarray(value)
+        if array.ndim != 1 or len(array) != len(frame):
+            raise ValueError(f"metric_data[{key!r}] must be a 1D vector of length {len(frame)}")
+        vectors[key] = array
+    return vectors, reserved
+
+
 def _indices(vals, n):
     vals = np.asarray(vals)
     if vals.dtype.kind == "b" and vals.shape == (n,):
@@ -239,6 +273,8 @@ class Data:
         config,
         *,
         defer_object_types=False,
+        metric_data=None,
+        greater_is_better=True,
     ):
         if not isinstance(data, pd.DataFrame):
             if hasattr(data, "to_pandas"):
@@ -309,11 +345,18 @@ class Data:
 
                     b = logit(b.clip(1e-12, 1 - 1e-12))
                 self.base_margin = b
+        self.metric_data, metric_columns = _metric_vectors(metric_data, data)
+        self.greater_is_better = greater_is_better
+        self.cat_objective = Objective(config.cat_metric, greater_is_better, parameter="cat_metric")
         self.given = _names(conditional)
         self.features = (
             _names(features)
             if features is not None
-            else [c for c in data if c not in excluded and c not in self.given]
+            else [
+                c
+                for c in data
+                if c not in excluded and c not in self.given and c not in metric_columns
+            ]
         )
         cols = self.features + self.given
         if not self.features or len(set(cols)) != len(cols) or (set(self.features) & excluded):

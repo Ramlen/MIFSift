@@ -1,4 +1,4 @@
-# MIFSift 0.8.0 · Справочник API
+# MIFSift 0.8.1 · Справочник API
 
 <a id="contents"></a>
 
@@ -54,7 +54,7 @@
 
 **Руководства**
 
-[Таблица и цель](#data) · [Порядок и разбиения](#time) · [Условный отбор](#baseline) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
+[Пользовательские метрики](#custom_metrics) · [Таблица и цель](#data) · [Порядок и разбиения](#time) · [Условный отбор](#baseline) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
 
 <a id="start"></a>
 
@@ -64,7 +64,7 @@
 
 Отбирайте признаки для классификации, проверяйте пользу новых входов и сравнивайте методы на будущих периодах.
 
-**[quick_select](#quick_select)**. Получить решение по Average Precision и проверить его статус.
+**[quick_select](#quick_select)**. Получить решение по AP или своей метрике и проверить его статус.
 
 **[select](#select)**. Сопоставить оценки, интервалы и причины отказа по каждому входу.
 
@@ -92,7 +92,7 @@ print(r.audit[["decision", "baseline", "score", "gain"]])
 
 ### См. также
 
-[Таблица и цель](#data) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
+[Таблица и цель](#data) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
 
 <a id="quick_select"></a>
 
@@ -107,11 +107,11 @@ print(r.audit[["decision", "baseline", "score", "gain"]])
 ```python
 mifsift.quick_select(data, target, features=None, conditional=None, *,
     categorical=None, positive_label=None, baseline=None, baseline_kind='logit',
-    top_k=5, strategy='auto', budget=None, classic_max_rows=8192,
-    return_report=False, chronological=True, time_windows=3, on_failure='warn',
-    max_rows=200000, groups=None, split=None, device='auto', random_state=42,
-    p_value=False, n_bootstrap=999, filter_by_q=False, alpha=0.05,
-    confidence_level=0.95)
+    top_k=5, metric='ap', metric_data=None, greater_is_better=True,
+    strategy='auto', budget=None, classic_max_rows=8192, return_report=False,
+    chronological=True, time_windows=3, on_failure='warn', max_rows=200000,
+    groups=None, split=None, device='auto', random_state=42, p_value=False,
+    n_bootstrap=999, filter_by_q=False, alpha=0.05, confidence_level=0.95)
 ```
 
 ### Параметры
@@ -127,6 +127,9 @@ mifsift.quick_select(data, target, features=None, conditional=None, *,
 | `baseline` | `array-like \| model \| None` | `None` | Вектор внешних скоров в порядке строк или готовая модель на условных входах. При `None` база формируется внутри метода. Сохранённые прогнозы должны быть получены без доступа к меткам оцениваемых строк. |
 | `baseline_kind` | `str` | `'logit'` | Шкала переданного вектора. `logit` означает необработанный логарифм шансов, `probability` — вероятность от 0 до 1 с ограничением краёв перед логитом. |
 | `top_k` | `int` | `5` | Положительный верхний предел количества новых колонок в ответе. Отобранных признаков может оказаться меньше, вплоть до нуля. |
+| `metric` | `str \| Callable` | `'ap'` | Критерий сравнения предложений и проверки итогового набора. По умолчанию Average Precision. Своя функция принимает бинарные метки, вероятности события и именованные данные из `metric_data`. Допустимы `logloss`, `ap`, `pr_auc`, `roc_auc`, `precision_at_k` и `recall_at_fpr`. |
+| `metric_data` | `Mapping[str, str \| int \| array-like] \| None` | `None` | Именованные аргументы функции метрики. Например, `{'amount': 'transaction_sum'}` передаёт значения столбца как `amount=...`. Можно указать имя столбца, целочисленную позицию в NumPy, одномерный вектор или Series с тем же индексом. При `features=None` служебные столбцы исключаются из кандидатов. Чтобы также оценить их как признаки, включите их явно. |
+| `greater_is_better` | `bool` | `True` | Направление пользовательских метрик в этом запуске, включая `Config.cat_metric`. `True` означает максимизацию, `False` — минимизацию. Для встроенных имён направление фиксировано. Прирост всегда положителен при улучшении. |
 | `strategy` | `str` | `'auto'` | `auto` использует новый бюджетный турнир. `tournament` воспроизводит состав турнира 0.7. `search` включает вариант поиска 0.6. Подробный состав приведён на странице стратегий. |
 | `budget` | `int \| None` | `None` | Число первых методов из выбранного пула. В `auto` доступны 1–7, при `None` берутся все семь. В `tournament` доступны 1–6, при `None` берутся пять. В `search` число методов фиксировано. |
 | `classic_max_rows` | `int \| None` | `8192` | Лимит строк только для `sklearn_mi` и `extra_trees`. Подвыборка сохраняет классы. `None` отключает ограничение. На остальные селекторы лимит не распространяется. |
@@ -159,7 +162,11 @@ mifsift.quick_select(data, target, features=None, conditional=None, *,
 
 ### Где заканчивается проверка
 
-Быстрая проверка требует положительного прироста AP и положительного запаса после вычитания 1,64 блочной стандартной ошибки. Это эвристика устойчивости. Для оценки будущего качества оставьте следующий период за пределами отбора.
+Быстрая проверка требует положительного прироста выбранной метрики и положительного запаса после вычитания 1,64 блочной стандартной ошибки. По умолчанию используется AP. Это эвристика устойчивости. Для оценки будущего качества оставьте следующий период за пределами отбора.
+
+### Своя функция
+
+Для стоимости ошибок передайте `metric=fn` и `greater_is_better=False`. Связанные со строками величины укажите через `metric_data`. Порядок преобразования значений в выигрыш общий для подбора и контроля.
 
 ### Пример
 
@@ -175,7 +182,7 @@ print(result.audit[["decision", "baseline", "score", "gain"]])
 
 ### См. также
 
-[recommend](#recommend) · [Recommendation](#Recommendation) · [UnconfirmedSelectionWarning](#UnconfirmedSelectionWarning) · [audit](#audit) · [Порядок и разбиения](#time)
+[Пользовательские метрики](#custom_metrics) · [recommend](#recommend) · [Recommendation](#Recommendation) · [UnconfirmedSelectionWarning](#UnconfirmedSelectionWarning) · [audit](#audit) · [Порядок и разбиения](#time)
 
 <a id="select"></a>
 
@@ -191,9 +198,10 @@ print(result.audit[["decision", "baseline", "score", "gain"]])
 mifsift.select(data, target, features=None, conditional=None, *, method='mi',
     categorical=None, positive_label=None, baseline=None, baseline_kind='logit',
     cv=3, groups=None, device='auto', top_k=None, min_score=0.0,
-    min_positive_folds=1, selected_only=False, metric='logloss', p_value=False,
-    n_bootstrap=999, confidence_level=0.95, filter_by_q=False, n_permutations=0,
-    alpha=0.05, columns='all', random_state=42, config=None)
+    min_positive_folds=1, selected_only=False, metric='logloss',
+    metric_data=None, greater_is_better=True, p_value=False, n_bootstrap=999,
+    confidence_level=0.95, filter_by_q=False, n_permutations=0, alpha=0.05,
+    columns='all', random_state=42, config=None)
 ```
 
 ### Параметры
@@ -216,7 +224,9 @@ mifsift.select(data, target, features=None, conditional=None, *, method='mi',
 | `min_score` | `float` | `0.0` | Конечный неотрицательный порог. Оценка должна строго его превосходить. У разных метрик разные единицы. |
 | `min_positive_folds` | `int` | `1` | Минимум проверочных частей с положительным приростом для методов, которые его измеряют. Ноль отключает порог. |
 | `selected_only` | `bool` | `False` | Оставить в выводимой таблице только строки, одобренные отдельными селекторами. В `recommend` это меняет `report`, решение о наборе по-прежнему читается отдельно. |
-| `metric` | `str` | `'logloss'` | Метрика модельного прироста. Именованные методы метрик, например `ap`, сами устанавливают критерий. Допустимы `logloss`, `ap`, `pr_auc`, `roc_auc`, `precision_at_k` и `recall_at_fpr`. |
+| `metric` | `str \| Callable` | `'logloss'` | Метрика прироста у `tree`, `boost`, `permutation`, `newton`, `catboost` и `catboost_batch`. Можно передать функцию `fn(y_true, y_score, **kwargs)`. Именованные методы, например `ap`, сохраняют свой критерий. Допустимы `logloss`, `ap`, `pr_auc`, `roc_auc`, `precision_at_k` и `recall_at_fpr`. |
+| `metric_data` | `Mapping[str, str \| int \| array-like] \| None` | `None` | Именованные аргументы функции метрики. Например, `{'amount': 'transaction_sum'}` передаёт значения столбца как `amount=...`. Можно указать имя столбца, целочисленную позицию в NumPy, одномерный вектор или Series с тем же индексом. При `features=None` служебные столбцы исключаются из кандидатов. Чтобы также оценить их как признаки, включите их явно. |
+| `greater_is_better` | `bool` | `True` | Направление пользовательских метрик в этом запуске, включая `Config.cat_metric`. `True` означает максимизацию, `False` — минимизацию. Для встроенных имён направление фиксировано. Прирост всегда положителен при улучшении. |
 | `p_value` | `bool` | `False` | Вычислить p-value, q-value и интервалы. Печатается уведомление о дополнительных затратах. Эта опция сама по себе не включает отбор по значимости. |
 | `n_bootstrap` | `int` | `999` | Не менее двух повторов в имитационных ветках. При больших семействах гипотез проверьте, достаточно ли разрешения порядка `1 / (B + 1)`. |
 | `confidence_level` | `float` | `0.95` | Уровень двустороннего доверительного интервала строго между 0 и 1. Не задаёт порог FDR и не меняет интервал доли событий в профиле. |
@@ -234,6 +244,10 @@ mifsift.select(data, target, features=None, conditional=None, *, method='mi',
 ### Сначала определите вопрос
 
 Для связи без модели используйте `mi`. Для прямого ранжирования по числу — `raw_ap`. Для изменения AP после обучения поправки — `ap`. Это три разных оценки, даже если на входе одни данные.
+
+### Пользовательская метрика
+
+В модельных методах `metric=fn` меняет критерий сравнения прогнозов. Оценка `score` равна `delta_custom`. Методы связи с целью, прямые показатели ранжирования и именованные метрики сохраняют собственную шкалу.
 
 ### Как формируется selected
 
@@ -258,7 +272,7 @@ print(table[["method", "feature", "score", "selected", "reason"]])
 
 ### См. также
 
-[METHODS](#METHODS) · [Config](#Config) · [report](#report) · [ranking](#ranking) · [Значимость и интервалы](#inference) · [recommend](#recommend)
+[Пользовательские метрики](#custom_metrics) · [METHODS](#METHODS) · [Config](#Config) · [report](#report) · [ranking](#ranking) · [Значимость и интервалы](#inference) · [recommend](#recommend)
 
 <a id="recommend"></a>
 
@@ -275,11 +289,11 @@ mifsift.recommend(data, target, features=None, conditional=None, *, method=None,
     strategy='search', elimination=False, chronological=None, time_windows=3,
     on_failure='warn', categorical=None, positive_label=None, baseline=None,
     baseline_kind='logit', cv=3, groups=None, device='auto', top_k=5,
-    shortlist_size=12, final_metric='ap', final_model='auto', min_gain=0.0,
-    stability=0.0, stability_blocks=5, split=None, p_value=False,
-    n_bootstrap=999, confidence_level=0.95, filter_by_q=False, alpha=0.05,
-    selected_only=False, columns='all', random_state=42, config=None,
-    **screen_options)
+    shortlist_size=12, final_metric='ap', metric_data=None,
+    greater_is_better=True, final_model='auto', min_gain=0.0, stability=0.0,
+    stability_blocks=5, split=None, p_value=False, n_bootstrap=999,
+    confidence_level=0.95, filter_by_q=False, alpha=0.05, selected_only=False,
+    columns='all', random_state=42, config=None, **screen_options)
 ```
 
 ### Параметры
@@ -305,7 +319,9 @@ mifsift.recommend(data, target, features=None, conditional=None, *, method=None,
 | `device` | `str` | `'auto'` | `auto` выбирает доступное устройство поддерживаемой операции. Явно доступны `cpu`, `cuda`, `cuda:0`, список вида `cuda:0,2` и `mps` для совместимых путей PyTorch. |
 | `top_k` | `int` | `5` | Положительный верхний предел количества новых колонок в ответе. Отобранных признаков может оказаться меньше, вплоть до нуля. |
 | `shortlist_size` | `int` | `12` | Положительное число кандидатов для углублённого сравнения после первичного рейтинга. Финальный предел задаёт `top_k`. |
-| `final_metric` | `str` | `'ap'` | Критерий сравнения наборов и контроля. Для редких событий обычно подходит Average Precision. Допустимы `logloss`, `ap`, `pr_auc`, `roc_auc`, `precision_at_k` и `recall_at_fpr`. |
+| `final_metric` | `str \| Callable` | `'ap'` | Критерий сравнения наборов и отдельного контроля. Передайте имя или функцию на бинарных метках и вероятностях события. Для редких событий обычно подходит Average Precision. Параметр `metric` управляет первичным отбором отдельно. Допустимы `logloss`, `ap`, `pr_auc`, `roc_auc`, `precision_at_k` и `recall_at_fpr`. |
+| `metric_data` | `Mapping[str, str \| int \| array-like] \| None` | `None` | Именованные аргументы функции метрики. Например, `{'amount': 'transaction_sum'}` передаёт значения столбца как `amount=...`. Можно указать имя столбца, целочисленную позицию в NumPy, одномерный вектор или Series с тем же индексом. При `features=None` служебные столбцы исключаются из кандидатов. Чтобы также оценить их как признаки, включите их явно. |
+| `greater_is_better` | `bool` | `True` | Направление пользовательских метрик в этом запуске, включая `Config.cat_metric`. `True` означает максимизацию, `False` — минимизацию. Для встроенных имён направление фиксировано. Прирост всегда положителен при улучшении. |
 | `final_model` | `str` | `'auto'` | `auto` предпочитает доступный CatBoost, иначе используется `boost`. Явный выбор `boost` или `catboost` фиксирует тип проверяющей модели. |
 | `min_gain` | `float` | `0.0` | Неотрицательная цена усложнения в единицах итоговой метрики. Используется при выборе и проверке улучшения. При нуле требуется положительный эффект. |
 | `stability` | `float` | `0.0` | Неотрицательный множитель стандартной ошибки в консервативной оценке улучшения. Чем он больше, тем выше штраф за неустойчивые результаты. |
@@ -320,7 +336,7 @@ mifsift.recommend(data, target, features=None, conditional=None, *, method=None,
 | `columns` | `str \| Sequence[str]` | `'all'` | `all` сохраняет доступные поля, `compact` даёт краткий отчёт. Можно передать непустой список существующих имён без повторов. Для графиков сохраните поля идентификации и ранга. |
 | `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
 | `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
-| `**screen_options` | `keyword arguments` | `—` | Дополнительные аргументы `select` для первичного отбора, например `min_score`, `min_positive_folds`, `metric` или `n_permutations`. |
+| `**screen_options` | `keyword arguments` | `—` | Дополнительные аргументы `select` для первичного отбора, например `min_score`, `min_positive_folds`, `metric` или `n_permutations`. Для модельного скрининга можно передать `metric=fn` независимо от `final_metric`. |
 
 ### Результат
 
@@ -342,6 +358,10 @@ mifsift.recommend(data, target, features=None, conditional=None, *, method=None,
 
 Набор фиксируется до контроля. Провал этого набора не даёт оснований выбрать на том же контроле следующий. Для сравнения многократных экспериментов выделите ещё один независимый тест.
 
+### Разные цели отбора и контроля
+
+Параметр `metric` передаётся модельным селекторам на первом этапе. Параметр `final_metric` задаёт общую шкалу сравнения предложений и последующего контроля. Например, можно ранжировать по изменению log-loss и сравнивать наборы по средней стоимости ошибок.
+
 ### Пример
 
 Используется [таблица из примера](#data).
@@ -358,7 +378,7 @@ print(choice.confirmed_features)
 
 ### См. также
 
-[Стратегии выбора набора](#strategies) · [Recommendation](#Recommendation) · [Порядок и разбиения](#time) · [Условный отбор](#baseline) · [audit](#audit) · [search](#search) · [overview](#overview)
+[Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Recommendation](#Recommendation) · [Порядок и разбиения](#time) · [Условный отбор](#baseline) · [audit](#audit) · [search](#search) · [overview](#overview)
 
 <a id="visualize"></a>
 
@@ -546,7 +566,7 @@ print(plans["sklearn"], plans["torch"], plans["catboost"])
 
 [`catboost_batch`](#catboost_batch) · Достройка CatBoost одной пачкой · классов 2
 
-Для tree, boost и permutation при числе классов больше двух доступна только logloss.
+Для tree, boost и permutation при числе классов больше двух доступны logloss и пользовательская метрика на матрице вероятностей.
 
 ### Нейронные критерии
 
@@ -1892,7 +1912,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 Проверка простых порогов и взаимодействий по одному добавляемому кандидату.
 
-2–128 классов · при числе классов > 2 только logloss · CPU · trees
+2–128 классов · при числе классов > 2 доступны logloss и функция · CPU · trees
 
 ### Как вычисляется score
 
@@ -1909,6 +1929,10 @@ print(table[['feature', 'score', 'selected', 'reason']])
 ### Как интерпретировать
 
 Одна граница дерева может меняться от разбиения к разбиению. Проверьте `positive_folds`, `fold_std` и устойчивость выбора категории.
+
+### Собственная шкала
+
+Задайте `metric=fn` и передайте дополнительные данные через `metric_data`. Для минимизации установите `greater_is_better=False`. Значение `score` совпадает с направленным выигрышем `delta_custom`. Для этой проверки доступен парный бутстреп.
 
 ### Пример
 
@@ -1936,7 +1960,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 ### См. также
 
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [boost](#boost) · [newton](#newton) · [Config](#Config)
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [boost](#boost) · [newton](#newton) · [Пользовательские метрики](#custom_metrics) · [Config](#Config)
 
 <a id="boost"></a>
 
@@ -1948,7 +1972,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 Сравнение моделей HistGradientBoosting с кандидатом и без него на одинаковых частях.
 
-2–128 классов · при числе классов > 2 только logloss · CPU · trees
+2–128 классов · при числе классов > 2 доступны logloss и функция · CPU · trees
 
 ### Как вычисляется score
 
@@ -1965,6 +1989,10 @@ print(table[['feature', 'score', 'selected', 'reason']])
 ### Как интерпретировать
 
 Для каждой колонки требуется самостоятельная проверка. Предварительно сократите список при большом числе входов. Для общей модели со всеми кандидатами используйте `permutation`.
+
+### Собственная шкала
+
+Задайте `metric=fn` и передайте дополнительные данные через `metric_data`. Для минимизации установите `greater_is_better=False`. Значение `score` совпадает с направленным выигрышем `delta_custom`. Для этой проверки доступен парный бутстреп.
 
 ### Пример
 
@@ -1995,7 +2023,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 ### См. также
 
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [tree](#tree) · [permutation](#permutation) · [catboost](#catboost) · [Config](#Config)
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [tree](#tree) · [permutation](#permutation) · [catboost](#catboost) · [Пользовательские метрики](#custom_metrics) · [Config](#Config)
 
 <a id="newton"></a>
 
@@ -2025,6 +2053,10 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 Малый бюджет проверяет полезность простой поправки. Эффекты сложных взаимодействий могут остаться незамеченными. Для проверки конкретной метрики можно указать её именем метода.
 
+### Собственная шкала
+
+Задайте `metric=fn` и передайте дополнительные данные через `metric_data`. Для минимизации установите `greater_is_better=False`. Значение `score` совпадает с направленным выигрышем `delta_custom`. Для этой проверки доступен парный бутстреп.
+
 ### Пример
 
 Используется [таблица из примера](#data).
@@ -2051,7 +2083,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 ### См. также
 
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [ap](#ap) · [boost](#boost) · [catboost](#catboost) · [Config](#Config)
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [ap](#ap) · [boost](#boost) · [catboost](#catboost) · [Пользовательские метрики](#custom_metrics) · [Config](#Config)
 
 <a id="catboost"></a>
 
@@ -2081,6 +2113,10 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 Обновление не меняет переданный объект модели. Изменение калибровки может снижать log-loss само по себе, поэтому проверьте `calibrated_delta_logloss` и `reason`.
 
+### Собственная шкала
+
+Задайте `metric=fn` и передайте дополнительные данные через `metric_data`. Для минимизации установите `greater_is_better=False`. Значение `score` совпадает с направленным выигрышем `delta_custom`. Для этой проверки доступен парный бутстреп.
+
 ### Пример
 
 Используется [таблица из примера](#data).
@@ -2106,7 +2142,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 ### См. также
 
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [catboost_batch](#catboost_batch) · [newton](#newton) · [Условный отбор](#baseline) · [Config](#Config)
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [catboost_batch](#catboost_batch) · [newton](#newton) · [Условный отбор](#baseline) · [Пользовательские метрики](#custom_metrics) · [Config](#Config)
 
 <a id="catboost_batch"></a>
 
@@ -2136,6 +2172,10 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 `batch_no_gain` блокирует индивидуальный отбор при отсутствии общей пользы. Перестановочная важность отличается от выигрыша при добавлении одного входа.
 
+### Собственная шкала
+
+Задайте `metric=fn` и передайте дополнительные данные через `metric_data`. Для минимизации установите `greater_is_better=False`. Значение `score` совпадает с направленным выигрышем `delta_custom`. Для этой проверки доступен парный бутстреп.
+
 ### Пример
 
 Используется [таблица из примера](#data).
@@ -2162,7 +2202,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 ### См. также
 
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [catboost](#catboost) · [permutation](#permutation) · [Условный отбор](#baseline) · [Config](#Config)
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [catboost](#catboost) · [permutation](#permutation) · [Условный отбор](#baseline) · [Пользовательские метрики](#custom_metrics) · [Config](#Config)
 
 <a id="permutation"></a>
 
@@ -2174,7 +2214,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 Насколько совместный HistGradientBoosting зависит от входа на строках, которых модель не видела при обучении.
 
-2–128 классов · при числе классов > 2 только logloss · CPU · trees
+2–128 классов · при числе классов > 2 доступны logloss и функция · CPU · trees
 
 ### Как вычисляется score
 
@@ -2191,6 +2231,10 @@ print(table[['feature', 'score', 'selected', 'reason']])
 ### Как интерпретировать
 
 При отсутствии выигрыша у всего блока кандидат не проходит. Взаимозаменяемые входы могут маскировать важность друг друга. Перестановка между строками не сохраняет временные и причинные зависимости.
+
+### Собственная шкала
+
+Задайте `metric=fn` и передайте дополнительные данные через `metric_data`. Для минимизации установите `greater_is_better=False`. Значение `score` совпадает с направленным выигрышем `delta_custom`. Для этой проверки доступен парный бутстреп.
 
 ### Пример
 
@@ -2222,7 +2266,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 ### См. также
 
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [extra_trees](#extra_trees) · [boost](#boost) · [catboost_batch](#catboost_batch) · [Config](#Config)
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [extra_trees](#extra_trees) · [boost](#boost) · [catboost_batch](#catboost_batch) · [Пользовательские метрики](#custom_metrics) · [Config](#Config)
 
 <a id="mine"></a>
 
@@ -2411,7 +2455,7 @@ mifsift.Config(bins=16, max_categories=64, bin_sample=200000, max_strata=128,
 | `cat_permutations` | `int` | `3` | Положительное число перестановок для усреднения кодировок при `cat_order='random'`. Не меняет порядок временной схемы. |
 | `cat_onehot_limit` | `int` | `12` | Положительная верхняя граница размера словаря индикаторов, не более 254. Ограничивает расширение входа при one-hot. |
 | `cat_pilot_size` | `int` | `50000` | Положительное ограничение размера обучающей части для пилотного сравнения кодировок в режиме `auto`. |
-| `cat_metric` | `str` | `'ap'` | Критерий сравнительной проверки кодировок. `ap`, `logloss` или `roc_auc`. Не меняет метрику окончательного контроля набора. |
+| `cat_metric` | `str \| Callable` | `'ap'` | Критерий сравнения кодировок при `cat_encoding='auto'`. Принимает `ap`, `logloss`, `roc_auc` или функцию. Дополнительные векторы и направление функции задаются через `metric_data` и `greater_is_better` на уровне вызова. Для итогового контроля критерий выбирается отдельно. |
 | `mrmr_variant` | `str` | `'normalized'` | `normalized` умножает релевантность на остаток после нормированной избыточности. `mid` использует разность релевантности и средней взаимной информации с уже принятыми признаками. |
 | `mrmr_trace` | `bool` | `False` | Сохранять дополнительные сведения о составляющих критерия mRMR. Используйте при разборе причин отклонения и приближений. |
 | `gate_regularizer` | `str` | `'ratio'` | Штраф MINERVA. `ratio` использует L1/L2 и радиус. `interval` штрафует выход за отрезок, `interval_l1` добавляет L1, `segment_l2` задаёт совместное ограничение через расстояния до концов отрезка. `none` отключает штраф. |
@@ -2448,7 +2492,7 @@ print(report[["feature", "mi", "score"]])
 
 ### См. также
 
-[Config.temporal](#Config.temporal) · [Таблица и цель](#data) · [Устройства и ограничения](#compute) · [Значимость и интервалы](#inference) · [mi](#mi) · [minerva](#minerva)
+[Пользовательские метрики](#custom_metrics) · [Config.temporal](#Config.temporal) · [Таблица и цель](#data) · [Устройства и ограничения](#compute) · [Значимость и интервалы](#inference) · [mi](#mi) · [minerva](#minerva)
 
 <a id="Recommendation"></a>
 
@@ -2891,6 +2935,10 @@ mifsift.MIFSiftSelector(method=None, *, top_k=5, mode='select', features=None,
 
 При пустой маске `transform` выдаёт предупреждение и матрицу нулевой ширины. Заранее предусмотрите базовую модель или фиксированные условные колонки.
 
+### Построчные данные метрики
+
+Передавайте `options={'metric': fn, 'metric_data': {'amount': 'amount'}, 'greater_is_better': False}` для модельного отбора или быстрого режима. Для контроля в `recommend` укажите `final_metric`. При внешней кросс-валидации указывайте столбцы X по имени, чтобы каждая обучающая часть содержала только свои строки. Сигнатура `fit` при этом не меняется.
+
 ### Пример
 
 Используется [таблица из примера](#data).
@@ -2912,7 +2960,7 @@ print(pipe.predict_proba(X.iloc[1900:])[:3, 1])
 
 ### См. также
 
-[MIFSiftSelector.fit](#MIFSiftSelector.fit) · [MIFSiftSelector.fit_transform](#MIFSiftSelector.fit_transform) · [MIFSiftSelector.transform](#MIFSiftSelector.transform) · [MIFSiftSelector.get_support](#MIFSiftSelector.get_support) · [MIFSiftSelector.get_feature_names_out](#MIFSiftSelector.get_feature_names_out) · [MIFSiftSelector.inverse_transform](#MIFSiftSelector.inverse_transform) · [MIFSiftSelector.get_params](#MIFSiftSelector.get_params) · [MIFSiftSelector.set_params](#MIFSiftSelector.set_params) · [MIFSiftSelector.set_output](#MIFSiftSelector.set_output) · [MIFSiftSelector.get_metadata_routing](#MIFSiftSelector.get_metadata_routing) · [MIFSiftSelector.set_fit_request](#MIFSiftSelector.set_fit_request) · [select](#select) · [recommend](#recommend) · [quick_select](#quick_select)
+[Пользовательские метрики](#custom_metrics) · [MIFSiftSelector.fit](#MIFSiftSelector.fit) · [MIFSiftSelector.fit_transform](#MIFSiftSelector.fit_transform) · [MIFSiftSelector.transform](#MIFSiftSelector.transform) · [MIFSiftSelector.get_support](#MIFSiftSelector.get_support) · [MIFSiftSelector.get_feature_names_out](#MIFSiftSelector.get_feature_names_out) · [MIFSiftSelector.inverse_transform](#MIFSiftSelector.inverse_transform) · [MIFSiftSelector.get_params](#MIFSiftSelector.get_params) · [MIFSiftSelector.set_params](#MIFSiftSelector.set_params) · [MIFSiftSelector.set_output](#MIFSiftSelector.set_output) · [MIFSiftSelector.get_metadata_routing](#MIFSiftSelector.get_metadata_routing) · [MIFSiftSelector.set_fit_request](#MIFSiftSelector.set_fit_request) · [select](#select) · [recommend](#recommend) · [quick_select](#quick_select)
 
 <a id="MIFSiftSelector.fit"></a>
 
@@ -3443,6 +3491,10 @@ print(r.attrs["mifsift"])
 
 | Имя | Интерпретация |
 |---|---|
+| `metric_name` `greater_is_better` | Имя пользовательской метрики и признак максимизации. При минимизации меньший уровень лучше, а положительный выигрыш по-прежнему означает улучшение. |
+| `custom` `base_custom` | Значения функции на прогнозе с кандидатом и на прогнозе для сравнения. В перестановочном методе второе значение относится к нарушенному входу. |
+| `delta_custom` | Средний прирост в единицах функции. При максимизации это `custom − base_custom`, при минимизации — `base_custom − custom`. В модельном отчёте соответствует `score` при `metric='delta_custom'`. |
+| `batch_delta_custom` `original_custom` | Для совместной модели — выигрыш всего блока и значение функции у базы до добавления блока. |
 | `folds` `positive_folds` `fold_std` | Количество проверок, число положительных эффектов и выборочное стандартное отклонение эффекта по частям. |
 | `comparison` | Вид сравнения, например добавление одного входа или перестановка в общей модели. |
 | `logloss` `roc_auc` `ap` `pr_auc` `precision_at_k` `recall_at_fpr` | Значения качества модели с входом. Метрики ранжирования зависят от `extra_metrics` и запрошенного критерия. |
@@ -3569,9 +3621,10 @@ print(r.overview[['method', 'features', 'gain', 'window_gains']])
 
 | Имя | Интерпретация |
 |---|---|
+| `metric_name` `greater_is_better` | Имя пользовательской метрики и признак максимизации. При минимизации меньший уровень лучше, а положительный выигрыш по-прежнему означает улучшение. |
 | `switch_allowed` | Разрешена ли смена ориентира. При `chronological=True` и `time_windows>1` дополнительный претендент должен не проиграть ни на одном из минимум двух фактически полученных окон. При нехватке окон он остаётся только в отчёте. |
 | `reference_method` | Лучший из доступных непустых исходных участников быстрого турнира. Его прогноз используется как ориентир для двух дополнительных претендентов. |
-| `switch_se` `switch_blocks` | Парная стандартная ошибка разности AP относительно ориентира и число использованных блоков. В `auto` эта ошибка вычитается у двух дополнительных претендентов при выборе победителя. |
+| `switch_se` `switch_blocks` | Парная стандартная ошибка разности выбранной метрики относительно ориентира и число использованных блоков. В `auto` эта ошибка вычитается у двух дополнительных претендентов при выборе победителя. |
 | `method` | Источник предложения или служебное имя сравнения. |
 | `features` | Состав предложения на соответствующем этапе. |
 | `baseline` `score` `gain` | Метрика опорного прогноза, метрика предложения и выигрыш в положительном направлении. |
@@ -3613,9 +3666,10 @@ print(r.search[['step', 'action', 'features', 'gain']].head())
 
 | Имя | Интерпретация |
 |---|---|
+| `metric_name` `greater_is_better` | Имя пользовательской метрики и признак максимизации. При минимизации меньший уровень лучше, а положительный выигрыш по-прежнему означает улучшение. |
 | `switch_allowed` | Разрешена ли смена ориентира. При `chronological=True` и `time_windows>1` дополнительный претендент должен не проиграть ни на одном из минимум двух фактически полученных окон. При нехватке окон он остаётся только в отчёте. |
 | `reference_method` | Лучший из доступных непустых исходных участников быстрого турнира. Его прогноз используется как ориентир для двух дополнительных претендентов. |
-| `switch_se` `switch_blocks` | Парная стандартная ошибка разности AP относительно ориентира и число использованных блоков. В `auto` эта ошибка вычитается у двух дополнительных претендентов при выборе победителя. |
+| `switch_se` `switch_blocks` | Парная стандартная ошибка разности выбранной метрики относительно ориентира и число использованных блоков. В `auto` эта ошибка вычитается у двух дополнительных претендентов при выборе победителя. |
 | `method` | Источник предложения или служебное имя сравнения. |
 | `features` | Состав предложения на соответствующем этапе. |
 | `baseline` `score` `gain` | Метрика опорного прогноза, метрика предложения и выигрыш в положительном направлении. |
@@ -3624,6 +3678,7 @@ print(r.search[['step', 'action', 'features', 'gain']].head())
 | `n_scored` `positives` | Строки оценки и число событий в них. |
 | `prefix` | Рассматриваемая длина начального отрезка рейтинга. Реальных входов может быть меньше. |
 | `eliminated` | Участник исключён до окончания полного турнира. |
+| `metric` | При сравнении предложений по функции — `custom`. Название и направление доступны в `metric_name` и `greater_is_better`. |
 | `step` `action` | Номер шага и операция, например добавление, исключение или оценка участника. |
 | `window` `weight` | Номер текущего окна и его вес. |
 | `n_train` | Число доступных для обучения строк к этому шагу. |
@@ -3656,6 +3711,7 @@ print(r.confirmed_features)
 
 | Имя | Интерпретация |
 |---|---|
+| `metric_name` `greater_is_better` | Имя пользовательской метрики и признак максимизации. При минимизации меньший уровень лучше, а положительный выигрыш по-прежнему означает улучшение. |
 | `decision` | Итог. `confirmed` — набор подтверждён, `provisional` — предварительный ответ с предупреждением, `rejected` — добавление отклонено, `empty` — предложения нет. |
 | `decision_reason` | Причина решения. Сравните с `status` и при быстром отборе с `quick_reason`. |
 | `confirmed` `fallback` | Подтверждён ли набор и разрешён ли фактический возврат предварительного ответа. |
@@ -3663,7 +3719,7 @@ print(r.confirmed_features)
 | `on_failure` `weak_tuning` | Политика отказа и флаг слабого результата на стадии подбора. |
 | `features` | Предложение, которое проверялось на контроле. При отказе оно сохраняется для диагностики. |
 | `model` `metric` | Проверяющая модель и метрика качества. |
-| `baseline` `score` `gain` | Метрика базы, качество предложения и прирост на контроле. Для log-loss прирост равен снижению потери. |
+| `baseline` `score` `gain` | Значения у базы и предложения, затем направленный прирост на контроле. При `metric='custom'` это исходные единицы функции. Для log-loss и других минимизируемых критериев прирост равен снижению потери. |
 | `frozen_score` `gain_vs_frozen` | Метрика внешнего неизменённого прогноза и выигрыш относительно него. При переданном скоре для подтверждения нужен также положительный выигрыш по этому сравнению. |
 | `strategy` `winner` `winning_prefix` | Режим формирования предложения, метод-победитель и выбранная длина его списка, если применимо. |
 | `elimination` `n_eliminated` | Включён ли промежуточный отсев и сколько участников исключено. |
@@ -3726,6 +3782,80 @@ print(v.profiles["amount"].curves["higher"]["ap"])
 ### См. также
 
 [visualize](#visualize) · [FeatureReport.plot](#FeatureReport.plot) · [FeatureReport.to_html](#FeatureReport.to_html)
+
+<a id="custom_metrics"></a>
+
+## Пользовательские метрики
+
+[К оглавлению](#contents)
+
+Передайте функцию, если решение зависит от суммы потерь, стоимости проверки, полезности верхней части рейтинга или другой прикладной величины. По умолчанию большая оценка считается лучшей. Для минимизации потерь задайте `greater_is_better=False`.
+
+### Сигнатура функции
+
+Вызов имеет вид `fn(y_true, y_score, *, amount=...)`. Два первых аргумента передаются по позиции. В бинарной задаче `y_true` содержит 0 и 1 с учётом `positive_label`, а `y_score` — одномерные вероятности события. Если ваша функция использует порог, примените его к вероятностям внутри функции.
+
+### Что возвращать
+
+Верните одно конечное вещественное число на оценочную выборку. Допускаются отрицательные значения и шкалы за пределами [0, 1]. Булева метка, массив оценок по строкам, NaN и бесконечность недопустимы. Массив вероятностей доступен только для чтения. Средняя стоимость на операцию сопоставима на окнах разной длины. Суммарная стоимость зависит и от размера окна.
+
+### Какие строки увидит метрика
+
+В `metric_data` ключ задаёт корректное имя аргумента Python, а значение — столбец, Series с совпадающим индексом или одномерный вектор исходной длины. Для NumPy допустим номер столбца. Библиотека выбирает строки синхронно с целями и прогнозами. Пропуски в дополнительных данных передаются как есть. Обработайте их заранее либо внутри функции. Не замыкайте в функции вектор на всю историю. Зафиксированные заранее константы, например стоимость проверки, удобно задавать через `functools.partial` или замыкание.
+
+### Служебные данные и признаки
+
+Столбцы из `metric_data` исключаются из автоматического списка кандидатов при передаче по имени либо как совпадающая Series с тем же именем. У отдельного массива нет привязки к столбцу. Чтобы также оценить служебный столбец, укажите его в `features` явно. Если информация становится известна только после события, используйте её исключительно при оценке качества. В конвейере scikit-learn передавайте имена столбцов через `MIFSiftSelector(options=...)`.
+
+### Три уровня выбора
+
+Для `select` параметр `metric` меняет оценку у `tree`, `boost`, `permutation`, `newton`, `catboost` и `catboost_batch`. В `recommend` сравнение наборов задаёт `final_metric`, а `metric` действует на модельные селекторы. У `quick_select` за проверку наборов отвечает `metric`. В `Config.cat_metric` можно отдельно задать функцию для выбора кодировки. Функции одного вызова используют общие `metric_data` и `greater_is_better`.
+
+### Многоклассовая цель
+
+В `select` для `tree`, `boost` и `permutation` при K > 2 метки кодируются числами от 0 до K−1 в порядке отсортированных классов. Второй аргумент содержит матрицу вероятностей формы (n, K). Вероятность истинного класса можно получить как `y_score[np.arange(len(y_true)), y_true]`.
+
+### Как читать результат
+
+При стоимости базы 12 и стоимости предложения 8 выигрыш составляет +4. В `select` смотрите `base_custom`, `custom` и `delta_custom`. В `audit` это `baseline`, `score` и `gain` при `metric='custom'`. Направление встроенных строковых критериев фиксировано независимо от `greater_is_better`. Для log-loss меньшее значение всегда лучше.
+
+### Проверка неопределённости
+
+При `p_value=True` парный бутстреп использует одни и те же повторно выбранные строки для обеих сторон сравнения. Интервал относится к выигрышу в исходных единицах функции и не ограничен отрезком [−1, 1]. Подготовьте функцию к повторным вызовам, совпадающим строкам и малым выборкам. Модель при этом остаётся фиксированной.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+# Условная стоимость одного пропуска и стоимость каждой проверки.
+events = df.assign(amount=df["amount"].fillna(0.0))
+
+def mean_cost(y_true, y_score, *, amount):
+    review = y_score >= 0.10
+    missed = (y_true == 1) & ~review
+    return float(np.mean(2.0 * review + amount * missed))
+
+options = dict(metric_data={"amount": "amount"}, greater_is_better=False)
+table = ms.select(events, "fraud", method="boost", metric=mean_cost, **options)
+print(table[["feature", "base_custom", "custom", "delta_custom"]])
+
+result = ms.quick_select(
+    events, "fraud", metric=mean_cost, return_report=True, **options
+)
+print(result.audit[["metric_name", "baseline", "score", "gain", "decision"]])
+
+# Для модели сравним наборы по стоимости, а отдельные признаки по log-loss.
+compare = ms.recommend(
+    events, "fraud", method=["mi", "boost"], metric="logloss",
+    final_metric=mean_cost, final_model="boost", **options
+)
+print(compare.overview[["method", "metric_name", "gain"]])
+```
+
+### См. также
+
+[select](#select) · [quick_select](#quick_select) · [recommend](#recommend) · [MIFSiftSelector](#MIFSiftSelector) · [Config](#Config) · [report](#report) · [audit](#audit) · [Значимость и интервалы](#inference)
 
 <a id="data"></a>
 
@@ -3888,11 +4018,11 @@ print(r.audit[["gain", "gain_vs_frozen", "decision"]])
 
 ### Выбор в auto
 
-Лучший непустой набор среди `mi`, `anova`, `jmi`, `mrmr` и `hellinger` становится ориентиром `reference_method`. У `extra_trees` и `sklearn_mi` из прироста вычитается одна парная стандартная ошибка разности AP с ориентиром. Для неё требуются 2–5 блоков с не менее чем пятью наблюдениями каждого класса в блоке. При недостатке данных поправка равна нулю. Проверьте `switch_se`, `switch_blocks` и `penalized_gain` в сравнении участников.
+Лучший непустой набор среди `mi`, `anova`, `jmi`, `mrmr` и `hellinger` становится ориентиром `reference_method`. У `extra_trees` и `sklearn_mi` из прироста вычитается одна парная стандартная ошибка разности выбранной метрики с ориентиром. Для неё требуются 2–5 блоков с не менее чем пятью наблюдениями каждого класса в блоке. При недостатке данных поправка равна нулю. Проверьте `switch_se`, `switch_blocks` и `penalized_gain` в сравнении участников.
 
 ### quick_select · tournament и search
 
-В режиме `tournament` пул 0.7 состоит из `mi`, `anova`, `jmi`, `mrmr`, `hellinger`, `raw_ap`. При `budget=None` берутся первые пять. Режим `search` использует `mi`, `hellinger`, `raw_ap` и `anova`. Качество быстрой проверки оценивается по AP.
+В режиме `tournament` пул 0.7 состоит из `mi`, `anova`, `jmi`, `mrmr`, `hellinger`, `raw_ap`. При `budget=None` берутся первые пять. Режим `search` использует `mi`, `hellinger`, `raw_ap` и `anova`. Качество быстрой проверки оценивается по выбранной метрике, по умолчанию AP.
 
 ### recommend · search
 

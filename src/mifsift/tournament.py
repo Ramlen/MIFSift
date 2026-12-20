@@ -161,13 +161,13 @@ def compete(
         if conditional and d.base_margin is not None:
             frozen = judge.measure(binary(expit(d.base_margin[validation])))
             # A correction must improve on the stronger reference in each window.
-            base = (min if metric == "logloss" else max)(base, frozen)
+            base = (max if d.objective.greater_is_better else min)(base, frozen)
         positives = int(d.y[validation].sum())
         for method, names in options.items():
             for prefix in prefixes:
                 selected = names[:prefix]
                 score = judge.score(selected)
-                delta = (base - score) if metric == "logloss" else (score - base)
+                delta = d.objective.delta(base, score)
                 row = dict(
                     step=len(trace),
                     action="validate",
@@ -253,7 +253,14 @@ def budgeted(
     result = discover(screen, True)
     report, _, duplicate, _ = result
     judge = Evaluator(
-        d, screen, tune, model, plan, "ap", blocks=5 if guard else 1, time_windows=windows
+        d,
+        screen,
+        tune,
+        model,
+        plan,
+        d.objective.key,
+        blocks=5 if guard else 1,
+        time_windows=windows,
     )
     trace, summary = [], []
     weights = tuple(judge.weights) or (1.0,)
@@ -284,7 +291,7 @@ def budgeted(
                 **row,
                 family=FAMILY[method],
                 model=model,
-                metric="ap",
+                metric=d.objective.key,
                 mean_size=len(names),
                 window_features=(names,) * len(weights),
                 block_se=se,

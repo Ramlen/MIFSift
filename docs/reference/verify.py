@@ -5,6 +5,7 @@ import tempfile
 from contextlib import redirect_stdout
 from io import StringIO
 
+import numpy as np
 from catalog import DATA
 from pages import build_pages
 from reports import REASONS, TABLES
@@ -64,6 +65,135 @@ def scenarios(df):
     print(f"Checked {len(ms.METHODS)} selectors and 4 recommendation scenarios.")
 
 
+def custom_scenarios(df):
+    """Keep the examples aligned with the actual callback and report contracts."""
+    data = df.assign(amount=df.amount.fillna(0.0))
+    cfg = ms.Config(iterations=3, repeats=2)
+
+    def cost(y_true, y_score, *, amount):
+        assert y_true.ndim == y_score.ndim == amount.ndim == 1
+        assert len(y_true) == len(y_score) == len(amount)
+        assert np.all((y_score >= 0.0) & (y_score <= 1.0))
+        return float(np.mean((1 + amount) * (y_true - y_score) ** 2))
+
+    options = dict(metric_data={"amount": "amount"}, greater_is_better=False)
+    screening = ms.select(
+        data,
+        "fraud",
+        method=["tree", "boost", "newton", "catboost", "catboost_batch", "permutation"],
+        metric=cost,
+        device="cpu",
+        cv=2,
+        config=cfg,
+        p_value=True,
+        n_bootstrap=16,
+        **options,
+    )
+    validate(screening, "report")
+    assert "amount" not in set(screening.feature)
+    assert screening.metric.eq("delta_custom").all()
+    assert screening.metric_name.eq("cost").all()
+    assert not screening.greater_is_better.any()
+    np.testing.assert_allclose(screening.score, screening.delta_custom, atol=1e-10)
+    np.testing.assert_allclose(
+        screening.delta_custom, screening.base_custom - screening.custom, atol=1e-10
+    )
+
+    final = ms.recommend(
+        data,
+        "fraud",
+        method=["mi", "boost"],
+        metric="logloss",
+        final_metric=cost,
+        final_model="boost",
+        cv=2,
+        device="cpu",
+        config=cfg,
+        **options,
+    )
+    for key in ("report", "ranking", "overview", "search", "audit"):
+        validate(getattr(final, key), key)
+    for frame in (final.overview, final.search, final.audit):
+        assert frame.metric.eq("custom").all()
+        assert frame.metric_name.eq("cost").all()
+        assert not frame.greater_is_better.any()
+    row = final.audit.iloc[0]
+    assert row.metric == "custom" and row.metric_name == "cost"
+    np.testing.assert_allclose(row.gain, row.baseline - row.score, atol=1e-10)
+    quick = ms.quick_select(
+        data,
+        "fraud",
+        features=["velocity", "channel", "noise"],
+        return_report=True,
+        metric=cost,
+        metric_data={"amount": data.amount},
+        greater_is_better=False,
+        device="cpu",
+        max_rows=1500,
+        budget=2,
+        on_failure="reject",
+    )
+    for key in ("report", "ranking", "overview", "search", "audit"):
+        validate(getattr(quick, key), key)
+    row = quick.audit.iloc[0]
+    np.testing.assert_allclose(row.gain, row.baseline - row.score, atol=1e-10)
+
+    selector = ms.MIFSiftSelector(
+        method="boost",
+        options={"metric": cost, **options},
+        device="cpu",
+        config=ms.Config(cat_metric=cost, cat_encoding="auto", iterations=3),
+    )
+    selector.fit(data.drop(columns="fraud"), data.fraud)
+    validate(selector.report_, "report")
+    assert "amount" not in set(selector.report_.feature)
+
+    named = ms.select(
+        data,
+        "fraud",
+        features=["amount", "velocity"],
+        method="tree",
+        metric=cost,
+        device="cpu",
+        cv=2,
+        config=cfg,
+        **options,
+    )
+    assert set(named.feature) == {"amount", "velocity"}
+    # Using row-aligned values as an array must give the same criterion.
+    vector = ms.select(
+        data,
+        "fraud",
+        features=["amount", "velocity"],
+        method="tree",
+        metric=cost,
+        device="cpu",
+        cv=2,
+        config=cfg,
+        metric_data={"amount": data.amount.to_numpy()},
+        greater_is_better=False,
+    )
+    np.testing.assert_allclose(vector.score, named.score)
+
+    def class_cost(y_true, y_score):
+        assert y_score.shape == (len(y_true), 3)
+        return float(np.mean(1 - y_score[np.arange(len(y_true)), y_true]))
+
+    table = ms.select(
+        data[["velocity", "noise"]],
+        np.arange(len(data)) % 3,
+        method=["tree", "boost", "permutation"],
+        cv=2,
+        metric=class_cost,
+        greater_is_better=False,
+        config=cfg,
+        device="cpu",
+    )
+    validate(table, "report")
+    np.testing.assert_allclose(table.score, table.base_custom - table.custom, atol=1e-10)
+    print("Checked custom metrics, directions, multiclass, metadata and selector integration.")
+
+
 def main():
     pages = build_pages()
     source = os.getcwd()
@@ -88,6 +218,7 @@ def main():
                 raise RuntimeError(failed)
             print(f"Executed {len(pages)} examples.")
             scenarios(ns["df"])
+            custom_scenarios(ns["df"])
         finally:
             os.chdir(source)
 

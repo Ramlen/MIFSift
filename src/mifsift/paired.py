@@ -91,18 +91,28 @@ def model_evidence(d, va, before, after, metrics):
         return tests
     for key in boot:
         tests[key] = Fold(draws=np.full(d.B, np.nan))
-    need_ranks = any(k != "logloss" for k in boot)
+    rank_keys = [k for k in boot if k not in ("logloss", "custom")]
+    custom = "custom" in boot
     for i, idx in enumerate(_replicates(d, va)):
         if not len(idx):
             continue
         if "logloss" in boot:
             tests["logloss"].draws[i] = diffs[idx].mean()
-        if need_ranks and len(np.unique(y[idx])) == 2:
+        if not (rank_keys or custom):
+            continue
+        # A cluster sample can omit a class. A user scorer may require all
+        # classes, even when it could return a finite number on this draw.
+        n_classes = np.count_nonzero(np.bincount(y[idx]))
+        if custom and n_classes == d.k:
+            rows = va[idx]
+            actual = d.objective.score(d, rows, after[idx])
+            reference = np.mean([d.objective.score(d, rows, p[idx]) for p in before])
+            tests["custom"].draws[i] = d.objective.delta(reference, actual)
+        if rank_keys and n_classes == 2:
             new = ranking(y[idx], after[idx, 1], d.cfg)
             ref = [ranking(y[idx], p[idx, 1], d.cfg) for p in before]
-            for k in boot:
-                if k != "logloss":
-                    tests[k].draws[i] = new[k] - np.mean([r[k] for r in ref])
+            for k in rank_keys:
+                tests[k].draws[i] = new[k] - np.mean([r[k] for r in ref])
     return tests
 
 
@@ -195,7 +205,7 @@ def combine(d, folds, observed, metric):
     p = tail(values - score, score)
     if np.all(np.abs(values) < 1e-12) and abs(score) < 1e-12:
         p = 1.0
-    limits = (-np.inf, np.inf) if metric in ("logloss", "neural") else (-1.0, 1.0)
+    limits = (-np.inf, np.inf) if metric in ("logloss", "neural", "custom") else (-1.0, 1.0)
     return result(
         p,
         interval(values, d.level, center=score, limits=limits),

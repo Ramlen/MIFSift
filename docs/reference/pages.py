@@ -127,6 +127,8 @@ def make_api(key, used):
     )
     if key == parent:
         links = list(dict.fromkeys([k for k in API if k.startswith(parent + ".")] + links))
+    if key in {"select", "quick_select", "recommend", "Config", "MIFSiftSelector"}:
+        links = ["custom_metrics", *links]
     return Page(
         key, group, key, title, intro, example, links, sig, params, sections, (typ, description)
     )
@@ -135,7 +137,7 @@ def make_api(key, used):
 def method_page(key, entry):
     binary = "2–128 классов" if entry.multi else "2 класса"
     if key in ("tree", "boost", "permutation"):
-        binary += " · при числе классов > 2 только logloss"
+        binary += " · при числе классов > 2 доступны logloss и функция"
     details = [
         ("Как вычисляется score", entry.score),
         ("Роль условных признаков", entry.base),
@@ -156,6 +158,14 @@ def method_page(key, entry):
         fields[2:] = ["pair_partner", "pair_gain"]
     code = "table = ms.select(\n" + args.rstrip() + "\n)\nprint(table[" + repr(fields) + "])"
     links = ["select", "report", "inference", *entry.links.split()]
+    if key in {"tree", "boost", "newton", "catboost", "catboost_batch", "permutation"}:
+        details.append(
+            (
+                "Собственная шкала",
+                "Задайте `metric=fn` и передайте дополнительные данные через `metric_data`. Для минимизации установите `greater_is_better=False`. Значение `score` совпадает с направленным выигрышем `delta_custom`. Для этой проверки доступен парный бутстреп.",
+            )
+        )
+        links.append("custom_metrics")
     if options:
         links.append("Config")
     return Page(
@@ -185,7 +195,7 @@ def build_pages():
             "Справочник MIFSift",
             "Отбирайте признаки для классификации, проверяйте пользу новых входов и сравнивайте методы на будущих периодах.",
             'r = ms.quick_select(df, "fraud", return_report=True)\nprint(r.confirmed_features)\nprint(r.audit[["decision", "baseline", "score", "gain"]])',
-            ["data", "strategies", "inference", "compute"],
+            ["data", "custom_metrics", "strategies", "inference", "compute"],
         )
     ]
     for key in ["quick_select", "select", "recommend", "visualize", "device_info", *API]:

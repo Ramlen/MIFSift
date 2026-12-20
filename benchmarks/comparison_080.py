@@ -189,7 +189,7 @@ def merge(files):
     assert len(rows) == len(items) and set(rows) == set(keys)
     for ds, i, m in keys:
         v = rows[ds, i, m]
-        assert v["version"] == ("0.7.0" if m in BASE else "0.8.0")
+        assert v["version"] in (("0.7.0",) if m in BASE else ("0.8.0", "0.8.1"))
         assert all(v[k] == rows[ds, i, "all"][k] for k in ("train_n", "test_n", "positives"))
         yield v
 
@@ -204,7 +204,7 @@ if __name__ == "__main__":
     p.add_argument("--merge", nargs="+", type=Path)
     p.add_argument("--methods", nargs="+")
     a = p.parse_args()
-    defaults = {"0.7.0": BASE, "0.8.0": NEW}[ms.__version__]
+    defaults = {"0.7.0": BASE, "0.8.0": NEW, "0.8.1": NEW}[ms.__version__]
     if a.repeat < 1 or a.methods and not set(a.methods).issubset(defaults):
         p.error("Check method names and version")
     with threadpool_limits(limits=2), warnings.catch_warnings():

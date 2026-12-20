@@ -7,6 +7,7 @@ from dataclasses import replace
 import numpy as np
 
 from .data import Config, Data
+from .objective import Objective
 from .recommend import _run
 from .validation import partitions
 
@@ -40,6 +41,9 @@ def quick_select(
     baseline=None,
     baseline_kind="logit",
     top_k=5,
+    metric="ap",
+    metric_data=None,
+    greater_is_better=True,
     strategy="auto",
     budget=None,
     classic_max_rows=8192,
@@ -59,6 +63,10 @@ def quick_select(
     confidence_level=0.95,
 ):
     """Return up to top_k features for a binary target.
+
+    metric: built-in criterion or fn(y_true, y_score, **metric_data), default AP.
+    Supply metric_data as a mapping of argument names to columns or row vectors.
+    Callables are maximized unless greater_is_better=False.
 
     The default tournament screens once and fits one small model per distinct
     selector proposal. The auto pool is mi, anova, extra_trees,
@@ -106,6 +114,7 @@ def quick_select(
         not isinstance(max_rows, int) or isinstance(max_rows, bool) or max_rows < 10
     ):
         raise ValueError("max_rows must be None or an integer >= 10")
+    objective = Objective(metric, greater_is_better)
     cfg = Config(
         classic_max_rows=classic_max_rows,
         iterations=14,
@@ -128,7 +137,10 @@ def quick_select(
         random_state,
         cfg,
         defer_object_types=True,
+        metric_data=metric_data,
+        greater_is_better=greater_is_better,
     )
+    d.objective = objective
     if d.k != 2:
         raise ValueError(
             "quick_select requires binary labels. For multiclass use select(method='mi')"
@@ -154,6 +166,7 @@ def quick_select(
         # Select only requested columns. Reuse the sampled index for all columns.
         d.frame = d.subset_frame(rows, d.features + d.given)
         d.y = d.y[rows]
+        d.metric_data = {k: v[rows] for k, v in d.metric_data.items()}
         if d.groups is not None:
             d.groups = d.groups[rows]
         if d.base_margin is not None:
@@ -179,7 +192,7 @@ def quick_select(
         time_windows=time_windows,
         on_failure=on_failure,
         final_model="boost",
-        final_metric="ap",
+        final_metric=objective.key,
         top_k=top_k,
         shortlist_size=top_k if strategy != "search" else max(8, top_k),
         min_gain=0.0,

@@ -13,7 +13,7 @@ from .data import _indices
 from .devices import cat_device, describe
 from .inference import adjusted
 from .metrics import ap_only, evaluate
-from .models import _cat_frame, _design, _fit, _varies, binary, cat_classifier, gain
+from .models import _cat_frame, _design, _fit, _varies, binary, cat_classifier
 from .paired import combine, model_evidence, prepare
 from .temporal import periods
 
@@ -109,6 +109,13 @@ def stability_parts(d, va, requested):
     return []
 
 
+def _measure(d, metric, rows, prob):
+    """The probabilities are already sliced. Labels and context use source positions."""
+    if metric == "custom":
+        return d.objective.score(d, rows, prob)
+    return evaluate(d.y[rows], prob, d.cfg, metric != "logloss")[metric]
+
+
 class Evaluator:
     """A fixed model family and a fixed split. Cache scalar scores, never candidate predictions."""
 
@@ -120,6 +127,7 @@ class Evaluator:
         self._column_budget = 64 * 1024**2
         self.rows = np.concatenate([tr, va])
         self.tr, self.va = np.arange(len(tr)), np.arange(len(tr), len(self.rows))
+        self.validation = np.asarray(va)
         self.y = data.y[va]
         self.offset = None if data.base_margin is None else data.base_margin[self.rows]
         self.cache, self.by_block = {}, {}
@@ -145,6 +153,8 @@ class Evaluator:
         d.y = self.source.y[self.rows]
         d.groups = None if self.source.groups is None else self.source.groups[self.rows]
         d.base_margin = self.offset
+        if callable(d.cfg.cat_metric):
+            d.metric_data = {k: v[self.rows] for k, v in self.source.metric_data.items()}
         tr, va = self.tr, self.va
         if self.model == "boost":
             # A column is fitted once per split. Keep only a bounded cache of
@@ -192,14 +202,13 @@ class Evaluator:
         return binary(expit(raw))
 
     def measure(self, prob, idx=None):
-        y = self.y
         if idx is not None:
-            y, prob = y[idx], prob[idx]
+            prob = prob[idx]
         if self.metric == "ap":
-            # Tune only on AP. Avoid computing and allocating unused loss,
-            # ROC and operating-point arrays on every block and subset.
-            return ap_only(y, prob[:, 1])
-        return evaluate(y, prob, self.source.cfg, self.metric != "logloss")[self.metric]
+            # Avoid computing unused curves on every block and subset.
+            return ap_only(self.y if idx is None else self.y[idx], prob[:, 1])
+        rows = self.validation if idx is None else self.validation[idx]
+        return _measure(self.source, self.metric, rows, prob)
 
     def _store(self, key, prob):
         self.by_block[key] = np.array([self.measure(prob, idx) for idx in self.parts])
@@ -214,8 +223,10 @@ class Evaluator:
     def window_gains(self, names):
         if not self.windows:
             return (self.delta(names),)
-        values = self.window_scores[self.canonical(names)] - self.window_scores[()]
-        return tuple(float(x) for x in (-values if self.metric == "logloss" else values))
+        values = self.source.objective.delta(
+            self.window_scores[()], self.window_scores[self.canonical(names)]
+        )
+        return tuple(float(x) for x in values)
 
     def spread(self, full, reduced):
         if not self.parts:
@@ -231,7 +242,7 @@ class Evaluator:
 
     def delta(self, names, base=()):
         before, after = self.score(base), self.score(names)
-        return before - after if self.metric == "logloss" else after - before
+        return self.source.objective.delta(before, after)
 
 
 def _ap_without_blocks(y, scores, blocks):
@@ -274,15 +285,35 @@ def _quick_check(row, d, audit, reference, actual):
     if len(blocks) < 2:
         return
     y = d.y[audit]
-    full = _ap_without_blocks(y, actual[:, 1], blocks)
+    if row["metric"] != "ap":
+        positives = y.sum()
+        for dropped in blocks:
+            remaining = positives - y[dropped].sum()
+            if remaining == 0 or remaining == len(y) - len(dropped):
+                return
+
+    def leave_out(prob):
+        if row["metric"] == "ap":
+            return _ap_without_blocks(y, prob[:, 1], blocks)
+        # Re-evaluate the exact objective on every complement. Ranking metrics
+        # and callbacks need not be additive, even over disjoint blocks.
+        keep = np.ones(len(y), dtype=bool)
+        scores = []
+        for dropped in blocks:
+            keep[dropped] = False
+            scores.append(_measure(d, row["metric"], audit[keep], prob[keep]))
+            keep[dropped] = True
+        return np.asarray(scores)
+
+    full = leave_out(actual)
     if full is None:
         return
-    baselines = [("gain", reference[:, 1])]
+    baselines = [("gain", reference)]
     if d.base_margin is not None:
-        baselines.append(("gain_vs_frozen", expit(d.base_margin[audit])))
+        baselines.append(("gain_vs_frozen", binary(expit(d.base_margin[audit]))))
     margins = []
     for name, scores in baselines:
-        gains = full - _ap_without_blocks(y, scores, blocks)
+        gains = d.objective.delta(leave_out(scores), full)
         se = float(gains.std() * np.sqrt(len(blocks) - 1))
         row[name + "_block_se"] = se
         margins.append(row[name] - 1.64 * se)
@@ -295,13 +326,13 @@ def audit_fixed(d, train, audit, selected, model, plan, metric, *, quick=False):
     """Only the locked proposal and baseline get evaluated on the audit partition."""
     check = Evaluator(d, train, audit, model, plan, metric)
     actual = check.predict(check.canonical(selected)) if selected else check.reference
-    before, after = {metric: check.base}, {metric: check.measure(actual)}
-    delta = gain(before, after, metric)
+    before, after = check.base, check.measure(actual)
+    delta = d.objective.delta(before, after)
     row = dict(
         model=model,
         metric=metric,
-        baseline=before[metric],
-        score=after[metric],
+        baseline=before,
+        score=after,
         gain=delta,
         status="empty" if not selected else "improved" if delta > 0 else "no_gain",
         features=tuple(selected),
@@ -314,7 +345,7 @@ def audit_fixed(d, train, audit, selected, model, plan, metric, *, quick=False):
         row["encoders"] = {c: spec[0] for c, spec in check.encoders.items()}
     if d.base_margin is not None:
         frozen = check.measure(binary(expit(d.base_margin[audit])))
-        row.update(frozen_score=frozen, gain_vs_frozen=gain({metric: frozen}, after, metric))
+        row.update(frozen_score=frozen, gain_vs_frozen=d.objective.delta(frozen, after))
     if quick:
         _quick_check(row, d, audit, check.reference, actual)
     if d.infer:

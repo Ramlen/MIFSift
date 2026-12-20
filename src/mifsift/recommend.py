@@ -7,10 +7,11 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .api import RANKING, _display, select
+from .api import _display, select
 from .consensus import FAMILY, aggregate, annotate
 from .data import Config, Data
 from .models import external_margin
+from .objective import Objective
 from .temporal import ForwardCV, decision, mode, protect_target, within_time
 from .tournament import budgeted, compete
 from .validation import Evaluator, audit_fixed, model_plan, partitions
@@ -256,6 +257,8 @@ def recommend(
     top_k=5,
     shortlist_size=12,
     final_metric="ap",
+    metric_data=None,
+    greater_is_better=True,
     final_model="auto",
     min_gain=0.0,
     stability=0.0,
@@ -296,7 +299,9 @@ def recommend(
     stability: extra pruning threshold in units of paired block variability. Zero disables it.
     stability_blocks: maximum number of disjoint validation blocks.
     final_model: auto (CatBoost when installed), catboost or sklearn boost.
-    final_metric: ap, logloss, pr_auc, roc_auc, precision_at_k or recall_at_fpr.
+    final_metric: built-in objective or fn(y_true, y_score, **metric_data).
+    metric_data: map keyword names to columns or row-aligned vectors.
+    greater_is_better: set False to minimize callable metrics, e.g. monetary loss.
     Other selector arguments, including metric, control discovery only.
     """
     for key, value in (
@@ -310,8 +315,7 @@ def recommend(
         raise ValueError("min_gain must be non-negative and finite")
     if not np.isfinite(stability) or stability < 0:
         raise ValueError("stability must be non-negative and finite")
-    if final_metric not in ("logloss", *RANKING):
-        raise ValueError("Invalid final_metric")
+    objective = Objective(final_metric, greater_is_better, parameter="final_metric")
     if isinstance(columns, str):
         if columns not in ("all", "compact"):
             raise ValueError("columns must be all, compact or a list of output names")
@@ -334,7 +338,10 @@ def recommend(
         random_state,
         config or Config(),
         defer_object_types=True,
+        metric_data=metric_data,
+        greater_is_better=greater_is_better,
     )
+    d.objective = objective
     if d.k != 2:
         raise ValueError("recommend requires a binary target. Use select for multiclass screening")
     if strategy not in ("search", "tournament", "conditional_tournament"):
@@ -370,7 +377,7 @@ def recommend(
         time_windows=time_windows,
         on_failure=on_failure,
         final_model=final_model,
-        final_metric=final_metric,
+        final_metric=objective.key,
         top_k=top_k,
         shortlist_size=shortlist_size,
         min_gain=min_gain,
@@ -464,6 +471,10 @@ def _run(
             alpha=alpha,
             random_state=d.seed,
             config=d.cfg,
+            metric_data={k: v[rows] for k, v in d.metric_data.items()}
+            if callable(screen_options.get("metric")) or callable(d.cfg.cat_metric)
+            else None,
+            greater_is_better=d.greater_is_better,
             **screen_options,
         )
         if proxies:
@@ -591,6 +602,12 @@ def _run(
         audit_prevalence=float(d.y[audit].mean()),
         on_failure=on_failure,
     )
+    if d.objective.metadata:
+        row.update(d.objective.metadata)
+        for table in (overview, trace):
+            table["metric"] = final_metric
+            for key, value in d.objective.metadata.items():
+                table[key] = value
     decision(row, allow_fallback, weak_tuning)
     if selected_only:
         ranking = ranking.loc[ranking.recommended].reset_index(drop=True)
