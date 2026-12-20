@@ -13,6 +13,7 @@ from .consensus import aggregate, annotate
 from .data import Config, Data
 from .devices import describe, resolve, row_workers, torch_module
 from .direct import DIRECT, direct
+from .discovery_input import replay
 from .forest import extra_trees
 from .inference import FIELDS, adjusted, greedy_tests, screen_tests
 from .information import Screen, forward
@@ -171,9 +172,12 @@ def select(
     columns="all",
     random_state=42,
     config: Config | None = None,
+    discovery=None,
+    context=None,
 ) -> pd.DataFrame:
     """Rank classification features. See README for the score definitions and examples.
 
+    discovery: fitted rules or patterns from separate data. context supplies earlier raw events.
     data: pandas DataFrame, 2D array, or object supporting to_pandas().
     target: column name, column index of an array, or aligned one-dimensional labels.
     features/conditional: candidates and protected predictors (names or integer array columns).
@@ -210,6 +214,7 @@ def select(
     min_positive_folds: minimum count of held-out improvements for predictive/neural selectors.
     Returns: long DataFrame with one row per method/candidate unless selected_only=True.
     """
+    data, features, event_times = replay(data, target, features, discovery, context)
     aliases = {
         "apr": "ap",
         "cramers_v": "chi2",
@@ -274,6 +279,9 @@ def select(
         metric_data=metric_data,
         greater_is_better=greater_is_better,
     )
+    if event_times:
+        d.temporal = True
+        d.event_times = tuple(event_times.values())
     d.objective = objective
     if d.base_margin is not None and not d.given:
         # Use the same frozen score as a conditioning variable for non-predictive filters.

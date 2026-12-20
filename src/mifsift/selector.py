@@ -102,6 +102,8 @@ class MIFSiftSelector(SelectorMixin, BaseEstimator):
             "columns",
             "selected_only",
             "return_report",
+            "discovery",
+            "context",
         }
         conflicts = reserved.intersection(opts)
         if conflicts:

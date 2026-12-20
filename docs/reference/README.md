@@ -4,6 +4,8 @@
 
 [Быстрый отбор](API.md#quick_select) · [Готовые признаки](API.md#select) · [Каталог методов](API.md#METHODS) · [Проверка набора](API.md#recommend) · [Отбор в Pipeline](API.md#MIFSiftSelector)
 
+[Поиск правил](API.md#discover_rules) · [Экспорт SQL](API.md#RuleSelector.to_sql) · [Цепочки и интервалы](API.md#discover_sequences) · [Перенос на новые данные](API.md#PatternSelector.transform)
+
 [Отбор по истории](API.md#select_sequences) · [Форматы данных](API.md#sequence_data) · [Окна и агрегаты](API.md#sequence_features) · [Прошлые метки](API.md#transfer_entropy) · [Проверка набора](API.md#sequence_validation) · [Выходные поля](API.md#sequence_report) · [Применение к новым данным](API.md#SequenceSelector)
 
 [История по категориям](API.md#segments) · [Текущий ключ](API.md#same_as_current) · [Два способа задать окно](API.md#segment_window)

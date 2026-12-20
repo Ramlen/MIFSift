@@ -5,6 +5,7 @@ from dataclasses import dataclass, fields
 from textwrap import fill
 
 import catalog
+import generation
 import history
 import pipeline
 from guides import GUIDES, PAGES
@@ -19,8 +20,8 @@ from mifsift.normalization import MODES
 from mifsift.sequence_features import AGGREGATIONS, CURRENT_AGGREGATIONS, KERNELS
 from mifsift.sequence_plan import CHANGES
 
-API = {**catalog.API, **pipeline.API, **history.API}
-ARGS = {**PARAMS, **pipeline.PARAMS, **history.PARAMS}
+API = {**catalog.API, **pipeline.API, **history.API, **generation.API}
+ARGS = {**PARAMS, **pipeline.PARAMS, **history.PARAMS, **generation.PARAMS}
 ENTRY = "Начало работы"
 CALLS = "Функции"
 CLASSES = "Объекты и параметры"
@@ -63,6 +64,8 @@ def object_names():
         "FeatureReport",
         "MIFSiftSelector",
         "SequenceSelector",
+        "RuleSelector",
+        "PatternSelector",
     ):
         cls = getattr(ms, name)
         for member in dir(cls):
@@ -130,7 +133,9 @@ def make_api(key, used):
     sig, params = signature(key, used)
     parent = key.split(".")[0]
     group = (
-        history.GROUP
+        generation.GROUP
+        if key in generation.API
+        else history.GROUP
         if key in history.API
         else SK
         if parent == "MIFSiftSelector"
@@ -145,7 +150,7 @@ def make_api(key, used):
     if key in {"select", "recommend", "Config"}:
         links = ["normalization", "vector_mi", "wide_mi", *links]
     if key in {"select", "quick_select", "recommend", "MIFSiftSelector"}:
-        links = [*links, "select_sequences"]
+        links = [*links, "select_sequences", "discover_rules", "discover_sequences"]
     if key == "select_sequences":
         links = [*links, "select", "METHODS"]
     return Page(
@@ -160,7 +165,7 @@ def make_api(key, used):
         params,
         sections,
         (typ, description),
-        setup=history.DATA if key in history.API else catalog.DATA,
+        setup=history.DATA if key in history.API or key in generation.API else catalog.DATA,
     )
 
 
@@ -339,6 +344,7 @@ def build_pages():
         ENTRY,
         CALLS,
         history.GROUP,
+        generation.GROUP,
         INDEX,
         *dict.fromkeys(m.group for m in METHODS.values()),
         CLASSES,

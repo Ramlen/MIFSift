@@ -2,7 +2,7 @@
 
 MIFSift помогает выбрать признаки для классификации и проверить, улучшают ли они уже работающую модель. Библиотека принимает готовую таблицу, журнал событий или массивы истории. Для редких событий она по умолчанию сравнивает наборы по Average Precision (AP) на более поздних данных.
 
-**[PyPI](https://pypi.org/project/mifsift/) · [Справочник API](docs/reference/API.md) · [Скачать справочник с поиском](https://github.com/Ramlen/MIFSift/releases/download/v0.9.1/MIFSift-0.9.1-reference.html) · [История изменений](CHANGELOG.md) · [Проверки](docs/VALIDATION.md)**
+**[PyPI](https://pypi.org/project/mifsift/) · [Справочник API](docs/reference/API.md) · [Скачать справочник с поиском](https://github.com/Ramlen/MIFSift/releases/download/v0.10.0/MIFSift-0.10.0-reference.html) · [История изменений](CHANGELOG.md) · [Проверки](docs/VALIDATION.md)**
 
 ## Установка
 
@@ -45,15 +45,56 @@ print(result.audit[["baseline", "score", "gain", "decision"]])
 | Быстро выбрать столбцы для бинарной цели | [`quick_select`](docs/QUICK.md) | Список признаков или подробное решение |
 | Сравнить 37 табличных методов, в том числе MI, ANOVA и mRMR | [`select`](docs/METHODS.md) | Ранги и метрики каждого метода, общий ранг для нескольких методов |
 | Проверить добавку к прогнозу модели | [`recommend`](docs/RECOMMEND.md) | Предложения, выбранный набор и результат проверки на отдельной выборке |
+| Найти правила и выгрузить их в SQL | [`discover_rules`](docs/RULES.md) | Фиксированные индикаторы и рейтинг сочетаний |
+| Найти цепочки событий и подобрать обе границы интервала | [`discover_sequences`](docs/PATTERNS.md) | Генератор признаков для нового журнала |
 | Подобрать агрегаты и окна по журналу или массивам | [`select_sequences`](docs/SEQUENCES.md) | Рейтинг комбинаций поля, статистики и окна |
 | Проверить сумму в канале или историю сочетания полей | [`segments` и `same_as_current`](docs/SEGMENTS.md) | Смешанные агрегаты в том же рейтинге |
 | Повторять отбор внутри фолдов или применять выбранные правила к новым данным | [`MIFSiftSelector`](docs/PIPELINE.md) и [`SequenceSelector`](docs/reference/API.md#SequenceSelector) | Трансформеры с `fit` и `transform` |
 
 Для многоклассовой цели начните с `select(..., method="mi")` или `select_sequences(..., method="mi")`. Если метки поступают с задержкой, заранее определите, какие из них уже доступны в каждом [временном периоде](docs/TEMPORAL.md).
 
-## История операций и смешанные агрегаты в 0.9.1
+## Поиск новых признаков в 0.10.0
 
-В первом публичном выпуске серии 0.9 можно искать полезные окна по числу событий и по времени, сравнивать текущую операцию с прошлым и проверять сочетания нескольких полей. Например, для каждого клиента проверим гипотезу, что риск связан с суммой платежей через приложение среди последних 20 операций. В тестовых данных эта зависимость задана явно.
+В бинарной задаче можно искать сочетания условий, цепочки событий и интервалы со смещением. Например, риск может вырасти при оплате с нового устройства через конкретный канал. В истории может быть важен порядок двух действий или средняя сумма за операции с шестой по десятую в прошлом.
+
+В этом примере `train` содержит события с уже известной разметкой, `later` — последующий журнал в хронологическом порядке. Поле `risk` содержит вероятность, полученную без использования метки текущей строки. [Полный пример](examples/discovery.py) создаёт обе таблицы и выводит формулы SQL.
+
+```python
+import mifsift as ms
+
+base = dict(baseline="risk", baseline_kind="probability")
+rules = ms.discover_rules(
+    train, "fraud", features=["amount", "channel", "new_device"],
+    search="hybrid", method="bias_scan", budget=256, top_k=4, **base
+)
+history = ms.discover_sequences(
+    train, "fraud", entity="client", time="at", events="channel",
+    values="amount", windows=[2, 5, 10], top_k=4
+)
+print(rules.report_[["description", "observed", "expected", "score"]].head())
+print(history.report_[["description", "support", "score"]].head())
+
+result = ms.recommend(
+    later, "fraud", discovery=[rules, history], context=train,
+    method=["mi", "anova"], final_model="boost", on_failure="reject", **base
+)
+print(result.confirmed_features)
+print(result.audit)
+```
+
+Без прогноза уберите `**base` и используйте `method="mi"` или `"mdl"` в `discover_rules`. Bias Scan ищет недооценку риска. Стратегия `hybrid` объединяет Random Intersection Trees и MCTS. Для сравнения отдельно доступны `beam`, `rit` и `mcts`. В `discover_sequences` передайте `method="patterns"` для цепочек, `"intervals"` для подбора границ или оставьте `"auto"` для обоих вариантов.
+
+Генератор хранит определения в обученном объекте. Применяйте `rules.transform(future)` и `history.transform(future, context=past)`. В `select`, `quick_select` и `recommend` параметр `discovery` добавляет выходы обученных генераторов и только явно перечисленные `features`. Обучайте генераторы отдельно до проверки. Рейтинг `report_` вычислен на обучающей части. Если все списки `selected_features_` пусты, добавлять нечего.
+
+`ms.visualize(rules).to_html("rules.html")` сохранит автономный отчёт. Для маскирования категорий укажите `mask_categories=True`. Для проверки готовых столбцов доступны `p_value=True` и отдельно `filter_by_q=True` в `select` на независимых данных.
+
+В [сравнении](docs/BENCHMARK_0100.md) новые методы помогли на искусственных задачах с цепочкой и сдвинутым окном. На реальных данных лучшими оказались прежние методы или их результат совпал с новым. Поэтому поиск новых признаков включается явно.
+
+[Правила](docs/RULES.md) · [Цепочки и интервалы](docs/PATTERNS.md) · [Сравнение с 0.9.1](docs/BENCHMARK_0100.md) · [План серии 0.10](docs/ROADMAP.md)
+
+## История операций и смешанные агрегаты
+
+Можно искать полезные окна по числу событий и по времени, сравнивать текущую операцию с прошлым и проверять сочетания нескольких полей. Например, для каждого клиента проверим гипотезу, что риск связан с суммой платежей через приложение среди последних 20 операций. В тестовых данных эта зависимость задана явно.
 
 ```python
 import numpy as np

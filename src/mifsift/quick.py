@@ -7,6 +7,7 @@ from dataclasses import replace
 import numpy as np
 
 from .data import Config, Data
+from .discovery_input import replay, validate_periods
 from .objective import Objective
 from .recommend import _run
 from .validation import partitions
@@ -61,8 +62,13 @@ def quick_select(
     filter_by_q=False,
     alpha=0.05,
     confidence_level=0.95,
+    discovery=None,
+    context=None,
 ):
     """Return up to top_k features for a binary target.
+
+    discovery: optionally replay fitted rule/pattern generators on fresh rows.
+    context: earlier events passed to fitted pattern generators.
 
     metric: built-in criterion or fn(y_true, y_score, **metric_data), default AP.
     Supply metric_data as a mapping of argument names to columns or row vectors.
@@ -114,6 +120,9 @@ def quick_select(
         not isinstance(max_rows, int) or isinstance(max_rows, bool) or max_rows < 10
     ):
         raise ValueError("max_rows must be None or an integer >= 10")
+    data, features, event_times = replay(data, target, features, discovery, context)
+    if event_times and not chronological:
+        raise ValueError("Pattern discovery requires chronological selection")
     objective = Objective(metric, greater_is_better)
     cfg = Config(
         classic_max_rows=classic_max_rows,
@@ -151,6 +160,8 @@ def quick_select(
         d.cfg = replace(d.cfg, conditioning="risk")
     original_n = d.n
     parts = partitions(d, split)
+    if event_times:
+        validate_periods(event_times, parts)
     original_rows = sum(map(len, parts))
     if max_rows is not None and original_rows > max_rows:
         rng = np.random.default_rng(random_state)

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "mifsift"
 authors = [{name = "Ramlen"}]
 dynamic = ["version"]
-description = "Feature selection for tabular data and event histories using mutual information and model validation"
+description = "Feature selection for tables and event histories with mutual information, rule search and model validation"
 readme = "PYPI.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -29,6 +29,7 @@ Repository = "https://github.com/Ramlen/MIFSift"
 Issues = "https://github.com/Ramlen/MIFSift/issues"
 Changelog = "https://github.com/Ramlen/MIFSift/blob/main/CHANGELOG.md"
 Examples = "https://github.com/Ramlen/MIFSift/tree/main/examples"
+"Rule discovery" = "https://github.com/Ramlen/MIFSift/blob/main/docs/RULES.md"
 "Event histories" = "https://github.com/Ramlen/MIFSift/blob/main/docs/SEGMENTS.md"
 
 [project.optional-dependencies]

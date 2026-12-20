@@ -5,6 +5,7 @@ import re
 from html import escape
 from pathlib import Path
 
+from generation import GROUP as DISCOVERY
 from history import GROUP as HISTORY
 from pages import CONFIG, METHODS, build_pages
 
@@ -22,6 +23,16 @@ ROUTES = [
         "select_sequences",
         "Есть история событий",
         "Построить признаки из журнала операций или массивов в ячейках.",
+    ),
+    (
+        "discover_rules",
+        "Нужны правила",
+        "Найти сочетания условий и проверить, где модель недооценивает риск.",
+    ),
+    (
+        "discover_sequences",
+        "Нужны цепочки и интервалы",
+        "Найти порядок событий или подобрать обе границы окна.",
     ),
     (
         "quick_select",
@@ -201,7 +212,7 @@ def render_page(p, names):
             + code(p.setup)
             + "</details>"
         )
-        anchor = "sequence_data" if p.group == HISTORY else "data"
+        anchor = "sequence_data" if p.group in (HISTORY, DISCOVERY) else "data"
         md.append(f"Используется [таблица из примера](#{anchor}).")
     html.append(code(p.example))
     md.append(mdcode(p.example))
@@ -214,6 +225,8 @@ def render_page(p, names):
         md.append("[Многомерная взаимная информация](../MULTIVARIATE_MI.md)")
     if p.key in {"wide_mi", "loco", "masked_mine"}:
         md.append("[Вклад признаков в широких таблицах](../WIDE_MI.md)")
+    if p.group == DISCOVERY:
+        md.append("[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)")
     if p.group == HISTORY:
         md.append("[Руководство по последовательностям](../SEQUENCES.md)")
     if p.key in {

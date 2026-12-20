@@ -251,9 +251,10 @@ def visualize(
     mask_categories=False,
     title="Отбор признаков",
 ):
-    """Build summaries from select/recommend. Pass the original inputs to add profiles.
+    """Build summaries from select/recommend or a fitted rule or pattern search.
 
     Only discovery rows are used for Recommendation profiles. Supply original row order.
+    Rule and pattern reports use only aggregates already collected during fitting.
     Category labels are visible unless mask_categories=True. HTML contains no row records.
     """
     for name, value in (("top_n", top_n), ("bins", bins), ("max_categories", max_categories)):
@@ -263,6 +264,14 @@ def visualize(
         raise ValueError("binning must be uniform or quantile")
     if not isinstance(mask_categories, (bool, np.bool_)):
         raise ValueError("mask_categories must be boolean")
+    if not isinstance(result, pd.DataFrame) or {"kind", "description", "support"} <= set(result):
+        from .discovery_plots import discovery_view
+
+        view = discovery_view(result, features, top_n, mask_categories, title)
+        if view is not None:
+            if data is not None or target is not None:
+                raise ValueError("Rule and pattern reports use fit summaries. Omit data and target")
+            return view
     rec = isinstance(result, Recommendation)
     report = result.report if rec else result
     if not isinstance(report, pd.DataFrame):

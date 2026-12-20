@@ -10,6 +10,7 @@ import pandas as pd
 from .api import _display, select
 from .consensus import FAMILY, aggregate, annotate
 from .data import Config, Data
+from .discovery_input import replay, validate_periods
 from .models import external_margin
 from .objective import Objective
 from .temporal import ForwardCV, decision, mode, protect_target, within_time
@@ -273,6 +274,8 @@ def recommend(
     columns="all",
     random_state=42,
     config: Config | None = None,
+    discovery=None,
+    context=None,
     **screen_options,
 ) -> Recommendation:
     """Screen, tune and audit binary additions on three disjoint samples.
@@ -302,8 +305,17 @@ def recommend(
     final_metric: built-in objective or fn(y_true, y_score, **metric_data).
     metric_data: map keyword names to columns or row-aligned vectors.
     greater_is_better: set False to minimize callable metrics, e.g. monetary loss.
+    discovery: fitted RuleSelector, PatternSelector, or a list of them. Fit on
+        earlier, separate data. Only generated columns and explicit features
+        compete. Never pass a generator trained on tune or audit outcomes.
+    context: strictly earlier raw events for frozen PatternSelector instances.
     Other selector arguments, including metric, control discovery only.
     """
+    data, features, event_times = replay(data, target, features, discovery, context)
+    if event_times:
+        if chronological is not None and not chronological:
+            raise ValueError("Pattern discovery requires chronological recommendation")
+        chronological = True
     for key, value in (
         ("top_k", top_k),
         ("shortlist_size", shortlist_size),
@@ -362,6 +374,8 @@ def recommend(
         method = tuple(method)
     d.temporal = mode(d, split, chronological)
     parts = partitions(d, split)
+    if event_times:
+        validate_periods(event_times, parts)
     d.resolve_types(parts[0])
     if strategy != "search":
         if not d.temporal:

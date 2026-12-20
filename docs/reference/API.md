@@ -1,4 +1,4 @@
-# MIFSift 0.9.1 · Справочник API
+# MIFSift 0.10.0 · Справочник API
 
 <a id="contents"></a>
 
@@ -15,6 +15,10 @@
 **История событий**
 
 [Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [Сегменты истории по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Последние события или совпадения](#segment_window) · [Передача информации между рядами](#transfer_entropy) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [select_sequences](#select_sequences) · [SequenceSelector](#SequenceSelector) · [SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request)
+
+**Поиск новых признаков**
+
+[discover_rules](#discover_rules) · [RuleSelector](#RuleSelector) · [RuleSelector.fit](#RuleSelector.fit) · [RuleSelector.fit_transform](#RuleSelector.fit_transform) · [RuleSelector.transform](#RuleSelector.transform) · [RuleSelector.get_params](#RuleSelector.get_params) · [RuleSelector.set_params](#RuleSelector.set_params) · [RuleSelector.set_fit_request](#RuleSelector.set_fit_request) · [RuleSelector.get_feature_names_out](#RuleSelector.get_feature_names_out) · [RuleSelector.set_output](#RuleSelector.set_output) · [RuleSelector.get_metadata_routing](#RuleSelector.get_metadata_routing) · [RuleSelector.to_sql](#RuleSelector.to_sql) · [discover_sequences](#discover_sequences) · [PatternSelector](#PatternSelector) · [PatternSelector.fit](#PatternSelector.fit) · [PatternSelector.fit_transform](#PatternSelector.fit_transform) · [PatternSelector.transform](#PatternSelector.transform) · [PatternSelector.get_params](#PatternSelector.get_params) · [PatternSelector.set_params](#PatternSelector.set_params) · [PatternSelector.set_fit_request](#PatternSelector.set_fit_request) · [PatternSelector.get_feature_names_out](#PatternSelector.get_feature_names_out) · [PatternSelector.set_output](#PatternSelector.set_output) · [PatternSelector.get_metadata_routing](#PatternSelector.get_metadata_routing) · [PatternSelector.set_transform_request](#PatternSelector.set_transform_request)
 
 **Каталог методов**
 
@@ -72,6 +76,10 @@
 
 **[select_sequences](#select_sequences)**. Построить признаки из журнала операций или массивов в ячейках.
 
+**[discover_rules](#discover_rules)**. Найти сочетания условий и проверить, где модель недооценивает риск.
+
+**[discover_sequences](#discover_sequences)**. Найти порядок событий или подобрать обе границы окна.
+
 **[quick_select](#quick_select)**. Получить решение по AP или своей метрике и проверить его статус.
 
 **[segments](#segments)**. Сравнить каналы, валюты и их сочетания в истории клиента.
@@ -119,7 +127,8 @@ mifsift.quick_select(data, target, features=None, conditional=None, *,
     strategy='auto', budget=None, classic_max_rows=8192, return_report=False,
     chronological=True, time_windows=3, on_failure='warn', max_rows=200000,
     groups=None, split=None, device='auto', random_state=42, p_value=False,
-    n_bootstrap=999, filter_by_q=False, alpha=0.05, confidence_level=0.95)
+    n_bootstrap=999, filter_by_q=False, alpha=0.05, confidence_level=0.95,
+    discovery=None, context=None)
 ```
 
 ### Параметры
@@ -155,6 +164,8 @@ mifsift.quick_select(data, target, features=None, conditional=None, *,
 | `filter_by_q` | `bool` | `False` | Отклонять строки без подходящего q-value. Требует `p_value=True` либо явных перестановок в поддерживаемом MI-режиме. Коррекция выполняется отдельно в каждом методе. |
 | `alpha` | `float` | `0.05` | Порог для `passes_fdr` и фильтра по q-value, например `0.05`. Не меняет уровень отдельного интервала. |
 | `confidence_level` | `float` | `0.95` | Уровень двустороннего доверительного интервала строго между 0 и 1. Не задаёт порог FDR и не меняет интервал доли событий в профиле. |
+| `discovery` | `RuleSelector \| PatternSelector \| list \| None` | `None` | Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена. |
+| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Только для обученного PatternSelector. Метки не нужны. |
 
 ### Результат
 
@@ -190,7 +201,7 @@ print(result.audit[["decision", "baseline", "score", "gain"]])
 
 ### См. также
 
-[Пользовательские метрики](#custom_metrics) · [recommend](#recommend) · [Recommendation](#Recommendation) · [UnconfirmedSelectionWarning](#UnconfirmedSelectionWarning) · [audit](#audit) · [Порядок и разбиения](#time) · [select_sequences](#select_sequences)
+[Пользовательские метрики](#custom_metrics) · [recommend](#recommend) · [Recommendation](#Recommendation) · [UnconfirmedSelectionWarning](#UnconfirmedSelectionWarning) · [audit](#audit) · [Порядок и разбиения](#time) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
 <a id="select"></a>
 
@@ -211,7 +222,7 @@ mifsift.select(data, target, features=None, conditional=None, *, method='mi',
     min_positive_folds=1, selected_only=False, metric='logloss',
     metric_data=None, greater_is_better=True, p_value=False, n_bootstrap=999,
     confidence_level=0.95, filter_by_q=False, n_permutations=0, alpha=0.05,
-    columns='all', random_state=42, config=None)
+    columns='all', random_state=42, config=None, discovery=None, context=None)
 ```
 
 ### Параметры
@@ -246,6 +257,8 @@ mifsift.select(data, target, features=None, conditional=None, *, method='mi',
 | `columns` | `str \| Sequence[str]` | `'all'` | `all` сохраняет доступные поля, `compact` даёт краткий отчёт. Можно передать непустой список существующих имён без повторов. Для графиков сохраните поля идентификации и ранга. |
 | `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
 | `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
+| `discovery` | `RuleSelector \| PatternSelector \| list \| None` | `None` | Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена. |
+| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Только для обученного PatternSelector. Метки не нужны. |
 
 ### Результат
 
@@ -290,7 +303,7 @@ print(table[["method", "feature", "score", "selected", "reason"]])
 
 ### См. также
 
-[Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [METHODS](#METHODS) · [Config](#Config) · [report](#report) · [ranking](#ranking) · [Значимость и интервалы](#inference) · [recommend](#recommend) · [select_sequences](#select_sequences)
+[Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [METHODS](#METHODS) · [Config](#Config) · [report](#report) · [ranking](#ranking) · [Значимость и интервалы](#inference) · [recommend](#recommend) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
 <a id="recommend"></a>
 
@@ -311,7 +324,8 @@ mifsift.recommend(data, target, features=None, conditional=None, *, method=None,
     greater_is_better=True, final_model='auto', min_gain=0.0, stability=0.0,
     stability_blocks=5, split=None, p_value=False, n_bootstrap=999,
     confidence_level=0.95, filter_by_q=False, alpha=0.05, selected_only=False,
-    columns='all', random_state=42, config=None, **screen_options)
+    columns='all', random_state=42, config=None, discovery=None, context=None,
+    **screen_options)
 ```
 
 ### Параметры
@@ -354,6 +368,8 @@ mifsift.recommend(data, target, features=None, conditional=None, *, method=None,
 | `columns` | `str \| Sequence[str]` | `'all'` | `all` сохраняет доступные поля, `compact` даёт краткий отчёт. Можно передать непустой список существующих имён без повторов. Для графиков сохраните поля идентификации и ранга. |
 | `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
 | `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
+| `discovery` | `RuleSelector \| PatternSelector \| list \| None` | `None` | Генератор или список, заранее обученный на отдельном периоде. В сравнение входят его выходы и явно указанные `features`. Служебные поля автоматически не добавляются. Колонки должны иметь разные имена. |
+| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Только для обученного PatternSelector. Метки не нужны. |
 | `**screen_options` | `keyword arguments` | `—` | Дополнительные аргументы `select` для первичного отбора, например `min_score`, `min_positive_folds`, `metric` или `n_permutations`. Для модельного скрининга можно передать `metric=fn` независимо от `final_metric`. |
 
 ### Результат
@@ -396,7 +412,7 @@ print(choice.confirmed_features)
 
 ### См. также
 
-[Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Recommendation](#Recommendation) · [Порядок и разбиения](#time) · [Условный отбор](#baseline) · [audit](#audit) · [search](#search) · [overview](#overview) · [select_sequences](#select_sequences)
+[Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Recommendation](#Recommendation) · [Порядок и разбиения](#time) · [Условный отбор](#baseline) · [audit](#audit) · [search](#search) · [overview](#overview) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
 <a id="visualize"></a>
 
@@ -1766,6 +1782,1097 @@ with config_context(enable_metadata_routing=True):
 [Руководство по последовательностям](../SEQUENCES.md)
 
 [SequenceSelector](#SequenceSelector) · [select_sequences](#select_sequences) · [Два формата истории](#sequence_data)
+
+<a id="discover_rules"></a>
+
+## discover_rules
+
+[К оглавлению](#contents)
+
+**Поиск логических правил**
+
+Фиксирует пороги и выводит индикаторы сочетаний условий. Каждый индикатор можно перенести в SQL.
+
+```python
+mifsift.discover_rules(data, target, *, baseline=None, **options)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame \| array-like` | обязательный | Непустая двумерная таблица с уникальными именами столбцов, массив или объект с `to_pandas()`. Для массива используйте целочисленные позиции от нуля. |
+| `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `**options` | `kwargs` | `—` | Именованные аргументы конструктора RuleSelector, включая `features`, `search` и `method`. |
+
+### Результат
+
+`RuleSelector` — Оценщик с полями `report_` и `selected_features_`. На новых данных вызовите `transform`.
+
+### Проверка на будущем
+
+`report_` относится к периоду поиска. Передайте обученный объект через `discovery` в `select`, `quick_select` или `recommend` на других строках. Для отчёта используйте `ms.visualize(fs)` и графики `ranking`, `support`, `observed`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+rules = ms.discover_rules(events.iloc[:1200], "fraud", features=["amount", "channel"],
+                          method="mdl", search="hybrid", budget=60, device="cpu")
+print(rules.report_.head(3))
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [recommend](#recommend) · [select](#select) · [visualize](#visualize)
+
+<a id="RuleSelector"></a>
+
+## RuleSelector
+
+[К оглавлению](#contents)
+
+**Поиск логических правил в конвейере**
+
+Фиксирует пороги и выводит индикаторы сочетаний условий. Каждый индикатор можно перенести в SQL.
+
+```python
+mifsift.RuleSelector(features=None, *, conditional=None, categorical=None,
+    baseline=None, baseline_kind='logit', positive_label=None, method='auto',
+    search='hybrid', max_depth=3, budget=512, beam_width=12, bins=8,
+    max_categories=16, top_k=10, min_support=10, min_positives=2,
+    max_overlap=0.95, refine=64, memory_mb=128, device='auto', random_state=42,
+    config=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `features` | `sequence \| None` | `None` | Явные источники условий. При None используются доступные столбцы за вычетом цели, условий и базы, переданных по имени. Исключайте идентификаторы и признаки, которые появятся позже. |
+| `conditional` | `sequence \| None` | `None` | Условные поля для MI и MDL. Bias Scan проверяет переданный прогноз. Отдельно эти поля к нему не подгоняются. |
+| `categorical` | `Sequence[Hashable] \| None` | `None` | Дополнительно объявляет номинальные признаки, например целочисленные коды. Строки, pandas category и логические значения распознаются автоматически. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `baseline_kind` | `str` | `'logit'` | Шкала переданного вектора. `logit` означает необработанный логарифм шансов, `probability` — вероятность от 0 до 1 с ограничением краёв перед логитом. |
+| `positive_label` | `Hashable \| None` | `None` | Метка события при двух классах. По умолчанию второй класс в порядке кодирования. Указывайте явно, если событие обозначено нулём или строкой. |
+| `method` | `str` | `'auto'` | `mi` оценивает связь с целью с поправкой на случайность, `mdl` вычитает стоимость описания, `bias_scan` ищет недооценку риска. `auto` выбирает Bias Scan при наличии прогноза, иначе MI. |
+| `search` | `str` | `'hybrid'` | `beam` сохраняет лучшие префиксы, `rit` пересекает положительные строки, `mcts` исследует дерево условий. `hybrid` начинает с RIT и продолжает MCTS. |
+| `max_depth` | `int` | `3` | Максимальное число условий в правиле. Один столбец используется не более одного раза. |
+| `budget` | `int` | `512` | Общий предел числа уникальных проверок, включая отсечённые по поддержке. В hybrid до 40% выделяется на RIT. |
+| `beam_width` | `int` | `12` | Число расширяемых префиксов на уровне beam. |
+| `bins` | `int` | `8` | Число квантильных интервалов от 2 до 254. Порогам соответствуют условия ≤ и >. Пропуски проверяются отдельно. |
+| `max_categories` | `int` | `16` | Число наиболее частых значений, для которых строятся условия равенства, отдельно для каждого поля. |
+| `top_k` | `int` | `10` | Положительный верхний предел количества новых колонок в ответе. Отобранных признаков может оказаться меньше, вплоть до нуля. |
+| `min_support` | `int` | `10` | Минимальное число наблюдений с выполненным условием, совпадением шаблона или конечным значением агрегата. |
+| `min_positives` | `int` | `2` | Минимальное число событий положительного класса среди совпадений правила. |
+| `max_overlap` | `float` | `0.95` | Порог сходства Жаккара с ранее выбранными правилами в (0, 1]. При 1 удаляются только точные дубли масок. |
+| `refine` | `int \| None` | `64` | Для Bias Scan уточнить точное отношение правдоподобий у лучших по приближению, как минимум top_k. None включает уточнение всех прошедших поддержку. |
+| `memory_mb` | `int` | `128` | Лимит кэша битовых масок в МиБ. Входные данные, результаты и рабочие векторы учитываются отдельно. |
+| `device` | `str` | `'auto'` | `auto` выбирает доступное устройство поддерживаемой операции. Явно доступны `cpu`, `cuda`, `cuda:0`, список вида `cuda:0,2` и `mps` для совместимых путей PyTorch. |
+| `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
+| `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
+
+### Результат
+
+`RuleSelector` — Оценщик с полями `report_` и `selected_features_`. На новых данных вызовите `transform`.
+
+### Проверка на будущем
+
+`report_` относится к периоду поиска. Передайте обученный объект через `discovery` в `select`, `quick_select` или `recommend` на других строках. Для отчёта используйте `ms.visualize(fs)` и графики `ranking`, `support`, `observed`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+fs.fit(X, y)
+print(fs.report_.head(3))
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector.fit](#RuleSelector.fit) · [RuleSelector.fit_transform](#RuleSelector.fit_transform) · [RuleSelector.transform](#RuleSelector.transform) · [RuleSelector.get_params](#RuleSelector.get_params) · [RuleSelector.set_params](#RuleSelector.set_params) · [RuleSelector.set_fit_request](#RuleSelector.set_fit_request) · [RuleSelector.get_feature_names_out](#RuleSelector.get_feature_names_out) · [RuleSelector.set_output](#RuleSelector.set_output) · [RuleSelector.get_metadata_routing](#RuleSelector.get_metadata_routing) · [RuleSelector.to_sql](#RuleSelector.to_sql) · [discover_rules](#discover_rules) · [recommend](#recommend) · [select](#select) · [visualize](#visualize)
+
+<a id="RuleSelector.fit"></a>
+
+## RuleSelector.fit
+
+[К оглавлению](#contents)
+
+**Обучение генератора**
+
+Отбирает определения по тренировочным строкам. Для массива прогнозов используйте `baseline` в fit.
+
+```python
+RuleSelector.fit(X, y, *, baseline=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+| `y` | `array-like` | обязательный | Метки классификации для строк X. Обязательны при обучении, в том числе в `fit_transform`. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+
+### Результат
+
+`RuleSelector` — Оценщик с полями `report_` и `selected_features_`. На новых данных вызовите `transform`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+fs.fit(X, y)
+print(fs.selected_features_)
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="RuleSelector.fit_transform"></a>
+
+## RuleSelector.fit_transform
+
+[К оглавлению](#contents)
+
+**Получение обучающей матрицы**
+
+Обучение и вычисление на тех же строках. Для проверки оставьте отдельный период.
+
+```python
+RuleSelector.fit_transform(X, y=None, **fit_params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+| `y` | `array-like` | `None` | Метки классификации для строк X. Обязательны при обучении, в том числе в `fit_transform`. |
+| `**fit_params` | `keyword arguments` | `—` | Именованные аргументы `fit`, например `groups` или `baseline`, с длиной текущей обучающей части. |
+
+### Результат
+
+`DataFrame` — Колонки в порядке рейтинга.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+print(fs.fit_transform(X, y).head())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="RuleSelector.transform"></a>
+
+## RuleSelector.transform
+
+[К оглавлению](#contents)
+
+**Применение формул**
+
+Используются только уже отобранные определения. Цель не нужна.
+
+```python
+RuleSelector.transform(X)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+
+### Результат
+
+`DataFrame` — Те же индексы, что у X. При пустом выборе нет столбцов.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+print(fs.transform(X.iloc[1600:]).head())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="RuleSelector.get_params"></a>
+
+## RuleSelector.get_params
+
+[К оглавлению](#contents)
+
+**Параметры конструктора**
+
+Прочитайте настройки без обученных формул.
+
+```python
+RuleSelector.get_params(deep=True)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `deep` | `bool` | `True` | Включить также параметры вложенных оценщиков, если они присутствуют. |
+
+### Результат
+
+`dict` — Имена параметров и их значения.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+print(fs.get_params()['budget'])
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="RuleSelector.set_params"></a>
+
+## RuleSelector.set_params
+
+[К оглавлению](#contents)
+
+**Изменить параметры**
+
+После изменения заново вызовите fit.
+
+```python
+RuleSelector.set_params(**params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `**params` | `keyword arguments` | `—` | Имена и новые значения параметров конструктора. Изменения учитываются при следующем обучении. |
+
+### Результат
+
+`RuleSelector` — Оценщик с новыми настройками.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+print(fs.set_params(top_k=2).fit_transform(X, y).shape)
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="RuleSelector.set_fit_request"></a>
+
+## RuleSelector.set_fit_request
+
+[К оглавлению](#contents)
+
+**Передача скора**
+
+Маршрутизация метаданных scikit-learn.
+
+```python
+RuleSelector.set_fit_request(*, baseline='$UNCHANGED$')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `baseline` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+
+### Результат
+
+`RuleSelector` — Обновлённые запросы.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+from sklearn import config_context
+with config_context(enable_metadata_routing=True):
+    fs.set_fit_request(baseline=True)
+    print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="RuleSelector.get_feature_names_out"></a>
+
+## RuleSelector.get_feature_names_out
+
+[К оглавлению](#contents)
+
+**Имена полученных признаков**
+
+Имена вычисляемых признаков в порядке выходной матрицы. Одному исходному столбцу могут соответствовать несколько имён.
+
+```python
+RuleSelector.get_feature_names_out(input_features=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `input_features` | `array-like \| None` | `None` | Имена исходных столбцов в порядке обучения. При наличии `feature_names_in_` должны совпадать с ним. Для массива без имён формируются `x0`, `x1` и далее. |
+
+### Результат
+
+`ndarray` — Имена столбцов результата `transform`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+fs.fit(X, y)
+print(fs.get_feature_names_out())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="RuleSelector.set_output"></a>
+
+## RuleSelector.set_output
+
+[К оглавлению](#contents)
+
+**Формат выхода трансформера**
+
+Унаследованная настройка упаковки выходных данных scikit-learn.
+
+```python
+RuleSelector.set_output(*, transform=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `transform` | `str \| None` | `None` | `default` сохраняет стандартный вывод, `pandas` запрашивает DataFrame. `None` оставляет прежнюю настройку. Для `polars` нужна поддержка соответствующей версии scikit-learn и установленный Polars. |
+
+### Результат
+
+`RuleSelector` — Оценщик с выбранным форматом преобразования.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+fs.set_output(transform='pandas')
+print(fs.fit_transform(X, y).columns)
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="RuleSelector.get_metadata_routing"></a>
+
+## RuleSelector.get_metadata_routing
+
+[К оглавлению](#contents)
+
+**Правила передачи контекста**
+
+Описывает, какие дополнительные параметры запрашивает оценщик у конвейера scikit-learn.
+
+```python
+RuleSelector.get_metadata_routing()
+```
+
+### Результат
+
+`MetadataRequest` — Метаданные маршрутизации без самих строк истории.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="RuleSelector.to_sql"></a>
+
+## RuleSelector.to_sql
+
+[К оглавлению](#contents)
+
+**Правила для SQL**
+
+Условия CASE WHEN для конечных чисел, строк и NULL. Предварительно согласуйте типы, пропуски и сравнение строк в СУБД.
+
+```python
+RuleSelector.to_sql()
+```
+
+### Результат
+
+`dict` — Имена колонок и соответствующие выражения SQL.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events[["amount", "channel", "fee"]]
+y = events["fraud"]
+fs = ms.RuleSelector(budget=40, top_k=3, device="cpu")
+print(fs.fit(X, y).to_sql())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[RuleSelector](#RuleSelector) · [discover_rules](#discover_rules)
+
+<a id="discover_sequences"></a>
+
+## discover_sequences
+
+[К оглавлению](#contents)
+
+**Поиск шаблонов и интервалов**
+
+Оценивает завершённые цепочки и сравнивает интервалы с разными началом и концом.
+
+```python
+mifsift.discover_sequences(data, target, *, as_of=None, label_available_at=None,
+    label_delay=None, baseline=None, **kwargs)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame` | обязательный | Журнал с одной строкой на событие. Время решения задайте как datetime или строку ISO. |
+| `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
+| `as_of` | `datetime \| str \| None` | `None` | Время обучения. При указанной дате нужны строго более ранние операция и доступность её метки. |
+| `label_available_at` | `str \| None` | `None` | Колонка даты получения метки. Используйте вместе с as_of вместо label_delay. |
+| `label_delay` | `duration \| None` | `None` | Постоянная задержка разметки с as_of. Для разных сроков используйте label_available_at. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `**kwargs` | `kwargs` | `—` | Параметры PatternSelector. Задайте `entity`, `time` и хотя бы один источник `events` или `values`. |
+
+### Результат
+
+`PatternSelector` — Оценщик с полями `report_` и `selected_features_`. На новых данных вызовите `transform`.
+
+### Проверка на будущем
+
+`report_` относится к периоду поиска. Передайте обученный объект через `discovery` в `select`, `quick_select` или `recommend` на других строках. Для отчёта используйте `ms.visualize(fs)` и графики `ranking`, `support`, `observed`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+patterns = ms.discover_sequences(events.iloc[:1200], "fraud",
+    entity="client", time="at", events=["channel"], values="amount",
+    windows=[1, 3, 5], max_length=3, device="cpu")
+print(patterns.transform(events.iloc[1200:], context=events.iloc[:1200]).head())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [recommend](#recommend) · [select](#select) · [visualize](#visualize)
+
+<a id="PatternSelector"></a>
+
+## PatternSelector
+
+[К оглавлению](#contents)
+
+**Поиск шаблонов и интервалов в конвейере**
+
+Оценивает завершённые цепочки и сравнивает интервалы с разными началом и концом.
+
+```python
+mifsift.PatternSelector(*, entity, time, events=None, values=None, method='auto',
+    max_length=3, max_gap=None, max_span=None, windows='auto',
+    aggregations=('mean', 'min', 'max', 'std', 'trend', 'count'),
+    pattern_features=('presence', 'count', 'recency'), min_support=2, top_k=10,
+    budget=128, conditional=None, baseline=None, baseline_kind='logit',
+    score='auto', device='auto', positive_label=None, random_state=42,
+    config=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `entity` | `str` | обязательный | Колонка идентификатора субъекта. История разных субъектов не смешивается. |
+| `time` | `str` | обязательный | Колонка времени решения. Доступны только более ранние операции того же субъекта. |
+| `events` | `str \| list \| None` | `None` | Символьные поля. Цепочки ищутся в каждом источнике отдельно. |
+| `values` | `str \| list \| None` | `None` | Числовые источники агрегатов со смещением. |
+| `method` | `str \| sequence` | `'auto'` | `patterns` для цепочек, `intervals` для статистик между границами, оба имени списком. `auto` включает поиск по всем заданным источникам. |
+| `max_length` | `int` | `3` | Максимальная длина шаблона от 2 до 16 событий. |
+| `max_gap` | `int \| str \| None` | `None` | Сколько событий можно пропустить между соседними элементами либо максимальная пауза. По умолчанию соседние позиции. |
+| `max_span` | `int \| str \| None` | `None` | Общая ширина шаблона в событиях или максимальная длительность от первого элемента до последнего. |
+| `windows` | `sequence \| 'auto'` | `'auto'` | Глубины в событиях или длительности. Для интервалов обе границы выбираются внутри одной шкалы с добавлением нуля. |
+| `aggregations` | `sequence` | `('mean', 'min', 'max', 'std', 'trend', 'count')` | Статистики числовых интервалов из каталога функций истории. |
+| `pattern_features` | `sequence` | `('presence', 'count', 'recency')` | `presence`, `count`, `recency` для уже завершённых шаблонов. |
+| `min_support` | `int` | `2` | Минимальное число наблюдений с выполненным условием, совпадением шаблона или конечным значением агрегата. |
+| `top_k` | `int \| None` | `10` | Максимум выбранных признаков. None оставляет все уникальные допустимые с положительным score. |
+| `budget` | `int` | `128` | Предельное число оцениваемых столбцов, общее для двух семейств, полей, окон и статистик. |
+| `conditional` | `sequence \| None` | `None` | Условные поля для MI и MDL. Bias Scan проверяет переданный прогноз. Отдельно эти поля к нему не подгоняются. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `baseline_kind` | `str` | `'logit'` | Шкала переданного вектора. `logit` означает необработанный логарифм шансов, `probability` — вероятность от 0 до 1 с ограничением краёв перед логитом. |
+| `score` | `str` | `'auto'` | `mi` оценивает связь с целью с поправкой на случайность, `mdl` вычитает стоимость описания, `bias_scan` ищет недооценку риска. `auto` выбирает Bias Scan при наличии прогноза, иначе MI. |
+| `device` | `str` | `'auto'` | `auto` выбирает доступное устройство поддерживаемой операции. Явно доступны `cpu`, `cuda`, `cuda:0`, список вида `cuda:0,2` и `mps` для совместимых путей PyTorch. |
+| `positive_label` | `Hashable \| None` | `None` | Метка события при двух классах. По умолчанию второй класс в порядке кодирования. Указывайте явно, если событие обозначено нулём или строкой. |
+| `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
+| `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
+
+### Результат
+
+`PatternSelector` — Оценщик с полями `report_` и `selected_features_`. На новых данных вызовите `transform`.
+
+### Проверка на будущем
+
+`report_` относится к периоду поиска. Передайте обученный объект через `discovery` в `select`, `quick_select` или `recommend` на других строках. Для отчёта используйте `ms.visualize(fs)` и графики `ranking`, `support`, `observed`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+fs.fit(X, y)
+print(fs.report_.head(3))
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector.fit](#PatternSelector.fit) · [PatternSelector.fit_transform](#PatternSelector.fit_transform) · [PatternSelector.transform](#PatternSelector.transform) · [PatternSelector.get_params](#PatternSelector.get_params) · [PatternSelector.set_params](#PatternSelector.set_params) · [PatternSelector.set_fit_request](#PatternSelector.set_fit_request) · [PatternSelector.get_feature_names_out](#PatternSelector.get_feature_names_out) · [PatternSelector.set_output](#PatternSelector.set_output) · [PatternSelector.get_metadata_routing](#PatternSelector.get_metadata_routing) · [PatternSelector.set_transform_request](#PatternSelector.set_transform_request) · [discover_sequences](#discover_sequences) · [recommend](#recommend) · [select](#select) · [visualize](#visualize)
+
+<a id="PatternSelector.fit"></a>
+
+## PatternSelector.fit
+
+[К оглавлению](#contents)
+
+**Обучение генератора**
+
+Отбирает определения по тренировочным строкам. Для массива прогнозов используйте `baseline` в fit.
+
+```python
+PatternSelector.fit(X, y, *, baseline=None, as_of=None, label_available_at=None,
+    label_delay=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame` | обязательный | События с доступными на момент решения полями. Клиент и время обязательны. |
+| `y` | `array-like` | обязательный | Метки классификации для строк X. Обязательны при обучении, в том числе в `fit_transform`. |
+| `baseline` | `column \| array-like \| None` | `None` | Внешний прогноз для каждой строки, полученный без её метки. Для Bias Scan нужны откалиброванные вероятности или их логиты. Передайте вектор в fit или имя колонки в конструкторе. |
+| `as_of` | `datetime \| str \| None` | `None` | Время обучения. При указанной дате нужны строго более ранние операция и доступность её метки. |
+| `label_available_at` | `str \| None` | `None` | Колонка даты получения метки. Используйте вместе с as_of вместо label_delay. |
+| `label_delay` | `duration \| None` | `None` | Постоянная задержка разметки с as_of. Для разных сроков используйте label_available_at. |
+
+### Результат
+
+`PatternSelector` — Оценщик с полями `report_` и `selected_features_`. На новых данных вызовите `transform`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+fs.fit(X, y)
+print(fs.selected_features_)
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="PatternSelector.fit_transform"></a>
+
+## PatternSelector.fit_transform
+
+[К оглавлению](#contents)
+
+**Получение обучающей матрицы**
+
+Обучение и вычисление на тех же строках. Для проверки оставьте отдельный период.
+
+```python
+PatternSelector.fit_transform(X, y=None, **fit_params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+| `y` | `array-like` | `None` | Метки классификации для строк X. Обязательны при обучении, в том числе в `fit_transform`. |
+| `**fit_params` | `keyword arguments` | `—` | Именованные аргументы `fit`, например `groups` или `baseline`, с длиной текущей обучающей части. |
+
+### Результат
+
+`DataFrame` — Колонки в порядке рейтинга.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+print(fs.fit_transform(X, y).head())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="PatternSelector.transform"></a>
+
+## PatternSelector.transform
+
+[К оглавлению](#contents)
+
+**Применение формул**
+
+Используются только уже отобранные определения. Цель не нужна.
+
+```python
+PatternSelector.transform(X, context=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame` | обязательный | Новая порция журнала. Индекс и порядок сохраняются, цель не требуется. |
+| `context` | `DataFrame \| None` | `None` | Прошлые события до первого момента анализируемой выборки. Только для обученного PatternSelector. Метки не нужны. |
+
+### Результат
+
+`DataFrame` — Те же индексы, что у X. При пустом выборе нет столбцов.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+print(fs.transform(X.iloc[1600:], context=X.iloc[:1600]).head())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="PatternSelector.get_params"></a>
+
+## PatternSelector.get_params
+
+[К оглавлению](#contents)
+
+**Параметры конструктора**
+
+Прочитайте настройки без обученных формул.
+
+```python
+PatternSelector.get_params(deep=True)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `deep` | `bool` | `True` | Включить также параметры вложенных оценщиков, если они присутствуют. |
+
+### Результат
+
+`dict` — Имена параметров и их значения.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+print(fs.get_params()['budget'])
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="PatternSelector.set_params"></a>
+
+## PatternSelector.set_params
+
+[К оглавлению](#contents)
+
+**Изменить параметры**
+
+После изменения заново вызовите fit.
+
+```python
+PatternSelector.set_params(**params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `**params` | `keyword arguments` | `—` | Имена и новые значения параметров конструктора. Изменения учитываются при следующем обучении. |
+
+### Результат
+
+`PatternSelector` — Оценщик с новыми настройками.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+print(fs.set_params(top_k=2).fit_transform(X, y).shape)
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="PatternSelector.set_fit_request"></a>
+
+## PatternSelector.set_fit_request
+
+[К оглавлению](#contents)
+
+**Передача скора**
+
+Маршрутизация метаданных scikit-learn.
+
+```python
+PatternSelector.set_fit_request(*, as_of='$UNCHANGED$', baseline='$UNCHANGED$',
+    label_available_at='$UNCHANGED$', label_delay='$UNCHANGED$')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `as_of` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+| `baseline` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+| `label_available_at` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+| `label_delay` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+
+### Результат
+
+`PatternSelector` — Обновлённые запросы.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+from sklearn import config_context
+with config_context(enable_metadata_routing=True):
+    fs.set_fit_request(baseline=True)
+    print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="PatternSelector.get_feature_names_out"></a>
+
+## PatternSelector.get_feature_names_out
+
+[К оглавлению](#contents)
+
+**Имена полученных признаков**
+
+Имена вычисляемых признаков в порядке выходной матрицы. Одному исходному столбцу могут соответствовать несколько имён.
+
+```python
+PatternSelector.get_feature_names_out(input_features=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `input_features` | `array-like \| None` | `None` | Имена исходных столбцов в порядке обучения. При наличии `feature_names_in_` должны совпадать с ним. Для массива без имён формируются `x0`, `x1` и далее. |
+
+### Результат
+
+`ndarray` — Имена столбцов результата `transform`.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+fs.fit(X, y)
+print(fs.get_feature_names_out())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="PatternSelector.set_output"></a>
+
+## PatternSelector.set_output
+
+[К оглавлению](#contents)
+
+**Формат выхода трансформера**
+
+Унаследованная настройка упаковки выходных данных scikit-learn.
+
+```python
+PatternSelector.set_output(*, transform=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `transform` | `str \| None` | `None` | `default` сохраняет стандартный вывод, `pandas` запрашивает DataFrame. `None` оставляет прежнюю настройку. Для `polars` нужна поддержка соответствующей версии scikit-learn и установленный Polars. |
+
+### Результат
+
+`PatternSelector` — Оценщик с выбранным форматом преобразования.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+fs.set_output(transform='pandas')
+print(fs.fit_transform(X, y).columns)
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="PatternSelector.get_metadata_routing"></a>
+
+## PatternSelector.get_metadata_routing
+
+[К оглавлению](#contents)
+
+**Правила передачи контекста**
+
+Описывает, какие дополнительные параметры запрашивает оценщик у конвейера scikit-learn.
+
+```python
+PatternSelector.get_metadata_routing()
+```
+
+### Результат
+
+`MetadataRequest` — Метаданные маршрутизации без самих строк истории.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
+
+<a id="PatternSelector.set_transform_request"></a>
+
+## PatternSelector.set_transform_request
+
+[К оглавлению](#contents)
+
+**Запрос предыстории через маршрутизацию**
+
+Настраивает передачу `context` внешним оценщиком. Для вызова `fs.transform(X, context=...)` напрямую маршрутизация не требуется.
+
+```python
+PatternSelector.set_transform_request(*, context='$UNCHANGED$')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `context` | `bool \| str \| None` | `'$UNCHANGED$'` | Запрос метаданных scikit-learn при включённой маршрутизации. True запрашивает параметр, строка задаёт псевдоним. |
+
+### Результат
+
+`PatternSelector` — Объект с обновлёнными запросами метаданных.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.PatternSelector(entity="client", time="at", events="channel",
+                        values="amount", windows=[1, 3, 5], budget=32, device="cpu")
+from sklearn import config_context
+with config_context(enable_metadata_routing=True):
+    fs.set_transform_request(context=True)
+    print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
+
+[PatternSelector](#PatternSelector) · [discover_sequences](#discover_sequences)
 
 <a id="METHODS"></a>
 
@@ -4515,7 +5622,7 @@ print(pipe.predict_proba(X.iloc[1900:])[:3, 1])
 
 ### См. также
 
-[Пользовательские метрики](#custom_metrics) · [MIFSiftSelector.fit](#MIFSiftSelector.fit) · [MIFSiftSelector.fit_transform](#MIFSiftSelector.fit_transform) · [MIFSiftSelector.transform](#MIFSiftSelector.transform) · [MIFSiftSelector.get_support](#MIFSiftSelector.get_support) · [MIFSiftSelector.get_feature_names_out](#MIFSiftSelector.get_feature_names_out) · [MIFSiftSelector.inverse_transform](#MIFSiftSelector.inverse_transform) · [MIFSiftSelector.get_params](#MIFSiftSelector.get_params) · [MIFSiftSelector.set_params](#MIFSiftSelector.set_params) · [MIFSiftSelector.set_output](#MIFSiftSelector.set_output) · [MIFSiftSelector.get_metadata_routing](#MIFSiftSelector.get_metadata_routing) · [MIFSiftSelector.set_fit_request](#MIFSiftSelector.set_fit_request) · [select](#select) · [recommend](#recommend) · [quick_select](#quick_select) · [select_sequences](#select_sequences)
+[Пользовательские метрики](#custom_metrics) · [MIFSiftSelector.fit](#MIFSiftSelector.fit) · [MIFSiftSelector.fit_transform](#MIFSiftSelector.fit_transform) · [MIFSiftSelector.transform](#MIFSiftSelector.transform) · [MIFSiftSelector.get_support](#MIFSiftSelector.get_support) · [MIFSiftSelector.get_feature_names_out](#MIFSiftSelector.get_feature_names_out) · [MIFSiftSelector.inverse_transform](#MIFSiftSelector.inverse_transform) · [MIFSiftSelector.get_params](#MIFSiftSelector.get_params) · [MIFSiftSelector.set_params](#MIFSiftSelector.set_params) · [MIFSiftSelector.set_output](#MIFSiftSelector.set_output) · [MIFSiftSelector.get_metadata_routing](#MIFSiftSelector.get_metadata_routing) · [MIFSiftSelector.set_fit_request](#MIFSiftSelector.set_fit_request) · [select](#select) · [recommend](#recommend) · [quick_select](#quick_select) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
 <a id="MIFSiftSelector.fit"></a>
 

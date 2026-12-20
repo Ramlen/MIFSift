@@ -349,6 +349,7 @@ class Data:
         self.y = self.y.astype(np.int32, copy=False)
         if self.groups is not None:
             self.groups = pd.factorize(self.groups)[0]
+        self.event_times = ()
         self.cv, self.base_model, self.base_margin = cv, None, None
         if baseline_kind not in ("logit", "probability"):
             raise ValueError("baseline_kind must be logit or probability")
@@ -468,6 +469,8 @@ class Data:
                 raise ValueError(
                     "Temporal encoding needs sorted folds with all training rows before validation"
                 )
+            if any(t[tr[-1]] >= t[va[0]] for t in self.event_times):
+                raise ValueError("Keep simultaneous events in one fold using cv")
             seen.fill(False)
             seen[tr] = True
             if seen[va].any() or seen.sum() != len(tr):
