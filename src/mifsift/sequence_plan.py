@@ -11,7 +11,8 @@ import numpy as np
 import pandas as pd
 
 from .data import _names
-from .history import build_history
+from .history import _long_values, build_history
+from .segments import Segment, indices
 from .sequence_features import AGGREGATIONS, CURRENT_AGGREGATIONS, KERNELS, aggregate_window
 
 CHANGES = ("mean_shift", "mean_ratio")
@@ -35,7 +36,7 @@ class Source:
     current: str | None
     order: str
 
-    def build(self, frame, context=None):
+    def build(self, frame, context=None, *, keep_order=False):
         return build_history(
             frame,
             self.column,
@@ -45,6 +46,7 @@ class Source:
             current=self.current,
             order=self.order,
             context=context,
+            keep_order=keep_order,
         )
 
 
@@ -138,11 +140,17 @@ class Recipe:
     source: Source
     window: int | str | None
     aggregation: str
+    segment: Segment | None = None
+    segment_window: str = "global"
+    match_rate: float | None = None
 
     @property
     def name(self):
         suffix = "all" if self.window is None else str(self.window)
-        return f"{self.source.column}__{self.aggregation}__{suffix}"
+        base = f"{self.source.column}__{self.aggregation}__{suffix}"
+        if self.segment is None:
+            return base
+        return f"{base}__{self.segment.name}__{self.segment_window}"
 
     def describe(self):
         return dict(
@@ -156,6 +164,15 @@ class Recipe:
             if isinstance(self.window, int)
             else "time",
             interpretable=self.aggregation not in KERNELS,
+            **(
+                {}
+                if self.segment is None
+                else dict(
+                    **self.segment.describe(),
+                    segment_window=self.segment_window,
+                    match_rate=self.match_rate,
+                )
+            ),
         )
 
 
@@ -190,7 +207,7 @@ def _values(history, window, names, batch_size, bounds=None):
                 yield change, result
 
 
-def period(data, sources, times, rows):
+def period(data, sources, times, rows, extra=()):
     """Isolate a period without losing unlabelled or skipped events from the past."""
     names = dict.fromkeys(
         name
@@ -198,6 +215,7 @@ def period(data, sources, times, rows):
         for name in (s.column, s.time, s.entity, s.timestamps, s.current)
         if name is not None
     )
+    names.update(dict.fromkeys(extra))
     frame = data.loc[:, list(names)]
     if sources[0].entity is None:
         return frame.iloc[rows], np.arange(len(rows)), None
@@ -206,6 +224,121 @@ def period(data, sources, times, rows):
     before = np.flatnonzero(times < first)
     context = frame.iloc[before] if len(before) else None
     return frame.iloc[ids], np.searchsorted(ids, rows), context
+
+
+_SHARES = {"count_share": "count", "sum_share": "sum"}
+_SEGMENT_DEFAULT = ("count", "sum", "mean", *_SHARES)
+
+
+def _for_source(source, request, feature_set, *, mixed=False):
+    if isinstance(request, Mapping):
+        request = request.get(source.column, ())
+    if isinstance(request, (list, tuple)) and not request:
+        return ()
+    if not mixed:
+        return _aggregations(source, request, feature_set)
+    valid = AGGREGATIONS + tuple(_SHARES)
+    if source.current is not None:
+        valid += CURRENT_AGGREGATIONS
+    if isinstance(request, str):
+        if request == "auto":
+            return _SEGMENT_DEFAULT
+        if request == "all":
+            return valid
+    names = _names(request)
+    if not names or len(set(names)) != len(names) or set(names) - set(valid):
+        raise ValueError("Invalid segment_aggregations or missing current comparison column")
+    return tuple(names)
+
+
+def _histories(frame, sources, context, keep_order):
+    """Sort a long event stream once, regardless of the number of numeric fields."""
+    layout = None
+    for source in sources:
+        if layout is None:
+            history = source.build(frame, context, keep_order=keep_order or len(sources) > 1)
+            if source.entity is not None and history._perm is not None:
+                layout = replace(history, values=np.empty(0), current=None)
+        else:
+            values, current = _long_values(frame, source.column, source.current, context)
+            history = replace(layout, values=values[layout._perm], current=current)
+        yield source, history
+        del history
+
+
+def _segment_slice(history, index, scope, window):
+    if scope == "global":
+        start, end = history.bounds(window)
+        return index.take(start, end), start
+    matches = index.take(history.starts, history.ends)
+    start, end = matches.bounds(window)
+    # Share denominators cover all operations back to the Nth matching event,
+    # including that event. Before N matches exist use the whole prefix.
+    lo = history.starts.copy()
+    enough = matches.lengths >= window
+    lo[enough] = index.positions[start[enough]]
+    return replace(matches, starts=start, ends=end), lo
+
+
+def _segment_values(history, matched, lo, missing, names, batch_size):
+    # Derive shares from the same numerators as their plain counterparts.
+    required = tuple(dict.fromkeys(_SHARES.get(key, key) for key in names))
+    ratios = {value: key for key, value in _SHARES.items() if key in names}
+    total = replace(history, starts=lo)
+    for key, x in aggregate_window(matched, None, required, row_batch_size=batch_size):
+        if key == "sum":
+            x[matched.starts == matched.ends] = 0.0
+        if missing is not None:
+            x[missing] = np.nan
+        if key in names:
+            yield key, x
+        if key in ratios:
+            _, denom = next(aggregate_window(total, None, (key,), row_batch_size=batch_size))
+            with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+                share = x / denom
+            share[~np.isfinite(share)] = np.nan
+            yield ratios[key], share
+
+
+def _scopes(windows, mode):
+    if mode in ("global", "both"):
+        yield "global", windows
+    else:
+        yield "global", [w for w in windows if not isinstance(w, int)]
+    if mode in ("segment", "both"):
+        yield "segment", [w for w in windows if isinstance(w, int)]
+
+
+def _stream(frame, sources, context, plans, rows, batch_size, limit, mixed):
+    """Execute either the search grid or only the frozen output columns."""
+    for source, history in _histories(frame, sources, context, mixed):
+        plan = plans(source, history) if rows is not None else plans[source]
+        for (_, window), names in plan.get(None, {}).items():
+            start, end = history.bounds(window)
+            median = None if rows is None else float(np.median(end[rows] - start[rows]))
+            tick = perf_counter()
+            for agg, values in _values(history, window, names, batch_size, (start, end)):
+                yield Recipe(source, window, agg), values, median, perf_counter() - tick
+                tick = perf_counter()
+        keys = [rule for rule in plan if rule is not None]
+        if not keys:
+            continue
+        for rule, index, missing in indices(frame, context, history, source, keys, limit, rows):
+            original = rule if rule in plan else replace(rule, values=())
+            for (scope, window), names in plan[original].items():
+                matched, lo = _segment_slice(history, index, scope, window)
+                median, rate = None, None
+                if rows is not None:
+                    lengths = matched.lengths[rows]
+                    median = float(np.median(lengths))
+                    rate = float(np.mean(lengths > 0))
+                tick = perf_counter()
+                for agg, values in _segment_values(
+                    history, matched, lo, missing, names, batch_size
+                ):
+                    recipe = Recipe(source, window, agg, rule, scope, rate)
+                    yield recipe, values, median, perf_counter() - tick
+                    tick = perf_counter()
 
 
 def generate(
@@ -220,45 +353,70 @@ def generate(
     costs=None,
     context=None,
     reserved=None,
+    rules=(),
+    segment_aggregations="auto",
+    segment_window="global",
+    max_segments=5,
 ):
+    def make_plan(source, history):
+        widths = _windows(history, windows, rows)
+        plan = {}
+        plain = _for_source(source, aggregations, feature_set)
+        if plain:
+            plan[None] = {("global", w): plain for w in widths}
+        if rules:
+            grouped = _for_source(source, segment_aggregations, feature_set, mixed=True)
+            if grouped:
+                grid = {
+                    (scope, w): grouped
+                    for scope, active in _scopes(widths, segment_window)
+                    for w in active
+                }
+                plan.update(dict.fromkeys(rules, grid))
+        return plan
+
     seen = set()
     reserved = data.columns if reserved is None else reserved
-    for source in sources:
-        history = source.build(data, context=context)
-        names = _aggregations(source, aggregations, feature_set)
-        for window in _windows(history, windows, rows):
-            start, end = history.bounds(window)
-            median = float(np.median(end[rows] - start[rows]))
-            tick = perf_counter()
-            for agg, values in _values(history, window, names, batch_size, (start, end)):
-                elapsed = perf_counter() - tick
-                recipe = Recipe(source, window, agg)
-                if recipe.name in seen or recipe.name in reserved:
-                    raise ValueError(f"Generated column name collision: {recipe.name!r}")
-                seen.add(recipe.name)
-                if costs is not None:
-                    costs[recipe.name] = elapsed * 1000
-                yield recipe, values[rows], median
-                tick = perf_counter()
+    for recipe, values, median, elapsed in _stream(
+        data, sources, context, make_plan, rows, batch_size, max_segments, bool(rules)
+    ):
+        if recipe.name in seen or recipe.name in reserved:
+            raise ValueError(f"Generated column name collision: {recipe.name!r}")
+        seen.add(recipe.name)
+        if costs is not None:
+            costs[recipe.name] = elapsed * 1000
+        yield recipe, values[rows], median
     if not seen:
-        raise ValueError("No compatible aggregation and window pairs")
+        raise ValueError("No compatible aggregation and window pairs or observed segment values")
 
 
 def materialize(frame, recipes, batch_size, context=None):
     """Only materialize requested recipes, reusing each source once."""
     groups = {}
     for recipe in recipes:
-        groups.setdefault(recipe.source, {}).setdefault(recipe.window, []).append(
-            recipe.aggregation
-        )
-    columns = {}
-    for source, by_window in groups.items():
+        by_window = groups.setdefault(recipe.source, {}).setdefault(recipe.segment, {})
+        key = recipe.segment_window, recipe.window
+        by_window.setdefault(key, []).append(recipe.aggregation)
+    plans = {}
+    for source, plan in groups.items():
         needs_current = any(
-            set(aggs).intersection(CURRENT_AGGREGATIONS) for aggs in by_window.values()
+            set(aggs).intersection(CURRENT_AGGREGATIONS)
+            for by_window in plan.values()
+            for aggs in by_window.values()
         )
         spec = source if needs_current else replace(source, current=None)
-        history = spec.build(frame, context=context)
-        for window, aggs in by_window.items():
-            for agg, values in _values(history, window, aggs, batch_size):
-                columns[Recipe(source, window, agg).name] = values
+        plans[spec] = plan
+    columns = {
+        recipe.name: values
+        for recipe, values, _, _ in _stream(
+            frame,
+            list(plans),
+            context,
+            plans,
+            None,
+            batch_size,
+            None,
+            any(r.segment is not None for r in recipes),
+        )
+    }
     return pd.DataFrame({r.name: columns[r.name] for r in recipes}, index=frame.index, copy=False)

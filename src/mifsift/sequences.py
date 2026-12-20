@@ -21,6 +21,7 @@ from .inference import adjusted, contingency, screen_tests
 from .information import Screen, info
 from .models import external_margin
 from .recommend import recommend
+from .segments import parse_segments, segment_columns
 from .sequence_labels import EventCV, label_inputs, temporal_split
 from .sequence_plan import generate, materialize, period, sources_for
 
@@ -39,6 +40,11 @@ def select_sequences(
     windows="auto",
     aggregations="auto",
     feature_set="interpretable",
+    segments=None,
+    same_as_current=None,
+    segment_aggregations="auto",
+    segment_window="global",
+    max_segments=5,
     method="auto",
     target_history=None,
     label_available_at=None,
@@ -77,6 +83,11 @@ def select_sequences(
     the full history. Current comparisons require an explicit current column
     (or current=True on a long table). Only transfer_entropy uses past labels.
 
+    segments selects frequent or specified categories and combinations.
+    same_as_current matches the key of each current event. For count windows
+    choose the last N events before filtering (global), after filtering
+    (segment) or evaluate both. Each aggregation list can be keyed by source.
+
     auto screens by MI, compares proposals and checks one locked set on a
     later period. Other methods directly rank the generated columns. See
     docs/SEQUENCES.md for the availability, score and validation contracts.
@@ -100,6 +111,11 @@ class SequenceSelector(TransformerMixin, BaseEstimator):
         windows="auto",
         aggregations="auto",
         feature_set="interpretable",
+        segments=None,
+        same_as_current=None,
+        segment_aggregations="auto",
+        segment_window="global",
+        max_segments=5,
         method="auto",
         top_k=5,
         keep_conditional=False,
@@ -118,6 +134,11 @@ class SequenceSelector(TransformerMixin, BaseEstimator):
         self.windows = windows
         self.aggregations = aggregations
         self.feature_set = feature_set
+        self.segments = segments
+        self.same_as_current = same_as_current
+        self.segment_aggregations = segment_aggregations
+        self.segment_window = segment_window
+        self.max_segments = max_segments
         self.method = method
         self.top_k = top_k
         self.keep_conditional = keep_conditional
@@ -263,19 +284,30 @@ def _input(p, sources):
         and p.target.equals(frame[p.target.name])
     ):
         protected.add(p.target.name)
-    if protected.intersection([*names, *d.given, p.time, p.entity, *[s.current for s in sources]]):
+    if protected.intersection(
+        [
+            *names,
+            *d.given,
+            p.time,
+            p.entity,
+            *[s.current for s in sources],
+            *segment_columns(p.rules),
+        ]
+    ):
         raise ValueError("Target and label metadata cannot be input features or current values")
     external_margin(d)
     return d
 
 
-def _check_target_copies(d, sources, rows):
+def _check_target_copies(d, sources, rows, rules):
     # A vector target may have lost its name. Reading a copy as a history
     # would expose the outcome before its declared release time.
     scalar = {s.current for s in sources} | set(d.given)
+    scalar.update(col for rule in rules for col in rule.current)
     if sources[0].entity is not None:
         scalar.add(sources[0].entity)
         scalar.update(s.column for s in sources)
+        scalar.update(segment_columns(rules))
     for name in scalar - {None}:
         column = d.frame[name]
         for start in range(0, len(rows), d.cfg.row_batch_size):
@@ -381,6 +413,16 @@ def _fingerprint(values):
     return digest.digest()
 
 
+def _report_frame(records):
+    """Keep integer segment identifiers exact when other rows have no fixed key."""
+    out = pd.DataFrame(records)
+    if "segment_value" in out:
+        out["segment_value"] = pd.Series(
+            [row.get("segment_value") for row in records], dtype=object
+        )
+    return out
+
+
 def _mi_blocks(p, d, rows, lagged, folds, items):
     screen = _screen_data(p, d, rows, lagged, folds)
     local = screen.d
@@ -416,9 +458,10 @@ def _mi_blocks(p, d, rows, lagged, folds, items):
                 r.pop("p_value", None)
             name = r["feature"]
             recipe, median = meta[name]
-            if recipe.source != last_source:
+            identity = recipe.source, recipe.segment, recipe.segment_window
+            if identity != last_source:
                 previous.clear()
-                last_source = recipe.source
+                last_source = identity
             family = "time" if isinstance(recipe.window, str) else "events"
             key = recipe.aggregation, family
             code = local.codes(name, rows=screen.rows)
@@ -449,7 +492,7 @@ def _mi_blocks(p, d, rows, lagged, folds, items):
     if p.p_value:
         adjusted(local, records)
     ranked = _finalize(local, p.method, records, duplicates, None, 0.0, 1)
-    return pd.DataFrame(ranked)
+    return _report_frame(ranked)
 
 
 def _direct(p, d, rows, folds, items):
@@ -478,18 +521,19 @@ def _direct(p, d, rows, folds, items):
         top_k=None,
         **_inference(p),
     )
-    return table.merge(pd.DataFrame(meta.values()), on="feature", validate="one_to_one")
+    return table.merge(_report_frame(list(meta.values())), on="feature", validate="one_to_one")
 
 
 def _period_values(d, recipes, times, parts):
     # Even the numerical algorithm used for a reduction can depend on the
     # amount of input. Future values must not choose it for an earlier period.
     sources = list(dict.fromkeys(r.source for r in recipes))
+    extra = segment_columns(r.segment for r in recipes if r.segment is not None)
     n = sum(map(len, parts))
     values = {r.name: np.empty(n) for r in recipes}
     offset = 0
     for rows in parts:
-        frame, index, context = period(d.frame, sources, times, rows)
+        frame, index, context = period(d.frame, sources, times, rows, extra)
         generated = materialize(frame, recipes, d.cfg.row_batch_size, context)
         for name in values:
             values[name][offset : offset + len(rows)] = generated[name].to_numpy()[index]
@@ -600,6 +644,11 @@ def _display(table, p):
             keys = first + [
                 k
                 for k in (
+                    "segment_by",
+                    "segment_value",
+                    "segment_mode",
+                    "segment_window",
+                    "match_rate",
                     "incremental_mi",
                     "audit_gain",
                     "decision",
@@ -623,6 +672,7 @@ def _display(table, p):
 def _run(p):
     _validate(p)
     sources = sources_for(p.data, p.sequences, p.entity, p.time, p.timestamps, p.order, p.current)
+    p.rules = parse_segments(p, sources)
     d = _input(p, sources)
     timestamps = sources[0].timestamps
     if p.method == "transfer_entropy" and len({s.timestamps for s in sources}) != 1:
@@ -649,7 +699,7 @@ def _run(p):
         rows = parts[0]
     else:
         rows = np.argsort(times, kind="stable") if times is not None else np.arange(d.n)
-    _check_target_copies(d, sources, rows)
+    _check_target_copies(d, sources, rows, p.rules)
     if p.p_value and (p.entity is not None or lagged is not None):
         warnings.warn(
             "Overlapping histories may induce dependence. Row-based p-values and "
@@ -663,7 +713,7 @@ def _run(p):
 
     def items():
         if p.method == "auto":
-            frame, index, context = period(p.data, sources, times, rows)
+            frame, index, context = period(p.data, sources, times, rows, segment_columns(p.rules))
         else:
             frame, index, context = p.data, rows, None
         for recipe, values, count in generate(
@@ -677,6 +727,10 @@ def _run(p):
             costs=costs,
             context=context,
             reserved=p.data.columns,
+            rules=p.rules,
+            segment_aggregations=p.segment_aggregations,
+            segment_window=p.segment_window,
+            max_segments=p.max_segments,
         ):
             recipes[recipe.name] = recipe
             yield recipe, values, count

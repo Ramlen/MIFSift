@@ -241,6 +241,7 @@ def build_pages():
             [
                 "data",
                 "sequence_data",
+                "segments",
                 "normalization",
                 "vector_mi",
                 "wide_mi",

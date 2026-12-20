@@ -175,6 +175,14 @@ def render_page(p, names):
         md.append("[Вклад признаков в широких таблицах](../WIDE_MI.md)")
     if p.group == HISTORY:
         md.append("[Руководство по последовательностям](../SEQUENCES.md)")
+    if p.key in {
+        "segments",
+        "same_as_current",
+        "segment_window",
+        "select_sequences",
+        "SequenceSelector",
+    }:
+        md.append("[Сегменты истории](../SEGMENTS.md)")
     html.append(
         '<div class="links">'
         + "".join(f'<a href="#{k}">{escape(names[k])} ↗</a>' for k in p.links)

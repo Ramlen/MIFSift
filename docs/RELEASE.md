@@ -17,6 +17,7 @@ python docs/reference/verify.py
 python examples/vector_mi.py
 python examples/wide_mi.py
 python examples/sequences.py
+python examples/segments.py
 python examples/encoders.py
 python examples/visual.py
 python -m build
@@ -34,7 +35,7 @@ python -m twine check --strict dist/*
 1. Проверьте версию, историю изменений, лицензию и ссылки в `[project.urls]` на [Ramlen/MIFSift](https://github.com/Ramlen/MIFSift).
 2. Проверьте в GitHub [окружение](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) `pypi`. Если настройки репозитория позволяют, ограничьте выпуск тегами `v*` и включите подтверждение для публикации.
 3. Для первой публикации в [настройках PyPI](https://pypi.org/manage/account/publishing/) добавьте ожидающего издателя GitHub Actions для проекта `mifsift`. Укажите владельца `Ramlen`, репозиторий `MIFSift`, имя файла `publish.yml` без пути и окружение `pypi`. Для существующего проекта используется его раздел Publishing. Ожидающий издатель не резервирует имя. См. [руководство PyPI для нового проекта](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/).
-4. Проверьте CI на коммите выпуска. После разрешения на публикацию выпустите GitHub Release с тегом `v0.9.0` для версии `0.9.0`. После прохождения тестов сборка проверяет соответствие тега метаданным и составу дистрибутивов. Право выдачи краткоживущего токена есть только у задания загрузки, которое получает уже собранные файлы. Секреты PyPI в репозитории не нужны.
+4. Проверьте CI на коммите выпуска. После разрешения на публикацию выпустите GitHub Release с тегом `v0.9.1` для версии `0.9.1`. После прохождения тестов сборка проверяет соответствие тега метаданным и составу дистрибутивов. Право выдачи краткоживущего токена есть только у задания загрузки, которое получает уже собранные файлы. Секреты PyPI в репозитории не нужны.
 5. После публикации проверьте доступность и хеши обоих файлов на PyPI и установку конкретной версии в новом окружении. Если файл уже опубликован, изменённый пакет выпускайте с новым номером.
 
 - [Руководство по сборке и публикации](https://packaging.python.org/en/latest/tutorials/packaging-projects/)

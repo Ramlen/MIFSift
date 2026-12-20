@@ -162,16 +162,22 @@ def test_sequence_mi(device):
     values = rng.normal(size=(800, 12))
     values[::17, 2:9] = np.nan
     frame = pd.DataFrame({"past": list(values)})
+    frame["channels"] = list(rng.integers(0, 3, size=values.shape))
+    frame["channel"] = rng.integers(0, 3, size=len(frame))
     y = (values[:, -1] > 1.2).astype(int)
     kwargs = dict(
         sequences="past",
         method="mi",
         feature_set="all",
         windows=[3, 8],
+        segments={"channels": [1]},
+        same_as_current={"channels": "channel"},
+        segment_window="both",
         config=Config(feature_batch_size=7, row_batch_size=173),
     )
     a = select_sequences(frame, y, device="cpu", **kwargs).sort_values("feature")
     b = select_sequences(frame, y, device=device, **kwargs).sort_values("feature")
     assert b.device.eq(device).all()
+    assert set(b.segment_mode.dropna()) == {"fixed", "current"}
     np.testing.assert_array_equal(a.feature, b.feature)
     np.testing.assert_allclose(a.score, b.score, rtol=1e-5, atol=2e-6)

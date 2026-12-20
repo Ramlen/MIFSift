@@ -9,6 +9,7 @@ from io import StringIO
 
 import history
 import numpy as np
+import pandas as pd
 from catalog import DATA
 from pages import build_pages
 from reports import REASONS, TABLES
@@ -21,7 +22,11 @@ def validate(table, name):
     source = "report" if name == "sequence_report" else name
     known = {key for _, group in TABLES[source] for keys in group for key in keys.split()}
     if name == "sequence_report":
-        known.update(word for key in history.REPORT | history.DECISION for word in key.split())
+        known.update(
+            word
+            for key in history.REPORT | history.DECISION | history.SEGMENT_FIELDS
+            for word in key.split()
+        )
     unknown = set(table.columns) - known
     if unknown:
         raise ValueError(f"{name}: {sorted(unknown)}")
@@ -492,6 +497,99 @@ def sequence_scenarios():
     )
 
 
+def segment_scenarios():
+    """Exercise documented scopes and missing values on fixed and changing keys."""
+    # The first period favors POS. Later rows make ATM more common overall.
+    i = np.arange(1000)
+    active = (i < 600) & (i % 3 != 0)
+    y = (active ^ (i % 7 == 0)).astype(int)
+    X = pd.DataFrame(
+        {
+            "past": [[10, 20, 30, 40, 50] for _ in i],
+            "channels": [["pos" if flag else "atm"] * 5 for flag in active],
+            "channel": "pos",
+        }
+    )
+    args = dict(
+        sequences=["past"], windows=[2], aggregations=[], method="mi", top_k=None, device="cpu"
+    )
+    fixed = ms.SequenceSelector(
+        **args,
+        segments={"channels": ["pos"]},
+        segment_window="both",
+        segment_aggregations=["count", "sum", "count_share", "sum_share"],
+    ).fit(X, y)
+    validate(fixed.report_, "sequence_report")
+    assert set(fixed.report_.segment_mode) == {"fixed"}
+    assert fixed.report_.match_rate.eq(active.mean()).all()
+    assert fixed.report_.coverage.eq(1).all()
+    sample = pd.DataFrame(
+        {
+            "past": [[10, 20, 30, 40, 50], [10, 20], [np.nan, 50], [10, 20, 30, 40, 50], [1, -1]],
+            "channels": [
+                ["pos", "atm", "atm", "pos", "atm"],
+                ["atm", "atm"],
+                ["pos", "atm"],
+                ["atm", "atm", "atm", "pos", "atm"],
+                ["pos", "atm"],
+            ],
+            "channel": ["pos", None, "pos", "pos", "pos"],
+        }
+    )
+    out = fixed.transform(sample)
+    names = fixed.report_.set_index(["segment_window", "aggregation"]).feature
+    assert len(out.columns) == 8
+    for scope, expected in {
+        "global": [1, 40, 1 / 2, 40 / 90],
+        "segment": [2, 50, 2 / 5, 50 / 150],
+    }.items():
+        cols = [names.loc[scope, agg] for agg in ("count", "sum", "count_share", "sum_share")]
+        np.testing.assert_allclose(out.loc[0, cols], expected)
+        np.testing.assert_allclose(out.loc[1, cols], 0)
+        np.testing.assert_allclose(out.loc[2, cols], [0, np.nan, 0, np.nan])
+        assert np.isnan(out.loc[4, cols[-1]])
+    np.testing.assert_allclose(out.loc[3, names.loc["segment", "sum_share"]], 40 / 150)
+
+    current = ms.SequenceSelector(
+        **args, same_as_current={"channels": "channel"}, segment_aggregations=["sum"]
+    ).fit(X, y)
+    amount = current.transform(sample).iloc[:, 0]
+    np.testing.assert_allclose(amount, [40, np.nan, np.nan, 40, 1])
+    misaligned = sample.copy()
+    misaligned.at[0, "channels"] = ["pos"]
+    with np.testing.assert_raises(ValueError):
+        current.transform(misaligned)
+
+    automatic = dict(segments="channels", max_segments=1, segment_aggregations=["count"])
+    fs = ms.SequenceSelector(**args, **automatic).fit(X.iloc[:600], y[:600])
+    assert fs.report_.segment_value.to_list() == ["pos"]
+    assert fs.transform(X.iloc[600:]).iloc[:, 0].eq(0).all()
+    audit = ms.select_sequences(
+        X,
+        y,
+        **{**args, "method": "auto", "top_k": 1},
+        **automatic,
+        final_methods=["mi"],
+        on_failure="reject",
+    )
+    assert audit.attrs["n_discovery"] == 600
+    assert audit.segment_value.to_list() == ["pos"]
+    assert audit.segment_mode.to_list() == ["auto"]
+    validate(audit, "sequence_report")
+    all_ops = ms.select_sequences(
+        X.assign(amount=30),
+        y,
+        **args,
+        segments={"channels": ["pos"]},
+        segment_aggregations="all",
+        current="amount",
+    )
+    assert set(all_ops.aggregation) == set(history.AGGREGATIONS | history.CURRENT | history.SHARES)
+    print(
+        f"Checked {len(all_ops)} segment operations, window denominators, missing keys and frozen categories."
+    )
+
+
 def main():
     pages = build_pages()
     source = os.getcwd()
@@ -522,6 +620,7 @@ def main():
             information_scenarios(ns["df"])
             wide_scenarios(ns["df"])
             sequence_scenarios()
+            segment_scenarios()
         finally:
             os.chdir(source)
 

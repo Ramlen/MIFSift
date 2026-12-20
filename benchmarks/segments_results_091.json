@@ -1,0 +1,1154 @@
+{
+  "packages": {
+    "python": "3.12.13",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "pandas": "3.0.3",
+    "sklearn": "1.8.0",
+    "catboost": "1.2.10",
+    "mifsift": "0.9.1"
+  },
+  "clients": 384,
+  "train_rounds": 80,
+  "test_rounds": 40,
+  "thresholds": {
+    "overall": 2600,
+    "matching": 800
+  },
+  "windows": [
+    5,
+    20
+  ],
+  "top_k": 4,
+  "config": {
+    "iterations": 16,
+    "depth": 3,
+    "threads": 2
+  },
+  "options": {
+    "shortlist_size": 12,
+    "cv": 2,
+    "metric": "ap",
+    "p_value": false,
+    "on_failure": "warn"
+  },
+  "trials": [
+    {
+      "seed": 19,
+      "target": "overall",
+      "train_positives": 489,
+      "test_positives": 282,
+      "methods": {
+        "channel": {
+          "ap": 0.017973299653525676,
+          "seconds": 8.595804683864117e-05,
+          "features": [],
+          "predictions_sha256": "4163dd033bb421b735d02c1cd042407b578f49a2b474b88ec305795763939a8d",
+          "candidates": 0,
+          "decision": "fixed"
+        },
+        "ordinary_mi": {
+          "ap": 0.15634234643022668,
+          "seconds": 0.04239187482744455,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "21389a34dea850b2b2c810a46e1e09507743a0ab0a24fedc081ef513efc84101",
+          "candidates": 12,
+          "decision": "ranked",
+          "warning": false
+        },
+        "ordinary_auto": {
+          "ap": 0.1524531033391484,
+          "seconds": 1.1348099999595433,
+          "features": [
+            "amount__sum__20",
+            "fee__sum__20",
+            "amount__count__20"
+          ],
+          "predictions_sha256": "1991bec6f51d6e5b5496bbba9e192f4c852ebd9fc659b1f67d365d6531107514",
+          "candidates": 12,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.15070454525701768
+        },
+        "manual": {
+          "ap": 0.13031125146126743,
+          "seconds": 0.06058870814740658,
+          "features": [
+            "overall_sum20",
+            "matching_sum5",
+            "matching_sum20",
+            "matching_count20"
+          ],
+          "predictions_sha256": "958890355ed52204ffe02ddb76ce474ec544d0af2c5a6bdea303270cdc45d108",
+          "candidates": 4,
+          "decision": "fixed"
+        },
+        "listed_mi": {
+          "ap": 0.15634234643022668,
+          "seconds": 0.1341428749728948,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "21389a34dea850b2b2c810a46e1e09507743a0ab0a24fedc081ef513efc84101",
+          "candidates": 52,
+          "decision": "ranked",
+          "warning": false
+        },
+        "frequent_mi": {
+          "ap": 0.1562697495964001,
+          "seconds": 0.2726825000718236,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__mean__20__by_channel=app__global",
+            "amount__sum__5"
+          ],
+          "predictions_sha256": "5b7cbe52dc88a8c0505283f1d4dc267863c36905bc30395c4d305154a5ea0f3b",
+          "candidates": 112,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_mi": {
+          "ap": 0.15634234643022668,
+          "seconds": 0.09677108307369053,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "21389a34dea850b2b2c810a46e1e09507743a0ab0a24fedc081ef513efc84101",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_segment_mi": {
+          "ap": 0.15634234643022668,
+          "seconds": 0.11638212506659329,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "21389a34dea850b2b2c810a46e1e09507743a0ab0a24fedc081ef513efc84101",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_mi": {
+          "ap": 0.1562697495964001,
+          "seconds": 0.3308670411352068,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__mean__20__by_channel=app__global",
+            "amount__sum__5"
+          ],
+          "predictions_sha256": "5b7cbe52dc88a8c0505283f1d4dc267863c36905bc30395c4d305154a5ea0f3b",
+          "candidates": 132,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_both_mi": {
+          "ap": 0.1494054687331144,
+          "seconds": 0.6235021250322461,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5__by_channel=app__segment",
+            "amount__mean__20__by_channel=app__global"
+          ],
+          "predictions_sha256": "146946f6195a9bbeca1b45665cd5b07412f20737b6ab320e7de13c159daf74d2",
+          "candidates": 252,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_auto": {
+          "ap": 0.1495332846215046,
+          "seconds": 1.4465339169837534,
+          "features": [
+            "amount__sum__20",
+            "amount__sum__20__by_channel=web__global",
+            "amount__mean__20__by_channel=app__global",
+            "fee__count__20"
+          ],
+          "predictions_sha256": "dad1faa9d0fef1735080d5ec3d9ae28f5a922c7426ea5cea8c9ebd2eddf886c6",
+          "candidates": 132,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.14354939428807353
+        }
+      }
+    },
+    {
+      "seed": 19,
+      "target": "matching",
+      "train_positives": 364,
+      "test_positives": 182,
+      "methods": {
+        "channel": {
+          "ap": 0.011559320497467687,
+          "seconds": 6.016693077981472e-05,
+          "features": [],
+          "predictions_sha256": "c95606968486052f5077c0d31a6707f7f6f12657d9d61b92f88264ade082aca6",
+          "candidates": 0,
+          "decision": "fixed"
+        },
+        "ordinary_mi": {
+          "ap": 0.02703697211253299,
+          "seconds": 0.03724662493914366,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__count__20",
+            "fee__count__20"
+          ],
+          "predictions_sha256": "b682d2724abaa313d67d75236b0717cc0428bffa47cddbcde616d47bc3d119b4",
+          "candidates": 12,
+          "decision": "ranked",
+          "warning": false
+        },
+        "ordinary_auto": {
+          "ap": 0.02852603372084426,
+          "seconds": 1.123010667040944,
+          "features": [
+            "amount__sum__20",
+            "fee__sum__20",
+            "fee__sum__5"
+          ],
+          "predictions_sha256": "764a3e105e506793b2ab4ca947869da6ca0d2daf9f5a0d4927455b10d1a01305",
+          "candidates": 12,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.021080779535703593
+        },
+        "manual": {
+          "ap": 0.12154681908873721,
+          "seconds": 0.06148866703733802,
+          "features": [
+            "overall_sum20",
+            "matching_sum5",
+            "matching_sum20",
+            "matching_count20"
+          ],
+          "predictions_sha256": "5050be6f99c19c4ab1f16549071d3978bed87b5219f489af7b8e6c0f4a1a8026",
+          "candidates": 4,
+          "decision": "fixed"
+        },
+        "listed_mi": {
+          "ap": 0.028889319641635065,
+          "seconds": 0.13390041701495647,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__20__by_channel=atm__global",
+            "amount__sum__20__by_channel=pos__global"
+          ],
+          "predictions_sha256": "ac1b5ccadf8853c7f3b5faf000545946f6ffd65480859f3f1bacfcc4a2938398",
+          "candidates": 52,
+          "decision": "ranked",
+          "warning": false
+        },
+        "frequent_mi": {
+          "ap": 0.028889319641635065,
+          "seconds": 0.26889441697858274,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__20__by_channel=atm__global",
+            "amount__sum__20__by_channel=pos__global"
+          ],
+          "predictions_sha256": "ac1b5ccadf8853c7f3b5faf000545946f6ffd65480859f3f1bacfcc4a2938398",
+          "candidates": 112,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_mi": {
+          "ap": 0.11498194058127026,
+          "seconds": 0.10300504206679761,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__mean__20__same_channel__global",
+            "amount__count__20__same_channel__global"
+          ],
+          "predictions_sha256": "40f1282a447186b30e0ce9a322eb101ec351797dfc9809c3fe5def995b158fab",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_segment_mi": {
+          "ap": 0.08626365742865115,
+          "seconds": 0.12692883401177824,
+          "features": [
+            "amount__sum__5__same_channel__segment",
+            "amount__sum_share__5__same_channel__segment",
+            "amount__mean__5__same_channel__segment",
+            "amount__sum__20__same_channel__segment"
+          ],
+          "predictions_sha256": "f5123f034ae9fb448d50963fc1ef8e7c620f784a440ded780eedfaff136f5ff2",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_mi": {
+          "ap": 0.11498194058127026,
+          "seconds": 0.32854200014844537,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__mean__20__same_channel__global",
+            "amount__count__20__same_channel__global"
+          ],
+          "predictions_sha256": "40f1282a447186b30e0ce9a322eb101ec351797dfc9809c3fe5def995b158fab",
+          "candidates": 132,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_both_mi": {
+          "ap": 0.11210896783476021,
+          "seconds": 0.6228217498864979,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__sum__5__same_channel__segment",
+            "amount__sum_share__5__same_channel__segment"
+          ],
+          "predictions_sha256": "b57fdcebaf8189388736b2c81b7eccdb9ee44ae28d91f2813dc546be8b239aed",
+          "candidates": 252,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_auto": {
+          "ap": 0.12177038107474564,
+          "seconds": 1.4600078330840915,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "fee__sum__20__same_channel__global",
+            "fee__sum_share__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global"
+          ],
+          "predictions_sha256": "5fcba1d1084c5735e1d2f3181110276505a2c70398e2f38ec776d261db0c4a04",
+          "candidates": 132,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.11129304150664747
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "target": "overall",
+      "train_positives": 453,
+      "test_positives": 294,
+      "methods": {
+        "channel": {
+          "ap": 0.01924359467366389,
+          "seconds": 6.654113531112671e-05,
+          "features": [],
+          "predictions_sha256": "0fdcf4bf556caa1d8f0819a866e4ee35ff97ba3bd4189c6deec706ae3d65f1be",
+          "candidates": 0,
+          "decision": "fixed"
+        },
+        "ordinary_mi": {
+          "ap": 0.1616998028975094,
+          "seconds": 0.03947779210284352,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "ad72da599ea66e6e4a303b939e7182dcc3368af969ffdffba4d5d07262a5929a",
+          "candidates": 12,
+          "decision": "ranked",
+          "warning": false
+        },
+        "ordinary_auto": {
+          "ap": 0.17249801131132803,
+          "seconds": 1.222515458939597,
+          "features": [
+            "amount__mean__20",
+            "fee__mean__5",
+            "fee__sum__5",
+            "fee__count__5"
+          ],
+          "predictions_sha256": "5036024222dfc57c74aa7b2ce101a64c7581199c5a3b69769cd0a41da3291c51",
+          "candidates": 12,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.13013004337280817
+        },
+        "manual": {
+          "ap": 0.1640743832902871,
+          "seconds": 0.06112641701474786,
+          "features": [
+            "overall_sum20",
+            "matching_sum5",
+            "matching_sum20",
+            "matching_count20"
+          ],
+          "predictions_sha256": "55feff3d9d5b04102a635a5085af4a6d5fdf62a8d332bbce7632b0c14a2568a7",
+          "candidates": 4,
+          "decision": "fixed"
+        },
+        "listed_mi": {
+          "ap": 0.15632857566174005,
+          "seconds": 0.13513533305376768,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__mean__20__by_channel=pos__global",
+            "amount__sum__5"
+          ],
+          "predictions_sha256": "9a4f7a2db23d67180f52ebf35f6ca3dc7dd3c5941629de9adb24910136464edb",
+          "candidates": 52,
+          "decision": "ranked",
+          "warning": false
+        },
+        "frequent_mi": {
+          "ap": 0.15632857566174005,
+          "seconds": 0.27226958400569856,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__mean__20__by_channel=pos__global",
+            "amount__sum__5"
+          ],
+          "predictions_sha256": "9a4f7a2db23d67180f52ebf35f6ca3dc7dd3c5941629de9adb24910136464edb",
+          "candidates": 112,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_mi": {
+          "ap": 0.1616998028975094,
+          "seconds": 0.0945002909284085,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "ad72da599ea66e6e4a303b939e7182dcc3368af969ffdffba4d5d07262a5929a",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_segment_mi": {
+          "ap": 0.1616998028975094,
+          "seconds": 0.11187295918352902,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "ad72da599ea66e6e4a303b939e7182dcc3368af969ffdffba4d5d07262a5929a",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_mi": {
+          "ap": 0.15632857566174005,
+          "seconds": 0.3238910830114037,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__mean__20__by_channel=pos__global",
+            "amount__sum__5"
+          ],
+          "predictions_sha256": "9a4f7a2db23d67180f52ebf35f6ca3dc7dd3c5941629de9adb24910136464edb",
+          "candidates": 132,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_both_mi": {
+          "ap": 0.1613812473387668,
+          "seconds": 0.6211711659561843,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5__by_channel=pos__segment",
+            "amount__mean__20__by_channel=pos__global"
+          ],
+          "predictions_sha256": "37f0abf077b8e3faa5aa6ca1a956efc6914468c3fd10a06137d10481fcfdb987",
+          "candidates": 252,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_auto": {
+          "ap": 0.153346998338338,
+          "seconds": 1.4363877498544753,
+          "features": [
+            "amount__mean__20__by_channel=pos__global",
+            "amount__sum__20__by_channel=app__global",
+            "amount__sum__20",
+            "amount__mean__20"
+          ],
+          "predictions_sha256": "383ca919da159cbf2b879ad532bcc6f78f9da12596792e3dd0817fffb7865d1a",
+          "candidates": 132,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.12391221897740108
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "target": "matching",
+      "train_positives": 389,
+      "test_positives": 177,
+      "methods": {
+        "channel": {
+          "ap": 0.0124240545240936,
+          "seconds": 8.637504652142525e-05,
+          "features": [],
+          "predictions_sha256": "e68092fab4b0011553cb8ac5f747fd00212362436d68f631962559c1f37674a1",
+          "candidates": 0,
+          "decision": "fixed"
+        },
+        "ordinary_mi": {
+          "ap": 0.03151247818115426,
+          "seconds": 0.0387757089920342,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "fee__count__20",
+            "amount__count__20"
+          ],
+          "predictions_sha256": "2f876cdf79ee0917ceca67b67f01489d221354d67263456b62586d0f04dc4336",
+          "candidates": 12,
+          "decision": "ranked",
+          "warning": false
+        },
+        "ordinary_auto": {
+          "ap": 0.029288842375613303,
+          "seconds": 1.346764582907781,
+          "features": [
+            "amount__sum__20",
+            "fee__mean__20",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "5cf3a84552dc775038c0f86fb6c5b40e3ac9dd57f94155296b655e0fc976c326",
+          "candidates": 12,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.013136989673482325
+        },
+        "manual": {
+          "ap": 0.1386183152008761,
+          "seconds": 0.06343899993225932,
+          "features": [
+            "overall_sum20",
+            "matching_sum5",
+            "matching_sum20",
+            "matching_count20"
+          ],
+          "predictions_sha256": "9f00f7ef549bb9297ce17919579ba1427ee8bb7ccf79f46abb44977e6677b16b",
+          "candidates": 4,
+          "decision": "fixed"
+        },
+        "listed_mi": {
+          "ap": 0.03490195240181181,
+          "seconds": 0.1416093329899013,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__20__by_channel=pos__global",
+            "amount__sum__20__by_channel=atm__global"
+          ],
+          "predictions_sha256": "9e64778d48467f125d6af4442c0657e453c15c525f4fa52c3620e579579c8ae2",
+          "candidates": 52,
+          "decision": "ranked",
+          "warning": false
+        },
+        "frequent_mi": {
+          "ap": 0.03188902786481058,
+          "seconds": 0.28343829209916294,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__20__by_channel=bank__global",
+            "amount__sum__20__by_channel=pos__global"
+          ],
+          "predictions_sha256": "aa58ef5ea13755638c45ed783b62c2e8eca4f9fba431e4b6e267e8ba194161b4",
+          "candidates": 112,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_mi": {
+          "ap": 0.12422927542159683,
+          "seconds": 0.10962862498126924,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__mean__20__same_channel__global",
+            "amount__count__20__same_channel__global"
+          ],
+          "predictions_sha256": "1394f99cb08001c348545b75a2327cf3a0073f9cf79169ea1ea269b569f1a5d0",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_segment_mi": {
+          "ap": 0.11143449728828625,
+          "seconds": 0.13476570905186236,
+          "features": [
+            "amount__sum__5__same_channel__segment",
+            "amount__sum_share__5__same_channel__segment",
+            "amount__mean__5__same_channel__segment",
+            "amount__sum__20__same_channel__segment"
+          ],
+          "predictions_sha256": "71732b5878c2fd0be65d5f976f17a60642756d37d70b9ae43a5a1bffdcb856bf",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_mi": {
+          "ap": 0.12422927542159683,
+          "seconds": 0.3297243749257177,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__mean__20__same_channel__global",
+            "amount__count__20__same_channel__global"
+          ],
+          "predictions_sha256": "1394f99cb08001c348545b75a2327cf3a0073f9cf79169ea1ea269b569f1a5d0",
+          "candidates": 132,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_both_mi": {
+          "ap": 0.1549591924470977,
+          "seconds": 0.6284122499637306,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__sum__5__same_channel__segment",
+            "amount__sum_share__5__same_channel__segment"
+          ],
+          "predictions_sha256": "f82aa626d34fe1d11addaab01ed15692cedd822405f0e97f8811d5bf99917cb6",
+          "candidates": 252,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_auto": {
+          "ap": 0.13062184096444301,
+          "seconds": 1.4476287078578025,
+          "features": [
+            "fee__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__mean__20__same_channel__global",
+            "amount__sum__20__same_channel__global"
+          ],
+          "predictions_sha256": "e6c990d11ae3d9c0c28d7f7b889ddca4a21e9e7bf55014fb941d5f0042ec99e4",
+          "candidates": 132,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.14705967892135158
+        }
+      }
+    },
+    {
+      "seed": 39,
+      "target": "overall",
+      "train_positives": 436,
+      "test_positives": 300,
+      "methods": {
+        "channel": {
+          "ap": 0.019414791253455944,
+          "seconds": 6.358278915286064e-05,
+          "features": [],
+          "predictions_sha256": "27d47686a945ac29eecb0f004165a1c31967ae67dcdad3b76cfd4fb0741d3486",
+          "candidates": 0,
+          "decision": "fixed"
+        },
+        "ordinary_mi": {
+          "ap": 0.1570366689908725,
+          "seconds": 0.0401220410130918,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "b7199d23f2b781f5bd9a3b87485e9bfbe2334887a76b37523b076d808ac15bf6",
+          "candidates": 12,
+          "decision": "ranked",
+          "warning": false
+        },
+        "ordinary_auto": {
+          "ap": 0.15616193910067575,
+          "seconds": 1.2067601250018924,
+          "features": [
+            "amount__mean__20",
+            "fee__count__20",
+            "fee__mean__20"
+          ],
+          "predictions_sha256": "e401b4831aa93ef033a67e2d298a38982262cffedc57e9a7fb47b6efcf8f83d7",
+          "candidates": 12,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.12367475957937453
+        },
+        "manual": {
+          "ap": 0.15388949799511606,
+          "seconds": 0.06286187493242323,
+          "features": [
+            "overall_sum20",
+            "matching_sum5",
+            "matching_sum20",
+            "matching_count20"
+          ],
+          "predictions_sha256": "b22ff50e9c230331d0ae21b1668fe46bfb1d29631c52f19e39f3330a1bc01c1e",
+          "candidates": 4,
+          "decision": "fixed"
+        },
+        "listed_mi": {
+          "ap": 0.15916913950748557,
+          "seconds": 0.1366939169820398,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__20__by_channel=atm__global",
+            "amount__sum__5"
+          ],
+          "predictions_sha256": "bef75885c644efa627811bd00422a580f23428fc1b56e99ee2697d8681f4d168",
+          "candidates": 52,
+          "decision": "ranked",
+          "warning": false
+        },
+        "frequent_mi": {
+          "ap": 0.1580226198244961,
+          "seconds": 0.2754089159425348,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__20__by_channel=atm__global",
+            "amount__mean__20__by_channel=bank__global"
+          ],
+          "predictions_sha256": "929244557dfdae9280706195b5f76442f1ee1d4f49e3a6eac4a5cb32f315b2a2",
+          "candidates": 112,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_mi": {
+          "ap": 0.1570366689908725,
+          "seconds": 0.09655079105868936,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "b7199d23f2b781f5bd9a3b87485e9bfbe2334887a76b37523b076d808ac15bf6",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_segment_mi": {
+          "ap": 0.1570366689908725,
+          "seconds": 0.11251524998806417,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5",
+            "amount__mean__5"
+          ],
+          "predictions_sha256": "b7199d23f2b781f5bd9a3b87485e9bfbe2334887a76b37523b076d808ac15bf6",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_mi": {
+          "ap": 0.1580226198244961,
+          "seconds": 0.329269333044067,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__20__by_channel=atm__global",
+            "amount__mean__20__by_channel=bank__global"
+          ],
+          "predictions_sha256": "929244557dfdae9280706195b5f76442f1ee1d4f49e3a6eac4a5cb32f315b2a2",
+          "candidates": 132,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_both_mi": {
+          "ap": 0.1633196406140438,
+          "seconds": 0.6257675420492887,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__5__by_channel=bank__segment",
+            "amount__sum__20__by_channel=atm__global"
+          ],
+          "predictions_sha256": "5e281b10c6d475f86aa8ff2f50c61da4ae81b05fd698ad5b8c45cad9bac9ec46",
+          "candidates": 252,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_auto": {
+          "ap": 0.15153447429613084,
+          "seconds": 1.5395259999204427,
+          "features": [
+            "amount__sum__20__by_channel=pos__global",
+            "amount__mean__20__same_channel__global",
+            "amount__sum__20",
+            "amount__mean__20"
+          ],
+          "predictions_sha256": "8c302f0bfc9aff4bcba871f4942f9eeccea96aa0600b33bd5b54b8608ea3a5a0",
+          "candidates": 132,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.1336429257190848
+        }
+      }
+    },
+    {
+      "seed": 39,
+      "target": "matching",
+      "train_positives": 383,
+      "test_positives": 194,
+      "methods": {
+        "channel": {
+          "ap": 0.0135305865586231,
+          "seconds": 0.00013891584239900112,
+          "features": [],
+          "predictions_sha256": "a44bc8e179cd7480bf912dfdaac674749efa0d98671d70b85e072564792f184a",
+          "candidates": 0,
+          "decision": "fixed"
+        },
+        "ordinary_mi": {
+          "ap": 0.029910149860368853,
+          "seconds": 0.045038457959890366,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__count__20",
+            "fee__count__20"
+          ],
+          "predictions_sha256": "99c7175f56e18fbc9a166ed385ca50e2d64f8fb530ff9b517f55aa2938c7334e",
+          "candidates": 12,
+          "decision": "ranked",
+          "warning": false
+        },
+        "ordinary_auto": {
+          "ap": 0.03198053275890337,
+          "seconds": 1.6185686248354614,
+          "features": [
+            "amount__sum__20",
+            "fee__count__20",
+            "amount__sum__5"
+          ],
+          "predictions_sha256": "0543f3055723e1ed6162b131fb3407f3255ead143485b35bf76c9da9f0de5424",
+          "candidates": 12,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.009000819299862397
+        },
+        "manual": {
+          "ap": 0.14716894405525882,
+          "seconds": 0.07469741720706224,
+          "features": [
+            "overall_sum20",
+            "matching_sum5",
+            "matching_sum20",
+            "matching_count20"
+          ],
+          "predictions_sha256": "59997d96e698ace1089be73a8a9bec989df7ff86c25d3ede16ae8a4b86bf19ab",
+          "candidates": 4,
+          "decision": "fixed"
+        },
+        "listed_mi": {
+          "ap": 0.04245148973322045,
+          "seconds": 0.15805325005203485,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__20__by_channel=atm__global",
+            "amount__sum__20__by_channel=pos__global"
+          ],
+          "predictions_sha256": "a0ebda859d80937cee0471717d0d3a4acf3f598d25d6bf7ce2b4b9504176eb75",
+          "candidates": 52,
+          "decision": "ranked",
+          "warning": false
+        },
+        "frequent_mi": {
+          "ap": 0.04245148973322045,
+          "seconds": 0.3158457500394434,
+          "features": [
+            "amount__sum__20",
+            "amount__mean__20",
+            "amount__sum__20__by_channel=atm__global",
+            "amount__sum__20__by_channel=pos__global"
+          ],
+          "predictions_sha256": "a0ebda859d80937cee0471717d0d3a4acf3f598d25d6bf7ce2b4b9504176eb75",
+          "candidates": 112,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_mi": {
+          "ap": 0.13948030198087139,
+          "seconds": 0.11906074988655746,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__count__20__same_channel__global",
+            "amount__mean__20__same_channel__global"
+          ],
+          "predictions_sha256": "aa4a23d9647f5a1ba13473bbc9ee5a0be89dc38c5a3ddf29afeb8de683daf086",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "same_segment_mi": {
+          "ap": 0.10538932188058182,
+          "seconds": 0.1461160418111831,
+          "features": [
+            "amount__sum__5__same_channel__segment",
+            "amount__sum_share__5__same_channel__segment",
+            "amount__sum__20__same_channel__segment",
+            "amount__mean__5__same_channel__segment"
+          ],
+          "predictions_sha256": "3e5f3c5d4650d2f5cf398c7af3a6cd2eb3a5f0f02acd6611bc9ffb88078a5ebc",
+          "candidates": 32,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_mi": {
+          "ap": 0.13948030198087139,
+          "seconds": 0.39270554203540087,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__count__20__same_channel__global",
+            "amount__mean__20__same_channel__global"
+          ],
+          "predictions_sha256": "aa4a23d9647f5a1ba13473bbc9ee5a0be89dc38c5a3ddf29afeb8de683daf086",
+          "candidates": 132,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_both_mi": {
+          "ap": 0.1455453419144883,
+          "seconds": 0.708497499814257,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum_share__20__same_channel__global",
+            "amount__sum__5__same_channel__segment",
+            "amount__sum_share__5__same_channel__segment"
+          ],
+          "predictions_sha256": "f0df4129ac7ad64f265cc8b7aa89ed39d30729b74d7a08560c5b3920a5cae44b",
+          "candidates": 252,
+          "decision": "ranked",
+          "warning": false
+        },
+        "combined_auto": {
+          "ap": 0.1500160862769798,
+          "seconds": 1.87923354213126,
+          "features": [
+            "amount__sum__20__same_channel__global",
+            "amount__sum__5__same_channel__global",
+            "amount__sum__20__by_channel=pos__global",
+            "amount__sum__20"
+          ],
+          "predictions_sha256": "e00fba3387499fd73b109efdf87e08f31790ebe63c33d207db5a80dc0e27cb3a",
+          "candidates": 132,
+          "decision": "confirmed",
+          "warning": false,
+          "audit_gain": 0.0972272478264481
+        }
+      }
+    }
+  ],
+  "summary": {
+    "overall": {
+      "channel": {
+        "mean_ap": 0.018877228526881836,
+        "median_seconds": 6.654113531112671e-05,
+        "mean_k": 0,
+        "confirmed": 0
+      },
+      "ordinary_mi": {
+        "mean_ap": 0.15835960610620287,
+        "median_seconds": 0.0401220410130918,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "ordinary_auto": {
+        "mean_ap": 0.16037101791705072,
+        "median_seconds": 1.2067601250018924,
+        "mean_k": 3.3333333333333335,
+        "confirmed": 3
+      },
+      "manual": {
+        "mean_ap": 0.1494250442488902,
+        "median_seconds": 0.06112641701474786,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "listed_mi": {
+        "mean_ap": 0.15728002053315077,
+        "median_seconds": 0.13513533305376768,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "frequent_mi": {
+        "mean_ap": 0.15687364836087875,
+        "median_seconds": 0.2726825000718236,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "same_mi": {
+        "mean_ap": 0.15835960610620287,
+        "median_seconds": 0.09655079105868936,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "same_segment_mi": {
+        "mean_ap": 0.15835960610620287,
+        "median_seconds": 0.11251524998806417,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "combined_mi": {
+        "mean_ap": 0.15687364836087875,
+        "median_seconds": 0.329269333044067,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "combined_both_mi": {
+        "mean_ap": 0.15803545222864165,
+        "median_seconds": 0.6235021250322461,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "combined_auto": {
+        "mean_ap": 0.15147158575199116,
+        "median_seconds": 1.4465339169837534,
+        "mean_k": 4,
+        "confirmed": 3
+      }
+    },
+    "matching": {
+      "channel": {
+        "mean_ap": 0.012504653860061462,
+        "median_seconds": 8.637504652142525e-05,
+        "mean_k": 0,
+        "confirmed": 0
+      },
+      "ordinary_mi": {
+        "mean_ap": 0.02948653338468537,
+        "median_seconds": 0.0387757089920342,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "ordinary_auto": {
+        "mean_ap": 0.029931802951786976,
+        "median_seconds": 1.346764582907781,
+        "mean_k": 3,
+        "confirmed": 3
+      },
+      "manual": {
+        "mean_ap": 0.13577802611495737,
+        "median_seconds": 0.06343899993225932,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "listed_mi": {
+        "mean_ap": 0.03541425392555578,
+        "median_seconds": 0.1416093329899013,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "frequent_mi": {
+        "mean_ap": 0.034409945746555363,
+        "median_seconds": 0.28343829209916294,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "same_mi": {
+        "mean_ap": 0.1262305059945795,
+        "median_seconds": 0.10962862498126924,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "same_segment_mi": {
+        "mean_ap": 0.10102915886583974,
+        "median_seconds": 0.13476570905186236,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "combined_mi": {
+        "mean_ap": 0.1262305059945795,
+        "median_seconds": 0.3297243749257177,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "combined_both_mi": {
+        "mean_ap": 0.13753783406544873,
+        "median_seconds": 0.6284122499637306,
+        "mean_k": 4,
+        "confirmed": 0
+      },
+      "combined_auto": {
+        "mean_ap": 0.13413610277205615,
+        "median_seconds": 1.4600078330840915,
+        "mean_k": 4,
+        "confirmed": 3
+      }
+    }
+  },
+  "reference": {
+    "match": true,
+    "packages": {
+      "python": "3.12.13",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "pandas": "3.0.3",
+      "sklearn": "1.8.0",
+      "catboost": "1.2.10",
+      "mifsift": "0.9.0"
+    },
+    "summary": {
+      "overall": {
+        "ordinary_mi": {
+          "mean_ap": 0.15835960610620287,
+          "median_seconds": 0.03980383393354714,
+          "mean_k": 4,
+          "confirmed": 0
+        },
+        "ordinary_auto": {
+          "mean_ap": 0.16037101791705072,
+          "median_seconds": 1.2044180410448462,
+          "mean_k": 3.3333333333333335,
+          "confirmed": 3
+        }
+      },
+      "matching": {
+        "ordinary_mi": {
+          "mean_ap": 0.02948653338468537,
+          "median_seconds": 0.04418087494559586,
+          "mean_k": 4,
+          "confirmed": 0
+        },
+        "ordinary_auto": {
+          "mean_ap": 0.029931802951786976,
+          "median_seconds": 1.2964335409924388,
+          "mean_k": 3,
+          "confirmed": 3
+        }
+      }
+    }
+  }
+}

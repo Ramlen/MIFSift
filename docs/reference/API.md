@@ -1,4 +1,4 @@
-# MIFSift 0.9.0 · Справочник API
+# MIFSift 0.9.1 · Справочник API
 
 <a id="contents"></a>
 
@@ -14,7 +14,7 @@
 
 **История событий**
 
-[Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [Передача информации между рядами](#transfer_entropy) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [select_sequences](#select_sequences) · [SequenceSelector](#SequenceSelector) · [SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request)
+[Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Последние события или совпадения](#segment_window) · [Передача информации между рядами](#transfer_entropy) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [select_sequences](#select_sequences) · [SequenceSelector](#SequenceSelector) · [SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request)
 
 **Каталог методов**
 
@@ -100,7 +100,7 @@ print(r.audit[["decision", "baseline", "score", "gain"]])
 
 ### См. также
 
-[Таблица и цель](#data) · [Два формата истории](#sequence_data) · [Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
+[Таблица и цель](#data) · [Два формата истории](#sequence_data) · [История по категориям](#segments) · [Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
 
 <a id="quick_select"></a>
 
@@ -526,11 +526,17 @@ events = pd.DataFrame({
 previous = events.groupby("client")["amount"].shift()
 p = 0.02 + 0.68 * (previous > 60)
 events["fraud"] = rng.binomial(1, p)
+events["channel"] = rng.choice(["pos", "atm", "app"], n, p=[0.6, 0.3, 0.1])
+events["currency"] = rng.choice(["USD", "EUR"], n)
+events["fee"] = np.round(events["amount"] * 0.01, 2)
 
 # Те же события, но в ячейках хранится до шести прошлых наблюдений.
 cells = events.copy()
 rows = [np.arange(max(i % 8, i - 6 * 8), i, 8) for i in range(n)]
-for source, dest in [("amount", "past"), ("at", "when"), ("fraud", "labels")]:
+for source, dest in [
+    ("amount", "past"), ("at", "when"), ("fraud", "labels"),
+    ("channel", "channels"), ("currency", "currencies"),
+]:
     values = events[source].to_numpy()
     cells[dest] = [values[idx] for idx in rows]
 ```
@@ -575,7 +581,7 @@ print(left)
 
 [Руководство по последовательностям](../SEQUENCES.md)
 
-[select_sequences](#select_sequences) · [Окна и агрегаты истории](#sequence_features) · [Передача информации между рядами](#transfer_entropy) · [SequenceSelector](#SequenceSelector)
+[select_sequences](#select_sequences) · [Окна и агрегаты истории](#sequence_features) · [История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Передача информации между рядами](#transfer_entropy) · [SequenceSelector](#SequenceSelector)
 
 <a id="sequence_features"></a>
 
@@ -583,7 +589,7 @@ print(left)
 
 [К оглавлению](#contents)
 
-Каждый кандидат определяется источником, окном и статистикой. Для короткой первой проверки задайте явные списки, например `windows=[3, '1h']` и `aggregations=['last', 'mean', 'std']`.
+Обычный кандидат определяется источником, окном и статистикой. Для сегмента дополнительно задаются категориальный ключ и правило совпадения. Для короткой первой проверки перечислите `windows=[3, '1h']` и `aggregations=['last', 'mean', 'std']`.
 
 ### Граница окна
 
@@ -687,7 +693,187 @@ print(table[["aggregation", "median_events", "coverage", "score"]])
 
 [Руководство по последовательностям](../SEQUENCES.md)
 
-[select_sequences](#select_sequences) · [Два формата истории](#sequence_data) · [Результат отбора по истории](#sequence_report) · [SequenceSelector](#SequenceSelector)
+[select_sequences](#select_sequences) · [Два формата истории](#sequence_data) · [История по категориям](#segments) · [Последние события или совпадения](#segment_window) · [Результат отбора по истории](#sequence_report) · [SequenceSelector](#SequenceSelector)
+
+<a id="segments"></a>
+
+## История по категориям
+
+[К оглавлению](#contents)
+
+Чтобы получить сумму покупок в магазине, передайте числовую серию `amount` и попросите оставить события с `channel='pos'`. Та же операция поддерживает составные ключи, частые категории и сравнение с текущей строкой.
+
+### Заранее известные значения
+
+Запись `segments={'channel': ['pos', 'atm']}` создаёт отдельные признаки для магазинов и банкоматов. Для пары полей используйте `segments={('channel', 'currency'): [('pos', 'USD')]}`. Тогда в расчёт попадут только платежи, одновременно удовлетворяющие обоим условиям. Явные значения задаются строками или конечными числами. Категории `'1'` и `1` различаются.
+
+### Частые категории
+
+Задайте `segments='channel'`, чтобы автоматически выбрать до `max_segments` самых частых значений. В `segments=['channel', ('channel', 'currency')]` лимит применяется отдельно к каналам и к парам. Цель для подсчёта частот не используется. При `method='auto'` доступен только первый период отбора. При прямой оценке отбору доступна переданная таблица, поэтому будущие строки отделите заранее.
+
+### Какие события учитываются в частотах
+
+В журнале каждое событие, доступное как прошлое хотя бы для одной строки отбора, учитывается один раз. В массивах подсчитываются все позиции в историях строк отбора. Копии одной операции в массивах разных строк могут повлиять на частоты несколько раз. Если список категорий должен совпадать между форматами, задайте его явно.
+
+### Совместное применение
+
+В словаре можно сочетать фиксированные и автоматические ключи, например `{'channel': ['pos'], 'currency': 'auto'}`. Сравнение с текущей категорией задаётся независимо в `same_as_current`. Остальные колонки таблицы сами по себе фильтров не создают. Категорию в составе существующей модели укажите дополнительно в `conditional`.
+
+### Разные статистики для разных источников
+
+В `aggregations` укажите статистики всей истории, в `segment_aggregations` — статистики совпавших событий. В каждой группе можно передать общий список или словарь по числовым сериям. Источник, отсутствующий в словаре, пропускается в этой группе. Если нужны только сегменты, задайте `aggregations=[]`.
+
+### Какие статистики доступны
+
+В `segment_aggregations='auto'` входят `count`, `sum`, `mean`, `count_share` и `sum_share`. В режиме `'all'` доступны 23 обычных статистики, обе доли и при наличии `current` ещё четыре сравнения с текущим числом. Свёртки, `mean_shift` и `mean_ratio` применяются только к истории без фильтра категории.
+
+### Как читать отчёт
+
+Сравните `match_rate` и `coverage`. Если во всём окне не нашлось нужной категории, её оборот равен нулю. Поэтому у суммы может быть полное покрытие даже для очень редкой категории. Пример имени колонки — `amount__sum__5__by_channel=pos__global`. Для программного разбора используйте поля `segment_by`, `segment_mode` и `segment_value`. Вынесите проверку нового списка на следующий период.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+report = ms.select_sequences(
+    events, "fraud", ["amount", "fee"], entity="client", time="at",
+    windows=[5], method="mi", top_k=4,
+    aggregations={"fee": ["mean"]},
+    segments={"channel": ["pos", "atm"], ("channel", "currency"): "auto"},
+    max_segments=2,
+    segment_aggregations={"amount": ["sum", "sum_share"]},
+)
+fields = ["sequence", "aggregation", "segment_by", "segment_value",
+          "segment_mode", "match_rate", "coverage", "score"]
+print(report[fields])
+```
+
+### Доли в сегменте
+
+| Имя | Интерпретация |
+|---|---|
+| `count_share` | Число конечных значений в совпавших событиях, делённое на число конечных значений во всём соответствующем окне. |
+| `sum_share` | Сумма конечных значений в совпавших событиях, делённая на сумму по тому же исходному окну. Граница для знаменателя зависит от `segment_window`. |
+
+### См. также
+
+[Руководство по последовательностям](../SEQUENCES.md)
+
+[Сегменты истории](../SEGMENTS.md)
+
+[select_sequences](#select_sequences) · [Совпадение с текущей операцией](#same_as_current) · [Последние события или совпадения](#segment_window) · [Окна и агрегаты истории](#sequence_features) · [Результат отбора по истории](#sequence_report) · [SequenceSelector](#SequenceSelector)
+
+<a id="same_as_current"></a>
+
+## Совпадение с текущей операцией
+
+[К оглавлению](#contents)
+
+Для платежа в евро можно посчитать сумму прошлых платежей клиента в той же валюте. Значение для сравнения меняется от строки к строке. В расчёт по-прежнему входят только более ранние операции.
+
+### Журнал
+
+Задайте `same_as_current='channel'` для того же канала. Список `['channel', ('channel', 'currency')]` добавит сравнение по паре из канала и валюты. Совпадать должны все поля составного ключа. Для расчёта обеих версий укажите оба ключа явно.
+
+### Массивы
+
+В `same_as_current={'channels': 'channel'}` слева указана колонка с массивом прошлых категорий, справа — текущая категория одной операции. Для нескольких полей используйте кортежи одинаковой длины, например `{('channels', 'currencies'): ('channel', 'currency')}`. Для фиксированных или автоматических сегментов ключ в `segments` также задаётся именем массива исторических категорий.
+
+### Выравнивание
+
+Для каждой числовой истории укажите соответствующие ей категории тех же событий, в тех же позициях и том же порядке времени. При `order='newest_first'` разверните согласованно значения, категории и даты. В одной строке длины связанных массивов должны совпадать. Не удаляйте элемент лишь из одного массива, даже если его значение отсутствует.
+
+### Что известно при прогнозе
+
+`same_as_current` берёт текущие категории для фильтра. Аргумент `current` служит отдельной цели — сравнению текущего числа со статистиками совпавших событий. Например, `current_delta` показывает, насколько текущая сумма отличается от среднего по выбранной категории. Обе возможности требуют доступности соответствующих полей в момент принятия решения.
+
+### Нет значения или нет совпадений
+
+События с пропущенной частью ключа не совпадают даже с другим пропуском. Когда текущий ключ неизвестен, результат сравнения по нему равен `NaN`, включая `count`. Если ключ известен, но встречается впервые, совпадений ноль. Обычная статистика по всей истории и фиксированные группы могут оставаться доступными.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+options = dict(
+    time="at", windows=[5], method="mi", aggregations=[],
+    segment_aggregations=["count", "sum", "sum_share"],
+)
+log = ms.select_sequences(
+    events, "fraud", ["amount"], entity="client",
+    same_as_current=[("channel", "currency")], **options,
+)
+arrays = ms.select_sequences(
+    cells, "fraud", ["past"], timestamps="when",
+    same_as_current={("channels", "currencies"): ("channel", "currency")},
+    **options,
+)
+for field in ("match_rate", "coverage", "score"):
+    a = log.set_index("aggregation")[field].sort_index()
+    b = arrays.set_index("aggregation")[field].sort_index()
+    np.testing.assert_allclose(a, b, atol=1e-12)
+print(log[["aggregation", "match_rate", "coverage", "score"]])
+```
+
+### См. также
+
+[Руководство по последовательностям](../SEQUENCES.md)
+
+[Сегменты истории](../SEGMENTS.md)
+
+[История по категориям](#segments) · [Последние события или совпадения](#segment_window) · [Два формата истории](#sequence_data) · [select_sequences](#select_sequences) · [SequenceSelector.transform](#SequenceSelector.transform)
+
+<a id="segment_window"></a>
+
+## Последние события или совпадения
+
+[К оглавлению](#contents)
+
+При ширине N можно сначала взять последние N операций клиента и найти среди них нужную категорию. Можно также взять последние N операций этой категории. Параметр `segment_window` позволяет проверить обе формулировки.
+
+### Пример с пятью операциями
+
+Пусть по порядку от старых событий к новым прошли суммы `[10, 20, 30, 40, 50]`. Каналы соответственно `[pos, atm, atm, pos, atm]`. Ищем операции `pos` при `windows=[2]`. Текущий платёж лежит за пределами этих пяти событий.
+
+### Окно по всем операциям
+
+В режиме `'global'` берутся последние две суммы, 40 и 50. Совпала одна операция с суммой 40. Поэтому `count_share = 1/2`, а `sum_share = 40/90`. Результат показывает, насколько заметен канал в недавней активности клиента.
+
+### Окно по совпадениям
+
+В режиме `'segment'` берутся последние две суммы в канале `pos`, то есть 10 и 40. Знаменатель учитывает все события от более раннего из этих совпадений и до момента прогноза. Поэтому `count_share = 2/5` и `sum_share = 50/150`. Если совпадений меньше N, для знаменателя используется всё доступное прошлое.
+
+### Оба режима и календарные интервалы
+
+Значение `'both'` создаёт обе версии для целочисленного N. Для окна по длительности и `None` обе версии эквивалентны. В отчёте останется одна с `segment_window='global'`. Если используете `context`, для N совпадений могут понадобиться события гораздо старше последних N операций.
+
+### Суммы и пропуски
+
+В числителе и знаменателе долей учитываются только конечные числа. При отсутствии совпадений `count` и `sum` по сегменту равны нулю. При наличии совпадений с одними пропусками `count` равен нулю, `sum` — пропуску. Нулевой знаменатель даёт `NaN`. Если суммы могут быть отрицательными, `sum_share` может выходить за диапазон от 0 до 1.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+report = ms.select_sequences(
+    events, "fraud", ["amount"], entity="client", time="at",
+    method="mi", windows=[2, "6h"], aggregations=[],
+    segments={"channel": ["pos"]}, segment_window="both",
+    segment_aggregations=["sum", "count_share", "sum_share"],
+)
+print(report[["window", "segment_window", "aggregation", "match_rate", "score"]])
+```
+
+### См. также
+
+[Руководство по последовательностям](../SEQUENCES.md)
+
+[Сегменты истории](../SEGMENTS.md)
+
+[История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Два формата истории](#sequence_data) · [Результат отбора по истории](#sequence_report) · [SequenceSelector.transform](#SequenceSelector.transform)
 
 <a id="transfer_entropy"></a>
 
@@ -758,7 +944,11 @@ for report in (log, arrays):
 
 ### Как сравнивать длины
 
-Сопоставляйте вложенные окна одного типа для одной статистики. Значение `incremental_mi` показывает остаточную связь с целью у более широкого окна при известном узком. Это сырая условная MI в натах, её нельзя получить вычитанием двух нормированных `score`. Она не выделяет вклад отдельных событий и не означает прироста AP.
+Сопоставляйте вложенные окна одного типа для одной статистики, одного сегмента и одного правила `segment_window`. Значение `incremental_mi` показывает остаточную связь с целью у более широкого окна при известном узком. Это сырая условная MI в натах, её нельзя получить вычитанием двух нормированных `score`. Она не выделяет вклад отдельных событий и не означает прироста AP.
+
+### Обычные и сегментные признаки
+
+Поля сегментов заполняются только для признаков с фильтром по категории. У остальных строк они отсутствуют или пусты. Например, `coverage=1` и `match_rate=0.1` у `count` означают, что число совпадений вычислено везде, но лишь в 10% строк оно могло быть положительным.
 
 ### Выбор и решение
 
@@ -799,13 +989,23 @@ print(report[columns].sort_values(["aggregation", "window"]))
 | `window_kind` | `events` — последние N событий, `time` — интервал времени, `all` — история без ограничения. |
 | `interpretable` | Признак простой статистики. У свёрток равен `False`. |
 | `coverage` | Доля строк, для которых агрегат дал конечное число. При низкой доле проверьте, хватает ли истории и не обнуляется ли знаменатель. |
-| `median_events` | Медиана числа исходных событий в окне. События с пропусками занимают место в окне. Число конечных наблюдений в нём показывает агрегат `count`. |
+| `median_events` | Медиана числа событий в окне. В сегменте учитываются только совпавшие операции. События с пропусками в числовых значениях занимают место в окне. Число конечных наблюдений показывает агрегат `count`. |
 | `aggregation_ms` | Время расчёта агрегата в миллисекундах без подготовки входа, границ окна и отбора. Общие вычисления учитываются у первого запросившего их агрегата. Это ориентир для пакетного расчёта, а не задержка обработки одной строки. |
 | `previous_window` | Предыдущее более узкое окно той же серии и статистики при сравнении по MI. Интервалы времени сравниваются отдельно. Вся история продолжает ряд окон по числу событий. |
 | `incremental_mi` | Сырая условная MI в натах для более широкого окна при известном значении узкого. Пропуск возможен при отсутствии предшественника или превышении `Config.max_strata`. |
 | `transfer_entropy` | Сырая оценка условной связи в натах с учётом доступных меток прошлого. Для ранжирования используется `score` с выбранными поправкой и нормировкой. |
 | `label_lags` | Число запрошенных прошлых исходов, участвующих в условии `transfer_entropy`. |
 | `label_coverage` | Доля строк, в которых к моменту прогноза уже известно не менее `label_lags` прошлых исходов. |
+
+### Сегменты
+
+| Имя | Интерпретация |
+|---|---|
+| `segment_by` | Имя категориального столбца или кортеж имён для составного ключа. |
+| `segment_value` | Фиксированная категория или кортеж значений. Для сравнения с текущей строкой фиксированное значение отсутствует. |
+| `segment_mode` | Способ задания значения. `fixed` обозначает явный список, `auto` — частые категории, `current` — совпадение с текущей строкой. |
+| `segment_window` | Порядок применения ограничения. `global` задаёт общее окно с последующей фильтрацией, `segment` — окно по последним совпадениям. |
+| `match_rate` | Доля строк, для которых в окне найдено хотя бы одно совпадение по категории. Считается до удаления пропущенных числовых значений. |
 
 ### Рейтинг и решение
 
@@ -835,7 +1035,7 @@ print(report[columns].sort_values(["aggregation", "window"]))
 
 [Руководство по последовательностям](../SEQUENCES.md)
 
-[select_sequences](#select_sequences) · [Окна и агрегаты истории](#sequence_features) · [Контроль на будущем периоде](#sequence_validation) · [report](#report) · [Значимость и интервалы](#inference)
+[select_sequences](#select_sequences) · [Окна и агрегаты истории](#sequence_features) · [История по категориям](#segments) · [Последние события или совпадения](#segment_window) · [Контроль на будущем периоде](#sequence_validation) · [report](#report) · [Значимость и интервалы](#inference)
 
 <a id="sequence_validation"></a>
 
@@ -905,14 +1105,15 @@ print(audit["decision"], audit["gain"])
 mifsift.select_sequences(data, target, sequences, conditional=None, *,
     entity=None, time=None, timestamps=None, order='oldest_first', current=None,
     windows='auto', aggregations='auto', feature_set='interpretable',
-    method='auto', target_history=None, label_available_at=None,
-    label_delay=None, label_lags=1, min_coverage=0.0, top_k=5, shortlist_size=24,
-    final_methods=('mi', 'mrmr', 'extra_trees', 'permutation'),
-    final_model='boost', metric='ap', metric_data=None, greater_is_better=True,
-    on_failure='warn', split=None, cv=3, baseline=None, baseline_kind='logit',
-    positive_label=None, device='auto', random_state=42, p_value=False,
-    n_bootstrap=999, confidence_level=0.95, filter_by_q=False, alpha=0.05,
-    selected_only=False, columns='all', config=None)
+    segments=None, same_as_current=None, segment_aggregations='auto',
+    segment_window='global', max_segments=5, method='auto', target_history=None,
+    label_available_at=None, label_delay=None, label_lags=1, min_coverage=0.0,
+    top_k=5, shortlist_size=24, final_methods=('mi', 'mrmr', 'extra_trees',
+    'permutation'), final_model='boost', metric='ap', metric_data=None,
+    greater_is_better=True, on_failure='warn', split=None, cv=3, baseline=None,
+    baseline_kind='logit', positive_label=None, device='auto', random_state=42,
+    p_value=False, n_bootstrap=999, confidence_level=0.95, filter_by_q=False,
+    alpha=0.05, selected_only=False, columns='all', config=None)
 ```
 
 ### Параметры
@@ -929,8 +1130,13 @@ mifsift.select_sequences(data, target, sequences, conditional=None, *,
 | `order` | `str` | `'oldest_first'` | Порядок элементов в массивах. `oldest_first` означает от старого к новому, `newest_first` — от нового к старому. Поддерживайте одинаковый порядок значений и временных отметок. |
 | `current` | `bool \| str \| Mapping[str, str] \| None` | `None` | Текущее значение для сравнения с историей. В длинной таблице `True` берёт значение исходной колонки этой строки. Для массивов укажите отдельное числовое поле или соответствие вида `{'past': 'amount'}`. Включайте только то, что известно в момент прогноза. |
 | `windows` | `int \| str \| None \| Sequence[int \| str \| None]` | `'auto'` | `'auto'` подбирает окна по доступной для отбора истории. Явный список `[3, '1h', None]` задаёт три последних события, последний час и всю доступную историю. Для длительностей нужны временные отметки. Повторять эквивалентные окна нельзя. |
-| `aggregations` | `str \| Sequence[str]` | `'auto'` | `'auto'` задаёт компактный набор, `'all'` — все преобразования, доступные с выбранными `feature_set` и `current`. Для ограниченного поиска перечислите имена, например `['last', 'mean', 'std']`. Каждое преобразование описано в разделе об агрегатах. |
-| `feature_set` | `str` | `'interpretable'` | `'interpretable'` ограничивает набор простыми статистиками истории. `'all'` также допускает свёртки, например оценку доли локальных подъёмов. |
+| `aggregations` | `str \| Sequence[str] \| Mapping` | `'auto'` | Обычные статистики без фильтра по категории. `'auto'` задаёт компактный набор, `'all'` — все преобразования с учётом `feature_set` и `current`. Можно задать список либо словарь по числовым источникам, например `{'amount': ['mean', 'std']}`. В словаре отсутствующие источники пропускаются. Чтобы оставить только признаки по сегментам, укажите `[]`. |
+| `feature_set` | `str` | `'interpretable'` | `'interpretable'` ограничивает набор простыми статистиками истории. `'all'` также допускает свёртки по истории без фильтра категории. На агрегаты сегментов этот параметр не влияет. |
+| `segments` | `str \| Sequence \| Mapping \| None` | `None` | Ключи группировки прошлых событий. `'channel'` ищет частые каналы, `['channel', ('channel', 'currency')]` также проверяет пары. Словарь `{'channel': ['pos', 'atm']}` перечисляет фиксированные значения. Можно сочетать с `same_as_current`. |
+| `same_as_current` | `str \| Sequence \| Mapping \| None` | `None` | Оставить в истории события с тем же ключом, что у текущей строки. В журнале задайте, например, `'channel'`. Для массивов сопоставьте колонкам истории текущие скалярные поля через `{'channels': 'channel'}`. Неизвестный текущий ключ даёт пропуск. |
+| `segment_aggregations` | `str \| Sequence[str] \| Mapping` | `'auto'` | Статистики внутри сегментов. `'auto'` даёт `count`, `sum`, `mean`, `count_share` и `sum_share`. `'all'` добавляет остальные простые статистики и доступные сравнения с `current`. Свёртки и сравнения соседних окон не поддерживаются. Для отдельных серий передайте словарь вида `{'amount': ['sum_share']}`. |
+| `segment_window` | `str` | `'global'` | `'global'` выбирает совпадения среди N последних событий. `'segment'` ищет последние N совпадений, при необходимости просматривая более ранние события. `'both'` строит оба варианта. Для интервалов времени и всей истории создаётся один вариант `global`. |
+| `max_segments` | `int` | `5` | Положительный предел числа автоматически выбранных значений для каждого ключа отдельно. При составном ключе считаются частоты кортежей. Явные списки значений и сравнения с текущим ключом задаются независимо. |
 | `method` | `str` | `'auto'` | `'auto'` для бинарной цели сочетает отбор по MI с проверкой набора через `recommend`. `'conditional_mi'` — синоним `'mi'`, в обоих случаях условие задаётся через `conditional`. `'transfer_entropy'` учитывает также известные исходы прошлых событий. Допустимо одно имя скалярного метода из `METHODS`. Списки методов здесь не принимаются. |
 | `target_history` | `str \| None` | `None` | Для `transfer_entropy` с массивами укажите столбец массивов прошлых меток в исходных классах. Обязателен общий столбец `timestamps`. В длинной таблице оставьте `None`, история меток строится из цели по каждому объекту. |
 | `label_available_at` | `str \| None` | `None` | Момент фактического получения метки. Укажите столбец дат в длинной таблице или столбец массивов дат для `target_history`. Применяется вместо постоянной задержки `label_delay`. |
@@ -973,6 +1179,10 @@ mifsift.select_sequences(data, target, sequences, conditional=None, *,
 
 Для обзора связей начните с `mi`, в том числе при нескольких классах. Если метки приходят с задержкой, `transfer_entropy` позволяет проверить остаточную связь при известных к этому моменту исходах. Для проверки качества набора при бинарной цели используйте `auto` и оставьте отдельный будущий период для внешней оценки.
 
+### Когда важна категория операции
+
+Укажите `segments` для фиксированных или часто встречающихся групп и `same_as_current` для сопоставления с текущей операцией. Оба режима можно включить вместе. Например, `sum_share` показывает долю суммы выбранной группы в обороте за окно. Для оценки пользы сверх уже имеющихся входов перечислите их отдельно в `conditional`.
+
 ### Как использовать результат
 
 В одномерном рейтинге одинаковые агрегаты могут занять несколько мест. Например, если в часовом окне максимум одно событие, `last`, `mean` и `max` совпадают. Сравните соседние окна и повторяемость после смены периода. По баллу одной колонки нельзя судить о пользе всего списка.
@@ -994,7 +1204,9 @@ print(report[["feature", "score", "selected"]])
 
 [Руководство по последовательностям](../SEQUENCES.md)
 
-[Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [Передача информации между рядами](#transfer_entropy) · [SequenceSelector](#SequenceSelector) · [mi](#mi) · [recommend](#recommend)
+[Сегменты истории](../SEGMENTS.md)
+
+[Два формата истории](#sequence_data) · [Окна и агрегаты истории](#sequence_features) · [История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Последние события или совпадения](#segment_window) · [Результат отбора по истории](#sequence_report) · [Контроль на будущем периоде](#sequence_validation) · [Передача информации между рядами](#transfer_entropy) · [SequenceSelector](#SequenceSelector) · [mi](#mi) · [recommend](#recommend)
 
 <a id="SequenceSelector"></a>
 
@@ -1009,9 +1221,10 @@ print(report[["feature", "score", "selected"]])
 ```python
 mifsift.SequenceSelector(sequences, *, conditional=None, entity=None, time=None,
     timestamps=None, order='oldest_first', current=None, windows='auto',
-    aggregations='auto', feature_set='interpretable', method='auto', top_k=5,
-    keep_conditional=False, device='auto', random_state=42, config=None,
-    options=None)
+    aggregations='auto', feature_set='interpretable', segments=None,
+    same_as_current=None, segment_aggregations='auto', segment_window='global',
+    max_segments=5, method='auto', top_k=5, keep_conditional=False,
+    device='auto', random_state=42, config=None, options=None)
 ```
 
 ### Параметры
@@ -1026,8 +1239,13 @@ mifsift.SequenceSelector(sequences, *, conditional=None, entity=None, time=None,
 | `order` | `str` | `'oldest_first'` | Порядок элементов в массивах. `oldest_first` означает от старого к новому, `newest_first` — от нового к старому. Поддерживайте одинаковый порядок значений и временных отметок. |
 | `current` | `bool \| str \| Mapping[str, str] \| None` | `None` | Текущее значение для сравнения с историей. В длинной таблице `True` берёт значение исходной колонки этой строки. Для массивов укажите отдельное числовое поле или соответствие вида `{'past': 'amount'}`. Включайте только то, что известно в момент прогноза. |
 | `windows` | `int \| str \| None \| Sequence[int \| str \| None]` | `'auto'` | `'auto'` подбирает окна по доступной для отбора истории. Явный список `[3, '1h', None]` задаёт три последних события, последний час и всю доступную историю. Для длительностей нужны временные отметки. Повторять эквивалентные окна нельзя. |
-| `aggregations` | `str \| Sequence[str]` | `'auto'` | `'auto'` задаёт компактный набор, `'all'` — все преобразования, доступные с выбранными `feature_set` и `current`. Для ограниченного поиска перечислите имена, например `['last', 'mean', 'std']`. Каждое преобразование описано в разделе об агрегатах. |
-| `feature_set` | `str` | `'interpretable'` | `'interpretable'` ограничивает набор простыми статистиками истории. `'all'` также допускает свёртки, например оценку доли локальных подъёмов. |
+| `aggregations` | `str \| Sequence[str] \| Mapping` | `'auto'` | Обычные статистики без фильтра по категории. `'auto'` задаёт компактный набор, `'all'` — все преобразования с учётом `feature_set` и `current`. Можно задать список либо словарь по числовым источникам, например `{'amount': ['mean', 'std']}`. В словаре отсутствующие источники пропускаются. Чтобы оставить только признаки по сегментам, укажите `[]`. |
+| `feature_set` | `str` | `'interpretable'` | `'interpretable'` ограничивает набор простыми статистиками истории. `'all'` также допускает свёртки по истории без фильтра категории. На агрегаты сегментов этот параметр не влияет. |
+| `segments` | `str \| Sequence \| Mapping \| None` | `None` | Ключи группировки прошлых событий. `'channel'` ищет частые каналы, `['channel', ('channel', 'currency')]` также проверяет пары. Словарь `{'channel': ['pos', 'atm']}` перечисляет фиксированные значения. Можно сочетать с `same_as_current`. |
+| `same_as_current` | `str \| Sequence \| Mapping \| None` | `None` | Оставить в истории события с тем же ключом, что у текущей строки. В журнале задайте, например, `'channel'`. Для массивов сопоставьте колонкам истории текущие скалярные поля через `{'channels': 'channel'}`. Неизвестный текущий ключ даёт пропуск. |
+| `segment_aggregations` | `str \| Sequence[str] \| Mapping` | `'auto'` | Статистики внутри сегментов. `'auto'` даёт `count`, `sum`, `mean`, `count_share` и `sum_share`. `'all'` добавляет остальные простые статистики и доступные сравнения с `current`. Свёртки и сравнения соседних окон не поддерживаются. Для отдельных серий передайте словарь вида `{'amount': ['sum_share']}`. |
+| `segment_window` | `str` | `'global'` | `'global'` выбирает совпадения среди N последних событий. `'segment'` ищет последние N совпадений, при необходимости просматривая более ранние события. `'both'` строит оба варианта. Для интервалов времени и всей истории создаётся один вариант `global`. |
+| `max_segments` | `int` | `5` | Положительный предел числа автоматически выбранных значений для каждого ключа отдельно. При составном ключе считаются частоты кортежей. Явные списки значений и сравнения с текущим ключом задаются независимо. |
 | `method` | `str` | `'auto'` | `'auto'` для бинарной цели сочетает отбор по MI с проверкой набора через `recommend`. `'conditional_mi'` — синоним `'mi'`, в обоих случаях условие задаётся через `conditional`. `'transfer_entropy'` учитывает также известные исходы прошлых событий. Допустимо одно имя скалярного метода из `METHODS`. Списки методов здесь не принимаются. |
 | `top_k` | `int \| None` | `5` | Положительный предел числа выбранных агрегатов. Вне `auto` значение `None` снимает ограничение. Отбор может вернуть пустой набор. |
 | `keep_conditional` | `bool` | `False` | Добавить фиксированные скалярные входы к выходу `transform`. По умолчанию возвращаются только выбранные агрегаты истории. |
@@ -1048,6 +1266,10 @@ mifsift.SequenceSelector(sequences, *, conditional=None, entity=None, time=None,
 
 По умолчанию на выходе только выбранные признаки истории. При `keep_conditional=True` перед ними идут исходные условные входы. Если отбор вернул пустой набор и условные колонки не сохраняются, выходная таблица имеет нулевую ширину. У новых объектов история может быть пустой.
 
+### Повторяемость сегментов
+
+При `fit` фиксируются выбранные преобразования и автоматически найденные значения категорий. Во время `transform` более популярные значения нового периода не заменяют сохранённые. При `same_as_current` значение берётся из каждой новой строки. В журнале передайте категориальные поля и для предыдущих событий в `context`.
+
 ### После обучения
 
 `n_features_in_` и `feature_names_in_` хранят число и имена исходных столбцов. В `report_` записана таблица результатов, в `selected_features_` — список выбранных агрегатов. В `recommendation_` находится результат проверки набора при его наличии. Имена выходных колонок даёт `get_feature_names_out()`.
@@ -1057,16 +1279,18 @@ mifsift.SequenceSelector(sequences, *, conditional=None, entity=None, time=None,
 Используется [таблица из примера](#sequence_data).
 
 ```python
-X = events.drop(columns="fraud")
-y = events["fraud"]
+X, y = events.drop(columns="fraud"), events["fraud"]
 fs = ms.SequenceSelector(
-    sequences=["amount"], entity="client", time="at",
-    windows=[3], aggregations=["last", "mean"], method="mi", top_k=2,
+    sequences=["amount"], entity="client", time="at", method="mi",
+    windows=[5], aggregations=["mean"], top_k=3,
+    segments="channel", max_segments=2, same_as_current="currency",
+    segment_aggregations=["sum", "sum_share"],
 )
 train, future = X.iloc[:1800], X.iloc[1800:]
 A = fs.fit_transform(train, y.iloc[:1800])
 B = fs.transform(future, context=train)
 assert list(A.columns) == list(B.columns)
+print(fs.get_feature_names_out())
 print(B.head())
 ```
 
@@ -1074,7 +1298,9 @@ print(B.head())
 
 [Руководство по последовательностям](../SEQUENCES.md)
 
-[SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request) · [select_sequences](#select_sequences) · [Два формата истории](#sequence_data) · [Результат отбора по истории](#sequence_report) · [MIFSiftSelector](#MIFSiftSelector)
+[Сегменты истории](../SEGMENTS.md)
+
+[SequenceSelector.fit](#SequenceSelector.fit) · [SequenceSelector.fit_transform](#SequenceSelector.fit_transform) · [SequenceSelector.transform](#SequenceSelector.transform) · [SequenceSelector.get_feature_names_out](#SequenceSelector.get_feature_names_out) · [SequenceSelector.get_params](#SequenceSelector.get_params) · [SequenceSelector.set_params](#SequenceSelector.set_params) · [SequenceSelector.set_output](#SequenceSelector.set_output) · [SequenceSelector.get_metadata_routing](#SequenceSelector.get_metadata_routing) · [SequenceSelector.set_fit_request](#SequenceSelector.set_fit_request) · [SequenceSelector.set_transform_request](#SequenceSelector.set_transform_request) · [select_sequences](#select_sequences) · [Два формата истории](#sequence_data) · [История по категориям](#segments) · [Совпадение с текущей операцией](#same_as_current) · [Результат отбора по истории](#sequence_report) · [MIFSiftSelector](#MIFSiftSelector)
 
 <a id="SequenceSelector.fit"></a>
 

@@ -90,6 +90,7 @@ class History:
     offsets: np.ndarray
     _times: np.ndarray | None = None
     _now: np.ndarray | None = None
+    _perm: np.ndarray | None = None
 
     @property
     def timed(self):
@@ -233,13 +234,20 @@ def _arrays(data, source, time, timestamps, order, current):
     return History(values, starts, ends, current, offsets, events, now)
 
 
-def _long(data, source, entity, time, current, context):
-    now, aware = time_ns(_column(data, time), return_aware=True)
-    ids = _column(data, entity)
+def _long_values(data, source, current, context):
     values = _numeric(_column(data, source), source)
     observed = None
     if current is not None:
         observed = values if current == source else _numeric(_column(data, current), current)
+    if context is not None:
+        values = np.concatenate((_numeric(_column(context, source), source), values))
+    return values, observed
+
+
+def _long(data, source, entity, time, current, context, keep_order):
+    now, aware = time_ns(_column(data, time), return_aware=True)
+    ids = _column(data, entity)
+    values, observed = _long_values(data, source, current, context)
     times = now
     before = 0
     if context is not None:
@@ -251,7 +259,6 @@ def _long(data, source, entity, time, current, context):
         times = np.concatenate((past, now))
         # Object keys avoid converting mixed integer/string identifiers to strings.
         ids = np.concatenate((_column(context, entity).to_numpy(object), ids.to_numpy(object)))
-        values = np.concatenate((_numeric(_column(context, source), source), values))
     try:
         ids = pd.factorize(ids, sort=False)[0]
     except TypeError as exc:
@@ -278,7 +285,9 @@ def _long(data, source, entity, time, current, context):
         ends[perm[target] - before] = first[target]
     else:
         ends[perm] = first
-    return History(values[perm], starts, ends, observed, offsets, events, now)
+    return History(
+        values[perm], starts, ends, observed, offsets, events, now, perm if keep_order else None
+    )
 
 
 def build_history(
@@ -291,6 +300,7 @@ def build_history(
     order="oldest_first",
     current=None,
     context=None,
+    keep_order=False,
 ):
     """Prepare numeric past events without expanding overlapping transaction histories.
 
@@ -312,4 +322,4 @@ def build_history(
         return _arrays(data, source, time, timestamps, order, value)
     if time is None or timestamps is not None:
         raise ValueError("Long histories require entity and time, without array timestamps")
-    return _long(data, source, entity, time, current, context)
+    return _long(data, source, entity, time, current, context, keep_order)

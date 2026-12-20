@@ -10,7 +10,7 @@ from .sequences import SequenceSelector, select_sequences
 from .temporal import UnconfirmedSelectionWarning
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 __all__ = [
     "METHODS",
     "Config",
