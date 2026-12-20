@@ -7,6 +7,7 @@ import warnings
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.metrics import average_precision_score
 from threadpoolctl import threadpool_limits
 
 from .api import select
@@ -18,11 +19,15 @@ from .temporal import UnconfirmedSelectionWarning
 LEVELS = ("light", "medium", "heavy")
 
 
-def _metric(y, prob):
+def _metric(y, prob, weights=None):
     """Average precision of the larger label, or macro AP for more than two classes."""
     if not len(y):
         return np.nan
     if prob.shape[1] == 2:
+        if weights is not None:
+            if len(np.unique(y)) < 2:
+                return np.nan
+            return float(average_precision_score(y, prob[:, 1], sample_weight=weights))
         return ap_only(y, prob[:, 1])
     scores = [ap_only(y == i, p) for i, p in enumerate(prob.T)]
     return float(np.mean(scores)) if np.isfinite(scores).all() else np.nan
@@ -38,14 +43,15 @@ def _periods(n, time, parts):
     ]
 
 
-def _paired_error(y, left, right, time):
+def _paired_error(y, left, right, time, weights=None):
     """Delete whole time blocks, preserving the pairing of the two predictions."""
     changes = []
     for group in _periods(len(y), time, 8):
         keep = np.ones(len(y), dtype=bool)
         keep[group] = False
         if keep.any():
-            changes.append(_metric(y[keep], left[keep]) - _metric(y[keep], right[keep]))
+            w = None if weights is None else weights[keep]
+            changes.append(_metric(y[keep], left[keep], w) - _metric(y[keep], right[keep], w))
     if len(changes) < 2 or not np.isfinite(changes).all():
         return np.nan
     return float(np.std(changes) * np.sqrt(len(changes) - 1))
@@ -66,10 +72,12 @@ def _column(s, n):
 class _Probe:
     """One fixed proxy model. Cache bounded training-only encodings, not predictions."""
 
-    def __init__(self, values, y, start, end, budget, time=None):
+    def __init__(self, values, y, start, end, budget, time=None, weights=None):
         self.values = values
         self.y = y[:end]
         self.start = start
+        self.train_weight = None if weights is None else weights[:start] / np.mean(weights[:start])
+        self.eval_weight = None if weights is None else weights[start:end]
         self.keys = np.unique(y[:start])
         self.cache = {}
         self.limit = budget // 8
@@ -85,7 +93,7 @@ class _Probe:
     def predict(self, names):
         s = self.start
         if not names:
-            prior = np.bincount(self.y[:s]) / s
+            prior = np.bincount(self.y[:s], weights=self.train_weight) / s
             return np.broadcast_to(prior, (len(self.y) - s, len(prior)))
         cols = []
         cats = []
@@ -109,7 +117,7 @@ class _Probe:
             early_stopping=False,
             random_state=42,
         )
-        model.fit(x[:s], self.y[:s])
+        model.fit(x[:s], self.y[:s], sample_weight=self.train_weight)
         return model.predict_proba(x[s:])
 
     def score(self, names):
@@ -121,9 +129,12 @@ class _Probe:
             else:
                 y = self.y[self.start :]
                 p = self.predict(names)
-                metric = _metric(y, p)
+                metric = _metric(y, p, self.eval_weight)
                 # Penalize reliance on a single lucky section of tuning data.
-                blocks = [_metric(y[b], p[b]) for b in self.groups]
+                blocks = [
+                    _metric(y[b], p[b], None if self.eval_weight is None else self.eval_weight[b])
+                    for b in self.groups
+                ]
                 robust = (
                     metric
                     if not np.isfinite(blocks).all()
@@ -149,10 +160,24 @@ def _mix(lists, limit):
 class Tournament:
     """Classical screening remains a candidate at every subsequent effort."""
 
-    def __init__(self, values, y, a, b, budget, time=None):
+    def __init__(
+        self,
+        values,
+        y,
+        a,
+        b,
+        budget,
+        time=None,
+        *,
+        weights=None,
+        device="cpu",
+        feature_batch_size=4,
+    ):
         self.values = values
         self.y = y[:a]
-        self.probe = _Probe(values, y, a, b, budget, time)
+        self.probe = _Probe(values, y, a, b, budget, time, weights)
+        self.device = device
+        self.horizons = {}
         self.records = []
         self.orders = []
         self.trials = []
@@ -167,7 +192,7 @@ class Tournament:
             max_categories=32,
             iterations=20,
             extra_metrics=False,
-            feature_batch_size=4,
+            feature_batch_size=feature_batch_size,
             pair_memory_mb=max(4, min(48, budget >> 23)),
         )
         self.batch = max(4, min(64, budget // (max(1, a) * 128)))
@@ -191,7 +216,7 @@ class Tournament:
                 method=methods,
                 top_k=12 if joint else None,
                 config=self.cfg,
-                device="cpu",
+                device=self.device,
             )
             parts.extend(
                 report[["feature", "method", "score", "rank", "reason"]].to_dict("records")
@@ -252,6 +277,7 @@ class Tournament:
             self.probe.predict(challenger["features"]),
             self.probe.predict(previous["features"]),
             self.probe.time,
+            self.probe.eval_weight,
         )
         count = len(self.trials) - before
         factor = 1.0 if stage == "light" else max(1.0, float(np.sqrt(2 * np.log(max(count, 1)))))
@@ -277,7 +303,14 @@ class Tournament:
         start = len(self.orders)
         methods = ["mi", "anova"]
         basic = self.rank(new, methods)
-        pool = _mix(basic + [self.shortlist], 36)
+        extra = []
+        for label, order in self.horizons.get(stage, []):
+            self.orders.append((label, order))
+            self.offer(order[:1], label)
+            extra.append(order)
+        if len(extra) > 1:
+            self.offer(_mix(extra, len(extra)), "cross_horizon")
+        pool = _mix(basic + extra + [self.shortlist], 36)
         if not pool:
             return
         more = []
@@ -287,7 +320,7 @@ class Tournament:
                 selectors += ["jmi", "pair_mi", "sklearn_mi"]
             more = self.rank(pool, selectors)
 
-        consensus = _mix(more + basic + [self.shortlist], 32)
+        consensus = _mix(more + basic + extra + [self.shortlist], 32)
         self.shortlist = consensus
         limit = min(12, len(consensus), max(4, round(np.sqrt(len(consensus)) * 1.7)))
         # Singleton, consensus, top-k and an unscreened guard for narrow tables.
@@ -332,21 +365,21 @@ class Tournament:
                     self.offer([v for v in self.best["features"] if v != c], "prune")
 
 
-def audit(values, y, b, chosen, budget, time=None):
+def audit(values, y, b, chosen, budget, time=None, *, weights=None, threads=2):
     """Audit a single locked proposal. Uncertainty uses a delete-block jackknife."""
-    model = _Probe(values, y, b, len(y), budget, None if time is None else time[b:])
+    model = _Probe(values, y, b, len(y), budget, None if time is None else time[b:], weights)
     metric = "ap" if len(np.unique(y[:b])) == 2 else "macro_ap"
     baseline = actual = se = margin = np.nan
     reason = "no_candidates" if not chosen else "insufficient_classes"
     confirmed = False
     if chosen and model.valid:
-        with threadpool_limits(limits=2):
+        with threadpool_limits(limits=threads):
             truth = y[b:]
             ref = model.predict(())
             p = model.predict(chosen)
-            baseline = _metric(truth, ref)
-            actual = _metric(truth, p)
-            se = _paired_error(truth, p, ref, model.time)
+            baseline = _metric(truth, ref, model.eval_weight)
+            actual = _metric(truth, p, model.eval_weight)
+            se = _paired_error(truth, p, ref, model.time, model.eval_weight)
             reason = "insufficient_blocks"
             if np.isfinite(se):
                 margin = actual - baseline - 1.64 * se

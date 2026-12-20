@@ -1,0 +1,2827 @@
+{
+  "python": "3.12.13",
+  "mifsift": "0.10.2",
+  "catboost": "1.2.10",
+  "pandas": "3.0.3",
+  "sklearn": "1.8.0",
+  "numpy": "2.4.6",
+  "model": {
+    "iterations": 80,
+    "depth": 4,
+    "learning_rate": 0.1,
+    "has_time": true,
+    "task_type": "CPU",
+    "random_seed": 42,
+    "thread_count": 2,
+    "verbose": false,
+    "allow_writing_files": false
+  },
+  "trials": [
+    {
+      "dataset": "creditcard",
+      "seed": 0,
+      "train": 192231,
+      "test": 92576,
+      "positives": 115,
+      "methods": {
+        "light": {
+          "ap": 0.7831578997007576,
+          "seconds": 0.8027,
+          "peak_mib": 328.7,
+          "features": [
+            "V14",
+            "V10",
+            "V4",
+            "V12",
+            "V3",
+            "V16",
+            "V17",
+            "V7",
+            "V21"
+          ],
+          "provisional": false,
+          "trials": 5,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 192231,
+            "window_rows": 96000,
+            "discovery": 52800,
+            "tuning": 24000,
+            "audit": 19200,
+            "purged": 0,
+            "memory_budget_bytes": 1964004693,
+            "strategy": "recent_anchor",
+            "used_rows": 96000,
+            "first_position": 96231,
+            "discovery_end": 149031,
+            "coverage": 0.4993991603851616,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": true,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                52734,
+                66
+              ],
+              [
+                23924,
+                76
+              ],
+              [
+                19184,
+                16
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 96000,
+            "audit_start": 173031
+          }
+        },
+        "medium": {
+          "ap": 0.7831578997007576,
+          "seconds": 2.43005,
+          "peak_mib": 345.1,
+          "features": [
+            "V14",
+            "V10",
+            "V4",
+            "V12",
+            "V3",
+            "V16",
+            "V17",
+            "V7",
+            "V21"
+          ],
+          "provisional": false,
+          "trials": 18,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 192231,
+            "window_rows": 96000,
+            "discovery": 52800,
+            "tuning": 24000,
+            "audit": 19200,
+            "purged": 0,
+            "memory_budget_bytes": 1869529088,
+            "strategy": "recent_anchor",
+            "used_rows": 96000,
+            "first_position": 96231,
+            "discovery_end": 149031,
+            "coverage": 0.4993991603851616,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": true,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                52734,
+                66
+              ],
+              [
+                23924,
+                76
+              ],
+              [
+                19184,
+                16
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 148800,
+            "audit_start": 173031
+          }
+        },
+        "heavy": {
+          "ap": 0.7657067528696534,
+          "seconds": 6.52015,
+          "peak_mib": 386.0,
+          "features": [
+            "hybrid__rule_0004",
+            "hybrid__rule_0002",
+            "V17",
+            "V4",
+            "beam_mdl__rule_0001",
+            "V11",
+            "V14"
+          ],
+          "provisional": false,
+          "trials": 61,
+          "stage": "heavy",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 192231,
+            "window_rows": 96000,
+            "discovery": 52800,
+            "tuning": 24000,
+            "audit": 19200,
+            "purged": 0,
+            "memory_budget_bytes": 1970907818,
+            "strategy": "recent_anchor",
+            "used_rows": 96000,
+            "first_position": 96231,
+            "discovery_end": 149031,
+            "coverage": 0.4993991603851616,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": true,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                52734,
+                66
+              ],
+              [
+                23924,
+                76
+              ],
+              [
+                19184,
+                16
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "released_discovery_fraction": 1.0,
+            "screened_rows": 192231,
+            "audit_start": 173031
+          }
+        }
+      }
+    },
+    {
+      "dataset": "electricity",
+      "seed": 0,
+      "train": 33600,
+      "test": 11712,
+      "positives": 5029,
+      "methods": {
+        "light": {
+          "ap": 0.914025560600849,
+          "seconds": 0.45048,
+          "peak_mib": 234.4,
+          "features": [
+            "value",
+            "event",
+            "windows__value__mean__1",
+            "windows__value__trend__20",
+            "windows__value__trend__10",
+            "windows__value__mean__5",
+            "windows__value__max__5",
+            "windows__value__trend__5"
+          ],
+          "provisional": false,
+          "trials": 5,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 33600,
+            "window_rows": 33600,
+            "discovery": 18480,
+            "tuning": 8400,
+            "audit": 6720,
+            "purged": 0,
+            "memory_budget_bytes": 1937173162,
+            "strategy": "full",
+            "used_rows": 33600,
+            "first_position": 0,
+            "discovery_end": 18480,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                10431,
+                8049
+              ],
+              [
+                5000,
+                3400
+              ],
+              [
+                3961,
+                2759
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 33600,
+            "audit_start": 26880
+          }
+        },
+        "medium": {
+          "ap": 0.914025560600849,
+          "seconds": 1.21046,
+          "peak_mib": 246.2,
+          "features": [
+            "value",
+            "event",
+            "windows__value__mean__1",
+            "windows__value__trend__20",
+            "windows__value__trend__10",
+            "windows__value__mean__5",
+            "windows__value__max__5",
+            "windows__value__trend__5"
+          ],
+          "provisional": false,
+          "trials": 15,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 33600,
+            "window_rows": 33600,
+            "discovery": 18480,
+            "tuning": 8400,
+            "audit": 6720,
+            "purged": 0,
+            "memory_budget_bytes": 1925393066,
+            "strategy": "full",
+            "used_rows": 33600,
+            "first_position": 0,
+            "discovery_end": 18480,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                10431,
+                8049
+              ],
+              [
+                5000,
+                3400
+              ],
+              [
+                3961,
+                2759
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 33600,
+            "audit_start": 26880
+          }
+        },
+        "heavy": {
+          "ap": 0.9109420318514095,
+          "seconds": 3.92693,
+          "peak_mib": 233.8,
+          "features": [
+            "value",
+            "windows__value__trend__20",
+            "windows__value__trend__10",
+            "windows__value__max__5",
+            "windows__value__trend__5"
+          ],
+          "provisional": false,
+          "trials": 53,
+          "stage": "heavy",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 33600,
+            "window_rows": 33600,
+            "discovery": 18480,
+            "tuning": 8400,
+            "audit": 6720,
+            "purged": 0,
+            "memory_budget_bytes": 1931979434,
+            "strategy": "full",
+            "used_rows": 33600,
+            "first_position": 0,
+            "discovery_end": 18480,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                10431,
+                8049
+              ],
+              [
+                5000,
+                3400
+              ],
+              [
+                3961,
+                2759
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 33600,
+            "audit_start": 26880
+          }
+        }
+      }
+    },
+    {
+      "dataset": "handbook",
+      "seed": 0,
+      "train": 122206,
+      "test": 53841,
+      "positives": 523,
+      "methods": {
+        "light": {
+          "ap": 0.2902936627420266,
+          "seconds": 1.09133,
+          "peak_mib": 302.2,
+          "features": [
+            "value",
+            "event",
+            "windows__value__std__10",
+            "windows__value__mean__10",
+            "windows__value__max__10"
+          ],
+          "provisional": false,
+          "trials": 6,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 122206,
+            "window_rows": 104920,
+            "discovery": 52800,
+            "tuning": 24000,
+            "audit": 19200,
+            "purged": 8920,
+            "memory_budget_bytes": 1942388736,
+            "strategy": "mature_windows",
+            "used_rows": 96000,
+            "first_position": 31,
+            "discovery_end": 79006,
+            "coverage": 0.7855588105330343,
+            "history_only": 8920,
+            "maturity_gap_rows": 0,
+            "truncated": true,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                52405,
+                395
+              ],
+              [
+                23801,
+                199
+              ],
+              [
+                18998,
+                202
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 96000,
+            "audit_start": 103006
+          }
+        },
+        "medium": {
+          "ap": 0.2902936627420266,
+          "seconds": 2.82754,
+          "peak_mib": 310.0,
+          "features": [
+            "value",
+            "event",
+            "windows__value__std__10",
+            "windows__value__mean__10",
+            "windows__value__max__10"
+          ],
+          "provisional": false,
+          "trials": 16,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 122206,
+            "window_rows": 104920,
+            "discovery": 52800,
+            "tuning": 24000,
+            "audit": 19200,
+            "purged": 8920,
+            "memory_budget_bytes": 1962797738,
+            "strategy": "mature_windows",
+            "used_rows": 96000,
+            "first_position": 31,
+            "discovery_end": 79006,
+            "coverage": 0.7855588105330343,
+            "history_only": 8920,
+            "maturity_gap_rows": 0,
+            "truncated": true,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                52405,
+                395
+              ],
+              [
+                23801,
+                199
+              ],
+              [
+                18998,
+                202
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 96000,
+            "audit_start": 103006
+          }
+        },
+        "heavy": {
+          "ap": 0.2928897519289882,
+          "seconds": 7.32563,
+          "peak_mib": 353.7,
+          "features": [
+            "value",
+            "event",
+            "windows__value__std__10",
+            "windows__value__mean__10"
+          ],
+          "provisional": false,
+          "trials": 55,
+          "stage": "heavy",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 122206,
+            "window_rows": 104920,
+            "discovery": 52800,
+            "tuning": 24000,
+            "audit": 19200,
+            "purged": 8920,
+            "memory_budget_bytes": 1961366869,
+            "strategy": "mature_windows",
+            "used_rows": 96000,
+            "first_position": 31,
+            "discovery_end": 79006,
+            "coverage": 0.7855588105330343,
+            "history_only": 8920,
+            "maturity_gap_rows": 0,
+            "truncated": true,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                52405,
+                395
+              ],
+              [
+                23801,
+                199
+              ],
+              [
+                18998,
+                202
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "released_discovery_fraction": 1.0,
+            "screened_rows": 122206,
+            "audit_start": 103006
+          }
+        }
+      }
+    },
+    {
+      "dataset": "bank",
+      "seed": 0,
+      "train": 32950,
+      "test": 8238,
+      "positives": 2540,
+      "methods": {
+        "light": {
+          "ap": 0.457948302971991,
+          "seconds": 0.33778,
+          "peak_mib": 257.8,
+          "features": [
+            "contact",
+            "euribor3m",
+            "month",
+            "cons.price.idx",
+            "cons.conf.idx"
+          ],
+          "provisional": true,
+          "trials": 5,
+          "stage": "light",
+          "decision": "provisional",
+          "sample": {
+            "input_rows": 32950,
+            "window_rows": 32950,
+            "discovery": 18122,
+            "tuning": 8238,
+            "audit": 6590,
+            "purged": 0,
+            "memory_budget_bytes": 2035548160,
+            "strategy": "full",
+            "used_rows": 32950,
+            "first_position": 0,
+            "discovery_end": 18122,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                17320,
+                802
+              ],
+              [
+                7778,
+                460
+              ],
+              [
+                5752,
+                838
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 32950,
+            "audit_start": 26360
+          }
+        },
+        "medium": {
+          "ap": 0.457948302971991,
+          "seconds": 0.8574,
+          "peak_mib": 263.9,
+          "features": [
+            "contact",
+            "euribor3m",
+            "month",
+            "cons.price.idx",
+            "cons.conf.idx"
+          ],
+          "provisional": true,
+          "trials": 14,
+          "stage": "light",
+          "decision": "provisional",
+          "sample": {
+            "input_rows": 32950,
+            "window_rows": 32950,
+            "discovery": 18122,
+            "tuning": 8238,
+            "audit": 6590,
+            "purged": 0,
+            "memory_budget_bytes": 2041271637,
+            "strategy": "full",
+            "used_rows": 32950,
+            "first_position": 0,
+            "discovery_end": 18122,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                17320,
+                802
+              ],
+              [
+                7778,
+                460
+              ],
+              [
+                5752,
+                838
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 32950,
+            "audit_start": 26360
+          }
+        },
+        "heavy": {
+          "ap": 0.457948302971991,
+          "seconds": 1.8654,
+          "peak_mib": 262.6,
+          "features": [
+            "contact",
+            "euribor3m",
+            "month",
+            "cons.price.idx",
+            "cons.conf.idx"
+          ],
+          "provisional": true,
+          "trials": 40,
+          "stage": "light",
+          "decision": "provisional",
+          "sample": {
+            "input_rows": 32950,
+            "window_rows": 32950,
+            "discovery": 18122,
+            "tuning": 8238,
+            "audit": 6590,
+            "purged": 0,
+            "memory_budget_bytes": 2080522240,
+            "strategy": "full",
+            "used_rows": 32950,
+            "first_position": 0,
+            "discovery_end": 18122,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                17320,
+                802
+              ],
+              [
+                7778,
+                460
+              ],
+              [
+                5752,
+                838
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 32950,
+            "audit_start": 26360
+          }
+        }
+      }
+    },
+    {
+      "dataset": "ozone",
+      "seed": 0,
+      "train": 2027,
+      "test": 507,
+      "positives": 18,
+      "methods": {
+        "light": {
+          "ap": 0.16661276704749692,
+          "seconds": 0.10104,
+          "peak_mib": 213.5,
+          "features": [
+            "T15",
+            "T14",
+            "T16",
+            "T13",
+            "T17",
+            "T_PK",
+            "T12",
+            "T11",
+            "T19",
+            "T18"
+          ],
+          "provisional": false,
+          "trials": 4,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 2027,
+            "window_rows": 2027,
+            "discovery": 1114,
+            "tuning": 507,
+            "audit": 406,
+            "purged": 0,
+            "memory_budget_bytes": 2111406080,
+            "strategy": "full",
+            "used_rows": 2027,
+            "first_position": 0,
+            "discovery_end": 1114,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                1013,
+                101
+              ],
+              [
+                483,
+                24
+              ],
+              [
+                389,
+                17
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 2027,
+            "audit_start": 1621
+          }
+        },
+        "medium": {
+          "ap": 0.16661276704749692,
+          "seconds": 0.26428,
+          "peak_mib": 215.8,
+          "features": [
+            "T15",
+            "T14",
+            "T16",
+            "T13",
+            "T17",
+            "T_PK",
+            "T12",
+            "T11",
+            "T19",
+            "T18"
+          ],
+          "provisional": false,
+          "trials": 14,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 2027,
+            "window_rows": 2027,
+            "discovery": 1114,
+            "tuning": 507,
+            "audit": 406,
+            "purged": 0,
+            "memory_budget_bytes": 2111984981,
+            "strategy": "full",
+            "used_rows": 2027,
+            "first_position": 0,
+            "discovery_end": 1114,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                1013,
+                101
+              ],
+              [
+                483,
+                24
+              ],
+              [
+                389,
+                17
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 2027,
+            "audit_start": 1621
+          }
+        },
+        "heavy": {
+          "ap": 0.33402267695900395,
+          "seconds": 0.72587,
+          "peak_mib": 218.1,
+          "features": [
+            "T15",
+            "T7",
+            "WSR11",
+            "V85",
+            "T_PK",
+            "hybrid__rule_0001",
+            "T13"
+          ],
+          "provisional": true,
+          "trials": 53,
+          "stage": "heavy",
+          "decision": "provisional",
+          "sample": {
+            "input_rows": 2027,
+            "window_rows": 2027,
+            "discovery": 1114,
+            "tuning": 507,
+            "audit": 406,
+            "purged": 0,
+            "memory_budget_bytes": 2101095082,
+            "strategy": "full",
+            "used_rows": 2027,
+            "first_position": 0,
+            "discovery_end": 1114,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                1013,
+                101
+              ],
+              [
+                483,
+                24
+              ],
+              [
+                389,
+                17
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 2027,
+            "audit_start": 1621
+          }
+        }
+      }
+    },
+    {
+      "dataset": "conjunction",
+      "seed": 19,
+      "train": 22000,
+      "test": 8000,
+      "positives": 157,
+      "methods": {
+        "light": {
+          "ap": 0.133769579156716,
+          "seconds": 0.23719,
+          "peak_mib": 223.9,
+          "features": [
+            "b",
+            "c",
+            "a",
+            "noise1",
+            "noise3"
+          ],
+          "provisional": false,
+          "trials": 7,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 22000,
+            "window_rows": 22000,
+            "discovery": 12100,
+            "tuning": 5500,
+            "audit": 4400,
+            "purged": 0,
+            "memory_budget_bytes": 2129281024,
+            "strategy": "full",
+            "used_rows": 22000,
+            "first_position": 0,
+            "discovery_end": 12100,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11816,
+                284
+              ],
+              [
+                5379,
+                121
+              ],
+              [
+                4285,
+                115
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 22000,
+            "audit_start": 17600
+          }
+        },
+        "medium": {
+          "ap": 0.133769579156716,
+          "seconds": 0.51329,
+          "peak_mib": 227.3,
+          "features": [
+            "b",
+            "c",
+            "a",
+            "noise1",
+            "noise3"
+          ],
+          "provisional": false,
+          "trials": 15,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 22000,
+            "window_rows": 22000,
+            "discovery": 12100,
+            "tuning": 5500,
+            "audit": 4400,
+            "purged": 0,
+            "memory_budget_bytes": 2101570218,
+            "strategy": "full",
+            "used_rows": 22000,
+            "first_position": 0,
+            "discovery_end": 12100,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11816,
+                284
+              ],
+              [
+                5379,
+                121
+              ],
+              [
+                4285,
+                115
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 22000,
+            "audit_start": 17600
+          }
+        },
+        "heavy": {
+          "ap": 0.133769579156716,
+          "seconds": 1.33491,
+          "peak_mib": 228.4,
+          "features": [
+            "b",
+            "c",
+            "a",
+            "noise1",
+            "noise3"
+          ],
+          "provisional": false,
+          "trials": 51,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 22000,
+            "window_rows": 22000,
+            "discovery": 12100,
+            "tuning": 5500,
+            "audit": 4400,
+            "purged": 0,
+            "memory_budget_bytes": 2106288810,
+            "strategy": "full",
+            "used_rows": 22000,
+            "first_position": 0,
+            "discovery_end": 12100,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11816,
+                284
+              ],
+              [
+                5379,
+                121
+              ],
+              [
+                4285,
+                115
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 22000,
+            "audit_start": 17600
+          }
+        }
+      }
+    },
+    {
+      "dataset": "ordered",
+      "seed": 19,
+      "train": 21600,
+      "test": 7200,
+      "positives": 79,
+      "methods": {
+        "light": {
+          "ap": 0.011056468939845427,
+          "seconds": 0.22917,
+          "peak_mib": 225.7,
+          "features": [
+            "event",
+            "windows__value__max__10",
+            "windows__value__max__20",
+            "windows__value__mean__5",
+            "windows__value__std__20"
+          ],
+          "provisional": true,
+          "trials": 5,
+          "stage": "light",
+          "decision": "provisional",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2261783893,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11879,
+                121
+              ],
+              [
+                5215,
+                65
+              ],
+              [
+                4251,
+                69
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "medium": {
+          "ap": 0.11116582199142881,
+          "seconds": 0.67235,
+          "peak_mib": 231.1,
+          "features": [
+            "intervals_and_patterns__pattern__event__A>B>C__presence__10",
+            "windows__value__max__20",
+            "intervals_and_patterns__pattern__event__A>B>C__presence__20",
+            "event",
+            "intervals_and_patterns__pattern__event__B>C__presence__10",
+            "intervals_and_patterns__pattern__event__A>B>C__presence__5",
+            "windows__value__max__10",
+            "intervals_and_patterns__pattern__event__A>B__presence__10"
+          ],
+          "provisional": false,
+          "trials": 12,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2195860138,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11879,
+                121
+              ],
+              [
+                5215,
+                65
+              ],
+              [
+                4251,
+                69
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "heavy": {
+          "ap": 0.11116582199142881,
+          "seconds": 2.11468,
+          "peak_mib": 236.0,
+          "features": [
+            "intervals_and_patterns__pattern__event__A>B>C__presence__10",
+            "windows__value__max__20",
+            "intervals_and_patterns__pattern__event__A>B>C__presence__20",
+            "event",
+            "intervals_and_patterns__pattern__event__B>C__presence__10",
+            "intervals_and_patterns__pattern__event__A>B>C__presence__5",
+            "windows__value__max__10",
+            "intervals_and_patterns__pattern__event__A>B__presence__10"
+          ],
+          "provisional": false,
+          "trials": 54,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2217334101,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11879,
+                121
+              ],
+              [
+                5215,
+                65
+              ],
+              [
+                4251,
+                69
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        }
+      }
+    },
+    {
+      "dataset": "shifted",
+      "seed": 19,
+      "train": 21600,
+      "test": 7200,
+      "positives": 91,
+      "methods": {
+        "light": {
+          "ap": 0.10970987583466478,
+          "seconds": 0.21824,
+          "peak_mib": 224.3,
+          "features": [
+            "windows__value__mean__10",
+            "windows__value__mean__20",
+            "windows__value__trend__10",
+            "windows__value__max__10",
+            "windows__value__max__20"
+          ],
+          "provisional": false,
+          "trials": 4,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2202730496,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11840,
+                160
+              ],
+              [
+                5197,
+                83
+              ],
+              [
+                4259,
+                61
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "medium": {
+          "ap": 0.09896116406455484,
+          "seconds": 0.63751,
+          "peak_mib": 232.6,
+          "features": [
+            "intervals_and_patterns__interval__value__mean__10__5",
+            "windows__value__mean__10"
+          ],
+          "provisional": false,
+          "trials": 12,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2186117120,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11840,
+                160
+              ],
+              [
+                5197,
+                83
+              ],
+              [
+                4259,
+                61
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "heavy": {
+          "ap": 0.09896116406455484,
+          "seconds": 1.80658,
+          "peak_mib": 235.2,
+          "features": [
+            "intervals_and_patterns__interval__value__mean__10__5",
+            "windows__value__mean__10"
+          ],
+          "provisional": false,
+          "trials": 44,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2184249344,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11840,
+                160
+              ],
+              [
+                5197,
+                83
+              ],
+              [
+                4259,
+                61
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        }
+      }
+    },
+    {
+      "dataset": "null_stream",
+      "seed": 19,
+      "train": 21600,
+      "test": 7200,
+      "positives": 131,
+      "methods": {
+        "light": {
+          "ap": 0.018710328255824103,
+          "seconds": 0.24784,
+          "peak_mib": 226.0,
+          "features": [
+            "windows__value__mean__20",
+            "event",
+            "windows__value__trend__5",
+            "windows__value__std__5",
+            "windows__value__max__5",
+            "value",
+            "windows__value__mean__5"
+          ],
+          "provisional": false,
+          "trials": 6,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2165003605,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11756,
+                244
+              ],
+              [
+                5169,
+                111
+              ],
+              [
+                4224,
+                96
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "medium": {
+          "ap": 0.018710328255824103,
+          "seconds": 0.68485,
+          "peak_mib": 235.5,
+          "features": [
+            "windows__value__mean__20",
+            "event",
+            "windows__value__trend__5",
+            "windows__value__std__5",
+            "windows__value__max__5",
+            "value",
+            "windows__value__mean__5"
+          ],
+          "provisional": false,
+          "trials": 17,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2158657536,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11756,
+                244
+              ],
+              [
+                5169,
+                111
+              ],
+              [
+                4224,
+                96
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "heavy": {
+          "ap": 0.018710328255824103,
+          "seconds": 2.22066,
+          "peak_mib": 240.7,
+          "features": [
+            "windows__value__mean__20",
+            "event",
+            "windows__value__trend__5",
+            "windows__value__std__5",
+            "windows__value__max__5",
+            "value",
+            "windows__value__mean__5"
+          ],
+          "provisional": false,
+          "trials": 58,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2198011904,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11756,
+                244
+              ],
+              [
+                5169,
+                111
+              ],
+              [
+                4224,
+                96
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        }
+      }
+    },
+    {
+      "dataset": "paths",
+      "seed": 19,
+      "train": 9000,
+      "test": 3000,
+      "positives": 43,
+      "methods": {
+        "light": {
+          "ap": 0.05645880675119483,
+          "seconds": 0.21024,
+          "peak_mib": 187.8,
+          "features": [
+            "windows__prior_device__mean__1",
+            "windows__remote__mean__1",
+            "prior_customer",
+            "windows__amount__std__1",
+            "degrees__graph__device__entity_degree__1d",
+            "prior_device"
+          ],
+          "provisional": false,
+          "trials": 6,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 9000,
+            "window_rows": 9000,
+            "discovery": 4950,
+            "tuning": 2250,
+            "audit": 1800,
+            "purged": 0,
+            "memory_budget_bytes": 2136080384,
+            "strategy": "full",
+            "used_rows": 9000,
+            "first_position": 0,
+            "discovery_end": 4950,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                4875,
+                75
+              ],
+              [
+                2217,
+                33
+              ],
+              [
+                1773,
+                27
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 9000,
+            "audit_start": 7200
+          }
+        },
+        "medium": {
+          "ap": 0.459098271920332,
+          "seconds": 0.51285,
+          "peak_mib": 219.3,
+          "features": [
+            "paths__graph__device__shared_neighbors__7d",
+            "amount",
+            "hybrid__rule_0004",
+            "hybrid__rule_0001",
+            "hybrid__rule_0003",
+            "degrees__graph__device__entity_degree__1d",
+            "prior_customer"
+          ],
+          "provisional": false,
+          "trials": 16,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 9000,
+            "window_rows": 9000,
+            "discovery": 4950,
+            "tuning": 2250,
+            "audit": 1800,
+            "purged": 0,
+            "memory_budget_bytes": 2136353450,
+            "strategy": "full",
+            "used_rows": 9000,
+            "first_position": 0,
+            "discovery_end": 4950,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                4875,
+                75
+              ],
+              [
+                2217,
+                33
+              ],
+              [
+                1773,
+                27
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 9000,
+            "audit_start": 7200
+          }
+        },
+        "heavy": {
+          "ap": 0.44725113751868395,
+          "seconds": 1.06109,
+          "peak_mib": 215.0,
+          "features": [
+            "paths__graph__device__shared_neighbors__7d",
+            "amount",
+            "hybrid__rule_0004",
+            "hybrid__rule_0003",
+            "degrees__graph__device__entity_degree__1d"
+          ],
+          "provisional": false,
+          "trials": 53,
+          "stage": "heavy",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 9000,
+            "window_rows": 9000,
+            "discovery": 4950,
+            "tuning": 2250,
+            "audit": 1800,
+            "purged": 0,
+            "memory_budget_bytes": 2099412992,
+            "strategy": "full",
+            "used_rows": 9000,
+            "first_position": 0,
+            "discovery_end": 4950,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                4875,
+                75
+              ],
+              [
+                2217,
+                33
+              ],
+              [
+                1773,
+                27
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 9000,
+            "audit_start": 7200
+          }
+        }
+      }
+    },
+    {
+      "dataset": "matching",
+      "seed": 19,
+      "train": 30720,
+      "test": 15360,
+      "positives": 182,
+      "methods": {
+        "light": {
+          "ap": 0.02673221577683655,
+          "seconds": 0.33202,
+          "peak_mib": 241.7,
+          "features": [
+            "windows__value__max__20",
+            "windows__value__std__20",
+            "windows__value__mean__20",
+            "windows__value__max__10",
+            "windows__value__std__10",
+            "windows__fee__trend__20",
+            "event",
+            "fee",
+            "value"
+          ],
+          "provisional": false,
+          "trials": 4,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 30720,
+            "window_rows": 30720,
+            "discovery": 16896,
+            "tuning": 7680,
+            "audit": 6144,
+            "purged": 0,
+            "memory_budget_bytes": 2093733205,
+            "strategy": "full",
+            "used_rows": 30720,
+            "first_position": 0,
+            "discovery_end": 16896,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                16730,
+                166
+              ],
+              [
+                7573,
+                107
+              ],
+              [
+                6053,
+                91
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 30720,
+            "audit_start": 24576
+          }
+        },
+        "medium": {
+          "ap": 0.02673221577683655,
+          "seconds": 0.92809,
+          "peak_mib": 255.1,
+          "features": [
+            "windows__value__max__20",
+            "windows__value__std__20",
+            "windows__value__mean__20",
+            "windows__value__max__10",
+            "windows__value__std__10",
+            "windows__fee__trend__20",
+            "event",
+            "fee",
+            "value"
+          ],
+          "provisional": false,
+          "trials": 13,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 30720,
+            "window_rows": 30720,
+            "discovery": 16896,
+            "tuning": 7680,
+            "audit": 6144,
+            "purged": 0,
+            "memory_budget_bytes": 2090631168,
+            "strategy": "full",
+            "used_rows": 30720,
+            "first_position": 0,
+            "discovery_end": 16896,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                16730,
+                166
+              ],
+              [
+                7573,
+                107
+              ],
+              [
+                6053,
+                91
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 30720,
+            "audit_start": 24576
+          }
+        },
+        "heavy": {
+          "ap": 0.1125860438883227,
+          "seconds": 2.94972,
+          "peak_mib": 267.5,
+          "features": [
+            "segments__value__sum__20__same_event__global",
+            "event",
+            "intervals_and_patterns__interval__value__max__20__5",
+            "fee",
+            "windows__value__mean__20",
+            "segments__value__sum__10__same_event__global",
+            "segments__fee__count__20__same_event__global"
+          ],
+          "provisional": false,
+          "trials": 53,
+          "stage": "heavy",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 30720,
+            "window_rows": 30720,
+            "discovery": 16896,
+            "tuning": 7680,
+            "audit": 6144,
+            "purged": 0,
+            "memory_budget_bytes": 2073990485,
+            "strategy": "full",
+            "used_rows": 30720,
+            "first_position": 0,
+            "discovery_end": 16896,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                16730,
+                166
+              ],
+              [
+                7573,
+                107
+              ],
+              [
+                6053,
+                91
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 30720,
+            "audit_start": 24576
+          }
+        }
+      }
+    },
+    {
+      "dataset": "conjunction",
+      "seed": 29,
+      "train": 22000,
+      "test": 8000,
+      "positives": 180,
+      "methods": {
+        "light": {
+          "ap": 0.14691799044386122,
+          "seconds": 0.22074,
+          "peak_mib": 223.8,
+          "features": [
+            "a",
+            "c",
+            "b",
+            "noise0",
+            "noise3"
+          ],
+          "provisional": false,
+          "trials": 7,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 22000,
+            "window_rows": 22000,
+            "discovery": 12100,
+            "tuning": 5500,
+            "audit": 4400,
+            "purged": 0,
+            "memory_budget_bytes": 2057256960,
+            "strategy": "full",
+            "used_rows": 22000,
+            "first_position": 0,
+            "discovery_end": 12100,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11829,
+                271
+              ],
+              [
+                5376,
+                124
+              ],
+              [
+                4300,
+                100
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 22000,
+            "audit_start": 17600
+          }
+        },
+        "medium": {
+          "ap": 0.14691799044386122,
+          "seconds": 0.45111,
+          "peak_mib": 223.8,
+          "features": [
+            "a",
+            "c",
+            "b",
+            "noise0",
+            "noise3"
+          ],
+          "provisional": false,
+          "trials": 15,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 22000,
+            "window_rows": 22000,
+            "discovery": 12100,
+            "tuning": 5500,
+            "audit": 4400,
+            "purged": 0,
+            "memory_budget_bytes": 2050692437,
+            "strategy": "full",
+            "used_rows": 22000,
+            "first_position": 0,
+            "discovery_end": 12100,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11829,
+                271
+              ],
+              [
+                5376,
+                124
+              ],
+              [
+                4300,
+                100
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 22000,
+            "audit_start": 17600
+          }
+        },
+        "heavy": {
+          "ap": 0.14691799044386122,
+          "seconds": 1.25814,
+          "peak_mib": 232.0,
+          "features": [
+            "a",
+            "c",
+            "b",
+            "noise0",
+            "noise3"
+          ],
+          "provisional": false,
+          "trials": 51,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 22000,
+            "window_rows": 22000,
+            "discovery": 12100,
+            "tuning": 5500,
+            "audit": 4400,
+            "purged": 0,
+            "memory_budget_bytes": 2134857045,
+            "strategy": "full",
+            "used_rows": 22000,
+            "first_position": 0,
+            "discovery_end": 12100,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11829,
+                271
+              ],
+              [
+                5376,
+                124
+              ],
+              [
+                4300,
+                100
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 22000,
+            "audit_start": 17600
+          }
+        }
+      }
+    },
+    {
+      "dataset": "ordered",
+      "seed": 29,
+      "train": 21600,
+      "test": 7200,
+      "positives": 87,
+      "methods": {
+        "light": {
+          "ap": 0.011354694762926037,
+          "seconds": 0.29671,
+          "peak_mib": 186.0,
+          "features": [
+            "windows__value__max__10",
+            "windows__value__std__20",
+            "windows__value__trend__5",
+            "windows__value__trend__20",
+            "event",
+            "value"
+          ],
+          "provisional": true,
+          "trials": 6,
+          "stage": "light",
+          "decision": "provisional",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 1917659818,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11860,
+                140
+              ],
+              [
+                5212,
+                68
+              ],
+              [
+                4262,
+                58
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "medium": {
+          "ap": 0.11597559640086881,
+          "seconds": 0.82412,
+          "peak_mib": 153.6,
+          "features": [
+            "intervals_and_patterns__pattern__event__A>B>C__presence__10",
+            "intervals_and_patterns__pattern__event__A>B>C__presence__20",
+            "intervals_and_patterns__pattern__event__A>B>C__presence__5",
+            "intervals_and_patterns__pattern__event__B>C__presence__10",
+            "intervals_and_patterns__pattern__event__A>B__presence__10",
+            "intervals_and_patterns__pattern__event__B>C__presence__20",
+            "intervals_and_patterns__pattern__event__A>B__presence__20",
+            "intervals_and_patterns__pattern__event__B>C__presence__5"
+          ],
+          "provisional": false,
+          "trials": 14,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 1902821376,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11860,
+                140
+              ],
+              [
+                5212,
+                68
+              ],
+              [
+                4262,
+                58
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "heavy": {
+          "ap": 0.11597559640086881,
+          "seconds": 2.27847,
+          "peak_mib": 162.5,
+          "features": [
+            "intervals_and_patterns__pattern__event__A>B>C__presence__10",
+            "intervals_and_patterns__pattern__event__A>B>C__presence__20",
+            "intervals_and_patterns__pattern__event__A>B>C__presence__5",
+            "intervals_and_patterns__pattern__event__B>C__presence__10",
+            "intervals_and_patterns__pattern__event__A>B__presence__10",
+            "intervals_and_patterns__pattern__event__B>C__presence__20",
+            "intervals_and_patterns__pattern__event__A>B__presence__20",
+            "intervals_and_patterns__pattern__event__B>C__presence__5"
+          ],
+          "provisional": false,
+          "trials": 57,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 1893526186,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11860,
+                140
+              ],
+              [
+                5212,
+                68
+              ],
+              [
+                4262,
+                58
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        }
+      }
+    },
+    {
+      "dataset": "shifted",
+      "seed": 29,
+      "train": 21600,
+      "test": 7200,
+      "positives": 109,
+      "methods": {
+        "light": {
+          "ap": 0.10918517502196813,
+          "seconds": 0.21978,
+          "peak_mib": 218.7,
+          "features": [
+            "windows__value__mean__10",
+            "windows__value__trend__10",
+            "windows__value__max__10",
+            "windows__value__mean__20",
+            "windows__value__max__20"
+          ],
+          "provisional": false,
+          "trials": 4,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 1946927104,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11859,
+                141
+              ],
+              [
+                5199,
+                81
+              ],
+              [
+                4256,
+                64
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "medium": {
+          "ap": 0.12271115483472549,
+          "seconds": 0.70584,
+          "peak_mib": 233.4,
+          "features": [
+            "intervals_and_patterns__interval__value__mean__10__5",
+            "intervals_and_patterns__interval__value__min__10__5",
+            "intervals_and_patterns__interval__value__max__10__5",
+            "event",
+            "windows__value__mean__10",
+            "windows__value__max__10",
+            "windows__value__max__20"
+          ],
+          "provisional": false,
+          "trials": 14,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2053952853,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11859,
+                141
+              ],
+              [
+                5199,
+                81
+              ],
+              [
+                4256,
+                64
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "heavy": {
+          "ap": 0.12271115483472549,
+          "seconds": 2.03706,
+          "peak_mib": 176.8,
+          "features": [
+            "intervals_and_patterns__interval__value__mean__10__5",
+            "intervals_and_patterns__interval__value__min__10__5",
+            "intervals_and_patterns__interval__value__max__10__5",
+            "event",
+            "windows__value__mean__10",
+            "windows__value__max__10",
+            "windows__value__max__20"
+          ],
+          "provisional": false,
+          "trials": 51,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 1960716970,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11859,
+                141
+              ],
+              [
+                5199,
+                81
+              ],
+              [
+                4256,
+                64
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        }
+      }
+    },
+    {
+      "dataset": "null_stream",
+      "seed": 29,
+      "train": 21600,
+      "test": 7200,
+      "positives": 146,
+      "methods": {
+        "light": {
+          "ap": 0.023893451290018516,
+          "seconds": 0.28532,
+          "peak_mib": 228.0,
+          "features": [
+            "windows__value__mean__10",
+            "windows__value__trend__20",
+            "windows__value__std__10",
+            "windows__value__mean__1",
+            "windows__value__max__10"
+          ],
+          "provisional": true,
+          "trials": 7,
+          "stage": "light",
+          "decision": "provisional",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2147986090,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11737,
+                263
+              ],
+              [
+                5177,
+                103
+              ],
+              [
+                4232,
+                88
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "medium": {
+          "ap": 0.023893451290018516,
+          "seconds": 0.73348,
+          "peak_mib": 235.8,
+          "features": [
+            "windows__value__mean__10",
+            "windows__value__trend__20",
+            "windows__value__std__10",
+            "windows__value__mean__1",
+            "windows__value__max__10"
+          ],
+          "provisional": true,
+          "trials": 18,
+          "stage": "light",
+          "decision": "provisional",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2068774912,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11737,
+                263
+              ],
+              [
+                5177,
+                103
+              ],
+              [
+                4232,
+                88
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        },
+        "heavy": {
+          "ap": 0.023893451290018516,
+          "seconds": 2.02161,
+          "peak_mib": 240.9,
+          "features": [
+            "windows__value__mean__10",
+            "windows__value__trend__20",
+            "windows__value__std__10",
+            "windows__value__mean__1",
+            "windows__value__max__10"
+          ],
+          "provisional": true,
+          "trials": 54,
+          "stage": "light",
+          "decision": "provisional",
+          "sample": {
+            "input_rows": 21600,
+            "window_rows": 21600,
+            "discovery": 12000,
+            "tuning": 5280,
+            "audit": 4320,
+            "purged": 0,
+            "memory_budget_bytes": 2076464469,
+            "strategy": "full",
+            "used_rows": 21600,
+            "first_position": 0,
+            "discovery_end": 12000,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                11737,
+                263
+              ],
+              [
+                5177,
+                103
+              ],
+              [
+                4232,
+                88
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 21600,
+            "audit_start": 17280
+          }
+        }
+      }
+    },
+    {
+      "dataset": "paths",
+      "seed": 29,
+      "train": 9000,
+      "test": 3000,
+      "positives": 64,
+      "methods": {
+        "light": {
+          "ap": 0.06272916666666667,
+          "seconds": 0.19324,
+          "peak_mib": 215.1,
+          "features": [
+            "windows__prior_device__mean__1",
+            "prior_device",
+            "degrees__graph__device__link_degree__1d",
+            "prior_customer"
+          ],
+          "provisional": false,
+          "trials": 6,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 9000,
+            "window_rows": 9000,
+            "discovery": 4950,
+            "tuning": 2250,
+            "audit": 1800,
+            "purged": 0,
+            "memory_budget_bytes": 2101859669,
+            "strategy": "full",
+            "used_rows": 9000,
+            "first_position": 0,
+            "discovery_end": 4950,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                4865,
+                85
+              ],
+              [
+                2211,
+                39
+              ],
+              [
+                1770,
+                30
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 9000,
+            "audit_start": 7200
+          }
+        },
+        "medium": {
+          "ap": 0.4846900988688148,
+          "seconds": 0.45428,
+          "peak_mib": 219.8,
+          "features": [
+            "paths__graph__device__shared_neighbors__7d",
+            "windows__prior_device__mean__1",
+            "amount"
+          ],
+          "provisional": false,
+          "trials": 15,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 9000,
+            "window_rows": 9000,
+            "discovery": 4950,
+            "tuning": 2250,
+            "audit": 1800,
+            "purged": 0,
+            "memory_budget_bytes": 2128401749,
+            "strategy": "full",
+            "used_rows": 9000,
+            "first_position": 0,
+            "discovery_end": 4950,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                4865,
+                85
+              ],
+              [
+                2211,
+                39
+              ],
+              [
+                1770,
+                30
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 9000,
+            "audit_start": 7200
+          }
+        },
+        "heavy": {
+          "ap": 0.4846900988688148,
+          "seconds": 0.95132,
+          "peak_mib": 196.0,
+          "features": [
+            "paths__graph__device__shared_neighbors__7d",
+            "windows__prior_device__mean__1",
+            "amount"
+          ],
+          "provisional": false,
+          "trials": 43,
+          "stage": "medium",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 9000,
+            "window_rows": 9000,
+            "discovery": 4950,
+            "tuning": 2250,
+            "audit": 1800,
+            "purged": 0,
+            "memory_budget_bytes": 2068545536,
+            "strategy": "full",
+            "used_rows": 9000,
+            "first_position": 0,
+            "discovery_end": 4950,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                4865,
+                85
+              ],
+              [
+                2211,
+                39
+              ],
+              [
+                1770,
+                30
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 9000,
+            "audit_start": 7200
+          }
+        }
+      }
+    },
+    {
+      "dataset": "matching",
+      "seed": 29,
+      "train": 30720,
+      "test": 15360,
+      "positives": 177,
+      "methods": {
+        "light": {
+          "ap": 0.03003878293152997,
+          "seconds": 0.33609,
+          "peak_mib": 175.8,
+          "features": [
+            "windows__value__max__20",
+            "windows__value__std__20",
+            "windows__value__mean__20",
+            "windows__value__max__10"
+          ],
+          "provisional": false,
+          "trials": 5,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 30720,
+            "window_rows": 30720,
+            "discovery": 16896,
+            "tuning": 7680,
+            "audit": 6144,
+            "purged": 0,
+            "memory_budget_bytes": 1951416320,
+            "strategy": "full",
+            "used_rows": 30720,
+            "first_position": 0,
+            "discovery_end": 16896,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                16726,
+                170
+              ],
+              [
+                7553,
+                127
+              ],
+              [
+                6052,
+                92
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 30720,
+            "audit_start": 24576
+          }
+        },
+        "medium": {
+          "ap": 0.03003878293152997,
+          "seconds": 0.99522,
+          "peak_mib": 174.8,
+          "features": [
+            "windows__value__max__20",
+            "windows__value__std__20",
+            "windows__value__mean__20",
+            "windows__value__max__10"
+          ],
+          "provisional": false,
+          "trials": 15,
+          "stage": "light",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 30720,
+            "window_rows": 30720,
+            "discovery": 16896,
+            "tuning": 7680,
+            "audit": 6144,
+            "purged": 0,
+            "memory_budget_bytes": 1914284714,
+            "strategy": "full",
+            "used_rows": 30720,
+            "first_position": 0,
+            "discovery_end": 16896,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                16726,
+                170
+              ],
+              [
+                7553,
+                127
+              ],
+              [
+                6052,
+                92
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 30720,
+            "audit_start": 24576
+          }
+        },
+        "heavy": {
+          "ap": 0.13918738510315223,
+          "seconds": 3.08439,
+          "peak_mib": 168.9,
+          "features": [
+            "segments__value__sum__20__same_event__global",
+            "segments__value__sum__10__same_event__global",
+            "segments__fee__count__20__same_event__global",
+            "segments__fee__sum__20__same_event__global",
+            "gapped__pattern__event__app>bank>web>web__count__10"
+          ],
+          "provisional": false,
+          "trials": 55,
+          "stage": "heavy",
+          "decision": "confirmed",
+          "sample": {
+            "input_rows": 30720,
+            "window_rows": 30720,
+            "discovery": 16896,
+            "tuning": 7680,
+            "audit": 6144,
+            "purged": 0,
+            "memory_budget_bytes": 1909735424,
+            "strategy": "full",
+            "used_rows": 30720,
+            "first_position": 0,
+            "discovery_end": 16896,
+            "coverage": 1.0,
+            "history_only": 0,
+            "maturity_gap_rows": 0,
+            "truncated": false,
+            "weighted_ap": false,
+            "class_counts": [
+              [
+                16726,
+                170
+              ],
+              [
+                7553,
+                127
+              ],
+              [
+                6052,
+                92
+              ]
+            ],
+            "unknown_class_rows": 0,
+            "screened_rows": 30720,
+            "audit_start": 24576
+          }
+        }
+      }
+    }
+  ]
+}

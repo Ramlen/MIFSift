@@ -190,6 +190,34 @@ def _summary(s, a, metric):
     for key, title in (("discovery", "Поиск"), ("tuning", "Подбор"), ("audit", "Контроль")):
         parts.append(f"<div><b>{int(meta[key])}</b> {title}</div>")
     parts.append("</div></article>")
+    if "strategy" in meta:
+        parts.append(f"""<article><h2>Охват и ресурсы</h2>
+        <p>Стратегия {_text(meta["strategy"])} · В отборе {meta["used_rows"]:,} ({meta["coverage"]:.3%}) ·
+        Для истории {meta["history_only"]:,} · Взвешенная AP {_value(meta["weighted_ap"])}</p>
+        <p>Число примеров по классам в трёх периодах {_text(str(meta["class_counts"]))}</p>
+        <p>Устройство {_text(s.resources_["device"])} · Потоки {s.resources_["threads"]} ·
+        Рабочий бюджет {meta["memory_budget_bytes"] / 2**20:.0f} МиБ</p>""")
+        if not s.horizons_.empty:
+            parts.append("<h3>Горизонты поиска</h3>")
+            parts.append(
+                _grid(
+                    s.horizons_,
+                    dict(horizon="Период", rows="Строк", leader="Лидер", score="Оценка"),
+                )
+            )
+            parts.append(
+                _grid(
+                    s.drift_,
+                    dict(
+                        feature="Поле",
+                        historical_mi="Ранее",
+                        recent_mi="Недавно",
+                        full_mi="За весь поиск",
+                        rank_gain="Подъём в ранге",
+                    ),
+                )
+            )
+        parts.append("</article>")
     return "".join(parts)
 
 

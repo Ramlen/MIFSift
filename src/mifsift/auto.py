@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from time import perf_counter
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
@@ -11,19 +12,23 @@ from sklearn.utils.validation import check_is_fitted
 from threadpoolctl import threadpool_limits
 
 from .auto_generators import fit_generator, narrow, proposals
+from .auto_history import _carry as _carry
+from .auto_history import build_context
+from .auto_horizons import horizons
+from .auto_sampling import plan
 from .auto_schema import (
     bounded_arrays,
     clean_values,
     frame_of,
     memory_limit,
     numeric,
-    periods,
-    roles,
 )
 from .auto_search import LEVELS, Tournament, audit
 from .discovery import target_proxy
 from .history import time_ns
+from .resources import automatic_resources, worker_count
 from .sequences import _fingerprint
+from .sources import BatchSource, staged
 
 
 def _labelled(X, y):
@@ -47,44 +52,6 @@ def _labelled(X, y):
     if y.ndim != 1 or len(y) != len(df):
         raise ValueError("target must have one value per row")
     return df, y, key
-
-
-def _training(df, y, schema, memory):
-    # Size limits are the same at all effort levels so the incumbent is reproducible.
-    # Stay on a contiguous tail: sampling individual events would change history.
-    shape = roles(df.iloc[-min(96000, memory // 3200) :], schema)
-    arrays = shape["sequences"] + shape["symbols"]
-    bytes_per_row = 3200 + min(7, len(arrays)) * 1100 + min(40, len(shape["features"])) * 24
-    # Re-indexing delayed outcomes and coercing object-valued numbers can
-    # materialize fresh input vectors. Include the full width in that case.
-    width = len(shape["features"])
-    copies = (
-        width
-        if shape["label_available_at"]
-        else sum(df[c].dtype.kind == "O" for c in shape["features"])
-    )
-    bytes_per_row += 24 * copies
-    cap = min(96000, memory // bytes_per_row)
-    if cap < 12:
-        raise MemoryError("Automatic working set too wide. Narrow schema['features']")
-    pos = max(0, len(df) - cap)
-    if shape["time"] is not None and pos:
-        stamps = time_ns(df[shape["time"]].iloc[pos - 1 :])
-        if stamps[0] == stamps[1]:
-            pos += int(np.searchsorted(stamps, stamps[0], side="right") - 1)
-    df = df.iloc[pos:]
-    rows, a, b, cutoff = periods(df, shape)
-    target = y[pos:][rows]
-    if pd.isna(target).any():
-        raise ValueError("Missing target for rows with available labels")
-    classes = pd.Index(pd.unique(target[:a])).sort_values()
-    if not 2 <= len(classes) <= 128:
-        raise ValueError(
-            "Discovery period must contain 2..128 classes. Supply more training examples"
-        )
-    # An unseen class can invalidate evaluation, but cannot change training labels.
-    labels = classes.get_indexer(target).astype(np.int32)
-    return df, shape, rows, a, b, labels, classes, cutoff
 
 
 def _proxy(s, y, is_num):
@@ -176,28 +143,6 @@ def _screen_table(search, origins, omitted, chosen, ignored):
     return table
 
 
-def _carry(frame, keys, graph_days, counts):
-    """Keep up to 20 events per entity plus the graph horizon, never target values."""
-    entity, time = keys
-    if not len(frame):
-        return frame.copy()
-    ticks = time_ns(frame[time])
-    # Preserve history for a batch beginning exactly at the final observation.
-    last_group = ticks == ticks[-1]
-    keep = last_group.copy()
-    if counts:
-        previous = frame.iloc[~last_group]
-        keep[~last_group] = (
-            previous.groupby(entity, sort=False, observed=True, dropna=False).cumcount(
-                ascending=False
-            )
-            < 20
-        ).to_numpy()
-    if graph_days:
-        keep |= ticks >= int(ticks[-1]) - pd.Timedelta(days=graph_days).value
-    return frame.iloc[np.flatnonzero(keep)].copy()
-
-
 class AutoSelector(TransformerMixin, BaseEstimator):
     """Choose and replay original and generated columns.
 
@@ -218,12 +163,29 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 delattr(self, key)
         if not isinstance(self.effort, str) or self.effort not in LEVELS:
             raise ValueError("effort must be light, medium or heavy")
+        if isinstance(X, BatchSource):
+            with staged(X) as (frame, size):
+                self._fit_frame(frame, y)
+                self.sample_["staged_bytes"] = int(size)
+            return self
+        return self._fit_frame(X, y)
+
+    def _fit_frame(self, X, y):
         start = perf_counter()
         full, target, removed = _labelled(X, y)
         memory = memory_limit()
-        frame, schema, rows, a, b, labels, classes, cutoff = _training(
-            full, target, self.schema, memory
-        )
+        resources = automatic_resources(len(full) * len(full.columns))
+        sample, labels, classes = plan(full, target, self.schema, memory, self.effort)
+        frame, schema, rows = sample.frame, sample.schema, sample.rows
+        a, b, cutoff = sample.a, sample.b, sample.cutoff
+        thread_count = worker_count(resources, len(rows) * len(frame.columns))
+        gpu = resources["gpu_free_bytes"]
+        feature_batch = max(1, min(32, min(gpu) // (a * 96))) if gpu else 4
+        device = resources["device"]
+        if device == "cuda":
+            device += ":" + resources["device_ids"]
+        resources.update(threads=thread_count, feature_batch_size=feature_batch)
+        self.resources_ = resources
         train = rows[:a]
         y0 = labels[:a]
         limited = []
@@ -258,17 +220,42 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             )
         ]
         clock = time_ns(frame[schema["time"]])[rows] if schema["time"] is not None else None
-        search = Tournament(bank, labels, a, b, memory, None if clock is None else clock[a:b])
+        search = Tournament(
+            bank,
+            labels,
+            a,
+            b,
+            memory,
+            None if clock is None else clock[a:b],
+            weights=sample.weights,
+            device=device,
+            feature_batch_size=feature_batch,
+        )
         operators = {}
         generation = {}
         signatures = {}
-        with threadpool_limits(limits=2):
+        with threadpool_limits(limits=thread_count):
+            before = perf_counter()
+            self.horizons_, self.drift_ = horizons(
+                search, full, target, sample, labels, self.effort, list(inputs)
+            )
+            if len(self.horizons_):
+                steps.append(
+                    dict(
+                        stage=self.effort,
+                        method="horizons",
+                        candidates=len(inputs),
+                        retained=len(self.horizons_),
+                        seconds=perf_counter() - before,
+                        detail=tuple(self.horizons_.horizon),
+                    )
+                )
             for stage in LEVELS[: LEVELS.index(self.effort) + 1]:
                 new = list(inputs) if stage == "light" else []
                 raw = list(
                     dict.fromkeys([c for c in search.shortlist if c in inputs] + list(inputs))
                 )
-                for gen in proposals(stage, schema, raw, len(classes) == 2):
+                for gen in proposals(stage, schema, raw, len(classes) == 2, device=device):
                     before = perf_counter()
                     result = fit_generator(
                         gen, frame, train, y0, cutoff, schema["label_available_at"]
@@ -320,7 +307,9 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         winner = search.best
         chosen = list(winner["features"]) if winner else []
         audit_start = perf_counter()
-        checked = audit(bank, labels, b, chosen, memory, clock)
+        checked = audit(
+            bank, labels, b, chosen, memory, clock, weights=sample.weights, threads=thread_count
+        )
         used = {origins[c] for c in chosen}
         generators = [v for k, v in operators.items() if k in used]
         history = list(dict.fromkeys(c for gen in generators if gen.history for c in gen.columns))
@@ -335,6 +324,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 detail=checked.iloc[0].decision,
             )
         )
+        self._checkpoint_id_ = uuid4().hex
         self._generators_ = generators
         self._removed_ = (
             removed if not isinstance(X, pd.DataFrame) and not hasattr(X, "to_pandas") else None
@@ -344,12 +334,10 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self._graph_days_ = 7 if "paths" in used else int("degrees" in used)
         self._counts_ = any(g.history and g.family not in {"paths", "degrees"} for g in generators)
         self._keys_ = (schema["entity"], schema["time"])
-        self._context_ = (
-            _carry(narrow(frame, history), self._keys_, self._graph_days_, self._counts_)
-            if history
-            else None
-        )
         self._context_limit_ = max(1024, memory // (2200 if self._graph_days_ else 700))
+        self._context_ = build_context(
+            full, history, self._keys_, self._graph_days_, self._counts_, self._context_limit_
+        )
         self.schema_ = schema
         self.n_features_in_ = full.shape[1]
         self.feature_names_in_ = np.asarray(full.columns, dtype=object).copy()
@@ -391,7 +379,36 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             audit=len(rows) - b,
             purged=len(frame) - len(rows),
             memory_budget_bytes=memory,
+            strategy=sample.strategy,
+            used_rows=len(rows),
+            first_position=int(sample.positions[0]),
+            discovery_end=sample.boundary,
+            coverage=float(len(rows) / len(full)),
+            history_only=len(frame) - len(rows),
+            maturity_gap_rows=sample.gaps,
+            truncated=len(rows) < len(full),
+            weighted_ap=sample.weights is not None,
+            class_counts=[
+                np.bincount(x[x >= 0], minlength=len(classes)).tolist()
+                for x in (labels[:a], labels[a:b], labels[b:])
+            ],
+            unknown_class_rows=int(np.count_nonzero(labels < 0)),
         )
+        observed = len(rows)
+        scanned = observed
+        if not self.horizons_.empty:
+            full_pass = self.horizons_.loc[self.horizons_.horizon == "full_mi", "rows"]
+            if len(full_pass):
+                scanned = int(full_pass.iloc[0]) + len(rows) - a
+                self.sample_["released_discovery_fraction"] = float(
+                    full_pass.iloc[0] / sample.boundary
+                )
+            elif sample.strategy == "recent_anchor":
+                scanned += int(
+                    self.horizons_.loc[self.horizons_.horizon == "historical_mi", "rows"].sum()
+                )
+        self.sample_["screened_rows"] = int(scanned)
+        self.sample_["audit_start"] = int(sample.positions[rows[b]]) if b < len(rows) else len(full)
         self.conclusion_ = f"{checked.iloc[0].decision}: {len(chosen)} features, {checked.iloc[0].metric} gain {checked.iloc[0].gain:+.5g}"
         return self
 
@@ -435,90 +452,27 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             frame.columns = self.feature_names_in_
         return frame
 
-    def transform_batches(self, X, *, context=None, batch_size=32768):
-        """Stream rows in order. The iterator never updates the fitted state."""
+    def transform_batches(
+        self, X, *, context=None, batch_size=32768, checkpoint=None, resume=False
+    ):
+        """Yield selected columns for a table or ordered iterator of tables.
+
+        A local SQLite checkpoint commits the history and row cursor before
+        each yield. Pass only unprocessed rows to resume, strictly after the
+        committed timestamp for event features. Consume the whole iterator to
+        mark the run complete. The fitted estimator is never changed.
+        """
+        from .auto_history import replay
+
         check_is_fitted(self, "selected_features_")
-        if type(batch_size) is not int or batch_size < 1:
-            raise ValueError("batch_size must be a positive integer")
-        frame = self._input(X)
-        if set(self._raw_ + self._history_fields_) - set(frame):
-            raise ValueError("Missing required input columns")
-        fields = self._history_fields_
-        memory = memory_limit()
-        size = min(batch_size, max(1, memory // 8192))
-        pending = None
-        if fields and len(frame):
-            time = self._keys_[1]
-            first = time_ns(frame[time].iloc[:1])[0]
-            if context is None:
-                # A prediction batch can start at the final training timestamp.
-                # Retain only earlier groups for that boundary, never the tie.
-                last = time_ns(self._context_[time].iloc[-1:])[0]
-                if first > last:
-                    context = self._context_
-                elif first == last:
-                    early = time_ns(self._context_[time]) < first
-                    context = self._context_.iloc[early]
-                    pending = self._context_.iloc[~early]
-            if context is not None:
-                if set(fields) - set(context):
-                    raise ValueError("Missing columns in context")
-                context = clean_values(narrow(context, fields), self.schema_["values"])
-                if len(context) > self._context_limit_:
-                    raise MemoryError("History exceeds the automatic context limit")
-                if len(context):
-                    prior = time_ns(context[time])
-                    if (prior[1:] < prior[:-1]).any() or prior[-1] >= first:
-                        raise ValueError("context must be sorted and strictly earlier than X")
-                else:
-                    context = None
-        else:
-            context = None
-        start = 0
-        while start < len(frame):
-            end = min(len(frame), start + size)
-            if fields:
-                t = time_ns(frame[time].iloc[start : min(end + 1, len(frame))])
-                if (t[1:] < t[:-1]).any():
-                    raise ValueError("Sort events by time before transform")
-                if end < len(frame) and t[-1] == t[-2]:
-                    # Never move simultaneous events into an earlier context.
-                    boundary = int(t.searchsorted(t[-1]))
-                    if boundary:
-                        end = start + boundary
-                    else:
-                        end = min(start + max(size, memory // 4096), len(frame))
-                        ticks = time_ns(frame[time].iloc[start : end + 1])
-                        if (ticks[1:] < ticks[:-1]).any():
-                            raise ValueError("Sort events by time before transform")
-                        boundary = int(ticks.searchsorted(t[0], side="right"))
-                        if start + boundary > end:
-                            raise MemoryError("Simultaneous events exceed the safe batch size")
-                        end = start + boundary
-                if pending is not None:
-                    # Complete the tied group before making it part of history.
-                    end = min(
-                        end,
-                        start
-                        + int(
-                            time_ns(frame[time].iloc[start:end]).searchsorted(first, side="right")
-                        ),
-                    )
-            batch = frame.iloc[start:end]
-            yield self._chunk(batch, context)
-            if fields and end < len(frame):
-                past = clean_values(narrow(batch, fields), self.schema_["values"])
-                if pending is not None:
-                    past = pd.concat([pending, past], ignore_index=True)
-                    pending = None
-                if context is not None:
-                    past = pd.concat([context, past], ignore_index=True)
-                context = _carry(past, self._keys_, self._graph_days_, self._counts_)
-                if len(context) > self._context_limit_:
-                    raise MemoryError(
-                        "Active history exceeds the context limit. Split independent entities or use manual methods"
-                    )
-            start = end
+        yield from replay(self, X, context, batch_size, memory_limit(), checkpoint, resume)
+
+    def checkpoint_status(self, path):
+        """Read rows, batches, last_time_ns, history_rows and completed for this fit."""
+        from .auto_checkpoint import checkpoint_status
+
+        check_is_fitted(self, "selected_features_")
+        return checkpoint_status(self, path)
 
     def transform(self, X, *, context=None):
         """Apply frozen formulas without refitting, preserving raw types, missingness and index."""

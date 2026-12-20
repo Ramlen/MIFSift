@@ -19,6 +19,7 @@ from .inference import FIELDS, adjusted, greedy_tests, screen_tests
 from .information import Screen, forward
 from .interactions import interactions
 from .kolmogorov import kolmogorov
+from .memory_guard import guard_methods, guard_table
 from .metrics import statistics
 from .models import cat_extension, predictive, report_predictive
 from .normalization import MODES
@@ -45,6 +46,19 @@ METHODS = (
 )
 
 
+def _equal_nonmissing(a, b):
+    for offset in range(0, len(a), 131072):
+        x = a.iloc[offset : offset + 131072]
+        y = b.iloc[offset : offset + 131072]
+        seen = x.notna()
+        if (
+            not seen.equals(y.notna())
+            or not x[seen].astype(object).eq(y[seen].astype(object)).all()
+        ):
+            return False
+    return True
+
+
 def _duplicates(d):
     if not d.given:
         return set()
@@ -61,12 +75,7 @@ def _duplicates(d):
     for col in d.features:
         for old in lookup.get(signature(col), []):
             a, b = d.frame[col], d.frame[old]
-            if (
-                a.equals(b)
-                or (
-                    a.astype(object).eq(b.astype(object)).fillna(False) | (a.isna() & b.isna())
-                ).all()
-            ):
+            if a.equals(b) or _equal_nonmissing(a, b):
                 dup.add(col)
                 break
     return dup
@@ -262,6 +271,7 @@ def select(
         metric = aliases.get(metric, metric)
     objective = Objective(metric, greater_is_better, parameter="predictive metric")
     metric = objective.key
+    guard_table("select", data, 16)
     d = Data(
         data,
         target,
@@ -319,6 +329,7 @@ def select(
                 "logloss or a callable and neural methods"
             )
     requested = set(methods)
+    guard_methods(d, methods)
     d.infer = bool(p_value)
     d.alpha, d.level, d.B, d.filter_by_q = alpha, confidence_level, n_bootstrap, filter_by_q
     d.metric = metric

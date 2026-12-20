@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Mapping
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -318,21 +316,9 @@ def roles(X, schema):
 
 def memory_limit():
     """Budget part of available memory, respecting Linux container limits if present."""
-    limit = 384 << 20
-    try:
-        limit = min(limit, os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") // 4)
-    except (OSError, ValueError, AttributeError):
-        pass
-    for cap, usage in (
-        ("memory.max", "memory.current"),
-        ("memory/memory.limit_in_bytes", "memory/memory.usage_in_bytes"),
-    ):
-        try:
-            path = Path("/sys/fs/cgroup")
-            remain = int((path / cap).read_text()) - int((path / usage).read_text())
-            limit = min(limit, remain // 4)
-        except (OSError, ValueError):
-            continue
+    from .resources import memory_budget
+
+    limit = memory_budget()
     if limit < 16 << 20:
         raise MemoryError("Insufficient working memory for automatic selection")
     return limit

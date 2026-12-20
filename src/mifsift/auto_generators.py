@@ -27,11 +27,11 @@ class Generator:
         return self.operator.transform(frame)
 
 
-def proposals(stage, schema, raw, binary):
+def proposals(stage, schema, raw, binary, device="cpu"):
     keys = [schema["entity"], schema["time"]]
     journal = keys[0] is not None
     opts = dict(entity=keys[0], time=keys[1]) if journal else {}
-    common = dict(method="mi", device="cpu")
+    common = dict(method="mi", device=device)
     values = schema["values"][:4]
     events = schema["events"][:3]
     arrays = schema["sequences"][:4]
@@ -61,7 +61,7 @@ def proposals(stage, schema, raw, binary):
                     budget=8,
                     top_k=3,
                     max_train_events=8192,
-                    device="cpu",
+                    device=device,
                     **(opts if long else {}),
                 )
                 yield Generator(
@@ -77,7 +77,7 @@ def proposals(stage, schema, raw, binary):
                 aggregations=["pair_count", "entity_degree", "link_degree"],
                 windows=["1d"],
                 top_k=3,
-                device="cpu",
+                device=device,
             )
             yield Generator("degrees", op, tuple(keys + links), True)
         return
@@ -92,17 +92,17 @@ def proposals(stage, schema, raw, binary):
                 pattern_features=["presence"],
                 budget=128,
                 top_k=8,
-                device="cpu",
+                device=device,
             )
             yield Generator("intervals_and_patterns", op, tuple(keys + events + values), True)
         if binary and links:
             op = GraphSelector(
-                **opts, links=links, windows=["7d"], max_neighbors=12, top_k=5, device="cpu"
+                **opts, links=links, windows=["7d"], max_neighbors=12, top_k=5, device=device
             )
             yield Generator("paths", op, tuple(keys + links), True)
         if binary and raw:
             op = RuleSelector(
-                search="hybrid", budget=96, top_k=4, memory_mb=8, min_positives=1, device="cpu"
+                search="hybrid", budget=96, top_k=4, memory_mb=8, min_positives=1, device=device
             )
             yield Generator("hybrid", op, tuple(raw[:16]))
         if arrays:
@@ -123,7 +123,7 @@ def proposals(stage, schema, raw, binary):
                 top_k=3,
                 max_train_events=12000,
                 n_iter=4,
-                device="cpu",
+                device=device,
             )
             yield Generator("array_hmm", op, tuple(symbols))
         return
@@ -135,7 +135,7 @@ def proposals(stage, schema, raw, binary):
             max_depth=4,
             top_k=6,
             memory_mb=12,
-            device="cpu",
+            device=device,
         )
         yield Generator("beam_mdl", op, tuple(raw[:24]))
     if values and events:
@@ -162,7 +162,7 @@ def proposals(stage, schema, raw, binary):
             windows=[5, 10, 20],
             budget=96,
             top_k=4,
-            device="cpu",
+            device=device,
         )
         yield Generator("gapped", op, tuple(keys + events), True)
     if binary:
@@ -179,7 +179,7 @@ def proposals(stage, schema, raw, binary):
                 n_iter=5,
                 max_train_events=20000,
                 max_history=20,
-                device="cpu",
+                device=device,
             )
             yield Generator(
                 "states" if long else "array_states",
@@ -203,7 +203,17 @@ def fit_generator(gen, df, train, target, cutoff, available):
         if isinstance(op, SequenceSelector):
             op._fit_observed(past, target, train, unique=True)
         else:
-            past[available] = df[available].iloc[:cutoff]
+            if available is None:
+                available = "__mifsift_observed"
+                while available in df:
+                    available += "_"
+                observed = df[op.time].iloc[:cutoff].copy()
+            else:
+                observed = df[available].iloc[:cutoff].copy()
+            include = np.zeros(cutoff, dtype=bool)
+            include[train] = True
+            observed.iloc[~include] = pd.NaT
+            past[available] = observed
             labels = np.full(cutoff, -1, dtype=target.dtype)
             labels[train] = target
             opts = {"as_of": df[op.time].iloc[cutoff]}

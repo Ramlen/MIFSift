@@ -8,8 +8,8 @@ from math import comb
 import numpy as np
 import pandas as pd
 from scipy.special import xlogy
-from sklearn.metrics.cluster import expected_mutual_information
 
+from .information import _expected_table
 from .normalization import denominator, divide, report_fields
 
 _EPS = 1e-13
@@ -65,16 +65,17 @@ def _null(blocks, n):
     """Fixed-margin chance MI averaged over the conditioning strata."""
     total = 0.0
     for table in blocks:
-        if len(table) == 1:
+        tab = table[table.any(axis=1)]
+        if len(tab) < 2:
             continue
-        tab = table[:, table.any(axis=0)]
+        tab = tab[:, tab.any(axis=0)]
         if tab.shape[1] > 1:
             size = int(tab.sum())
             if size == len(tab):  # Every permutation gives a perfect fit.
                 c = tab.sum(axis=0)
                 total += size * np.log(size) - xlogy(c, c).sum()
             else:
-                total += size * expected_mutual_information(np.ascontiguousarray(tab), size)
+                total += size * _expected_table(tab, size)
     return max(0.0, total / n)
 
 

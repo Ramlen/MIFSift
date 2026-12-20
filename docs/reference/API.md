@@ -1,4 +1,4 @@
-# MIFSift 0.10.1 · Справочник API
+# MIFSift 0.10.2 · Справочник API
 
 <a id="contents"></a>
 
@@ -14,7 +14,7 @@
 
 **Авторежим**
 
-[auto_select](#auto_select) · [AutoSelector](#AutoSelector) · [AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output)
+[auto_select](#auto_select) · [AutoSelector](#AutoSelector) · [AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [resource_info](#resource_info) · [BatchSource](#BatchSource) · [select_stream](#select_stream) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status)
 
 **История событий**
 
@@ -562,7 +562,7 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None)
 |---|---|---|---|
 | `data` | `DataFrame \| array-like` | обязательный | Непустая двумерная таблица с уникальными именами столбцов, массив или объект с `to_pandas()`. Для массива используйте целочисленные позиции от нуля. |
 | `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
-| `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Выборка и аудит остаются общими. |
+| `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Внутри запуска кандидаты сравниваются на одном периоде. На больших таблицах усилие влияет на объём выборки и число горизонтов. |
 | `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table'}` выбирает табличную интерпретацию. |
 
 ### Результат
@@ -612,7 +612,7 @@ mifsift.AutoSelector(effort='medium', *, schema=None)
 
 | Имя | Тип | По умолчанию | Назначение |
 |---|---|---|---|
-| `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Выборка и аудит остаются общими. |
+| `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Внутри запуска кандидаты сравниваются на одном периоде. На больших таблицах усилие влияет на объём выборки и число горизонтов. |
 | `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table'}` выбирает табличную интерпретацию. |
 
 ### Результат
@@ -643,7 +643,7 @@ print(fs.transform(X.iloc[1600:]).head())
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [auto_select](#auto_select) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status) · [auto_select](#auto_select) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
 
 <a id="AutoSelector.fit"></a>
 
@@ -785,7 +785,8 @@ print(fs.transform(X.iloc[1600:]).head())
 В пределах вызова автоматически обновляет контекст. Не разделяет одновременные события.
 
 ```python
-AutoSelector.transform_batches(X, *, context=None, batch_size=32768)
+AutoSelector.transform_batches(X, *, context=None, batch_size=32768,
+    checkpoint=None, resume=False)
 ```
 
 ### Параметры
@@ -795,6 +796,8 @@ AutoSelector.transform_batches(X, *, context=None, batch_size=32768)
 | `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
 | `context` | `DataFrame \| None` | `None` | Предыстория в порядке времени, заканчивающаяся строго раньше первой строки X. При её отсутствии генератор для нового периода использует сохранённый конец истории без меток. |
 | `batch_size` | `int` | `32768` | Желаемый размер порции. Для одновременных событий и ограниченной памяти границы корректируются. |
+| `checkpoint` | `str \| Path \| None` | `None` | Локальная SQLite для курсора и истории. Код фиксирует полностью обработанную группу до выдачи результата. |
+| `resume` | `bool` | `False` | Для продолжения передайте True, исходную модель и ещё не обработанные строки. Вручную указывать context при этом нельзя. |
 
 ### Результат
 
@@ -1105,6 +1108,211 @@ print(fs.fit_transform(X, y).columns)
 [Руководство по автоматическому отбору](../AUTO.md)
 
 [AutoSelector](#AutoSelector) · [auto_select](#auto_select)
+
+<a id="resource_info"></a>
+
+## resource_info
+
+[К оглавлению](#contents)
+
+**Ресурсы процесса**
+
+Оценивает доступные CPU, память и видимые ускорители PyTorch.
+
+```python
+mifsift.resource_info(device='auto')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `device` | `str` | `'auto'` | `auto` выбирает доступное устройство поддерживаемой операции. Явно доступны `cpu`, `cuda`, `cuda:0`, список вида `cuda:0,2` и `mps` для совместимых путей PyTorch. |
+
+### Результат
+
+`dict` — `cpu_count` ограничен доступными ядрами и квотой. `memory_budget_bytes` задаёт ориентир для новых буферов. В `gpu_free_bytes` доступна оценка свободной памяти каждой видимой CUDA-карты, ноль при неудаче.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+print(ms.resource_info("cpu"))
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[device_info](#device_info) · [auto_select](#auto_select)
+
+<a id="BatchSource"></a>
+
+## BatchSource
+
+[К оглавлению](#contents)
+
+**Локальный файл и S3**
+
+Источник для повторных проходов. Удалённое хранилище используется только для чтения.
+
+```python
+mifsift.BatchSource(path, *, columns=None, batch_size=131072, client=None,
+    format=None, csv_options=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| Path` | обязательный | Локальный путь либо `s3://bucket/key` для одного объекта. |
+| `columns` | `list[str] \| None` | `None` | Список загружаемых колонок. Добавьте целевую колонку для обучения по её имени. |
+| `batch_size` | `int` | `131072` | Верхняя граница числа строк в отдаваемом блоке. |
+| `client` | `object \| None` | `None` | Клиент S3 с методами head_object и get_object. По умолчанию используется клиент boto3 с настройками окружения. |
+| `format` | `str \| None` | `None` | `csv`, `csv.gz` или `parquet`. По умолчанию формат задаётся расширением. |
+| `csv_options` | `dict \| None` | `None` | Настройки чтения pandas, например `dtype` и `parse_dates`. Размер, сжатие и поля задаются отдельно. |
+
+### Результат
+
+`BatchSource` — Вызов или обход объекта возвращает новый итератор. Первый проход запоминает версию файла.
+
+### Зависимости
+
+Для S3 или Parquet установите `mifsift[io]`. При `auto_select` числовые поля временно сохраняются на локальном диске, текстовые и составные поля должны поместиться в память.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+from tempfile import TemporaryDirectory
+from pathlib import Path
+with TemporaryDirectory() as tmp:
+    path = Path(tmp) / "events.csv"
+    events.to_csv(path, index=False)
+    source = ms.BatchSource(path, batch_size=512)
+    print(sum(len(frame) for frame in source))
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[select_stream](#select_stream) · [auto_select](#auto_select) · [AutoSelector.transform_batches](#AutoSelector.transform_batches)
+
+<a id="select_stream"></a>
+
+## select_stream
+
+[К оглавлению](#contents)
+
+**Потоковая статистика**
+
+Суммирует достаточные статистики, затем вычисляет оценки на всей переданной истории.
+
+```python
+mifsift.select_stream(data, target, *, features=None, conditional=None,
+    method='mi', top_k=None, categorical=None, positive_label=None,
+    device='auto', config=None, random_state=42, batch_size=131072,
+    fit_rows=200000, discrete=False, min_score=0.0, selected_only=False,
+    max_passes=10)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame \| ndarray \| callable` | обязательный | Таблица, массив или функция без аргументов, при каждом вызове заново выдающая порции DataFrame в одном порядке. Подходит `BatchSource`. |
+| `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
+| `features` | `Sequence[Hashable] \| None` | `None` | Кандидаты без повторов и пересечения с `conditional`. При `None` берутся все допустимые признаки, за исключением цели и служебных колонок, переданных по имени. |
+| `conditional` | `Sequence[Hashable] \| None` | `None` | Зафиксированные входы уже используемой модели. Их не добавляют в ответ как новые. Способ учёта зависит от метода. |
+| `method` | `str \| list[str]` | `'mi'` | Поддержаны `mi`, `conditional_mi`, `entropy`, `chi2`, `g_test`, `hellinger`, `pearson`, `anova` и `mrmr`. Для жадного отбора задайте `top_k`. |
+| `top_k` | `int` | `None` | Положительный верхний предел количества новых колонок в ответе. Отобранных признаков может оказаться меньше, вплоть до нуля. |
+| `categorical` | `Sequence[Hashable] \| None` | `None` | Дополнительно объявляет номинальные признаки, например целочисленные коды. Строки, pandas category и логические значения распознаются автоматически. |
+| `positive_label` | `Hashable \| None` | `None` | Метка события при двух классах. По умолчанию второй класс в порядке кодирования. Указывайте явно, если событие обозначено нулём или строкой. |
+| `device` | `str` | `'auto'` | `auto` выбирает доступное устройство поддерживаемой операции. Явно доступны `cpu`, `cuda`, `cuda:0`, список вида `cuda:0,2` и `mps` для совместимых путей PyTorch. |
+| `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
+| `random_state` | `int` | `42` | Принимается для совместимости. Начальный период определяется порядком строк. |
+| `batch_size` | `int` | `131072` | Максимум строк за один шаг подсчёта. Размер исходных частей фабрики ограничьте отдельно. |
+| `fit_rows` | `int` | `200000` | Верхняя граница размера начальной калибровочной выборки. По ней фиксируются словари, границы и медианы. Фактический размер зависит от памяти. |
+| `discrete` | `bool` | `False` | При True коды uint8 от 0 до 255 задают уровни напрямую. Для непрерывных признаков оставьте False. |
+| `min_score` | `float` | `0.0` | Конечный неотрицательный порог. Оценка должна строго его превосходить. У разных метрик разные единицы. |
+| `selected_only` | `bool` | `False` | Оставить в выводимой таблице только строки, одобренные отдельными селекторами. В `recommend` это меняет `report`, решение о наборе по-прежнему читается отдельно. |
+| `max_passes` | `int` | `10` | Бюджет чтений для потокового mRMR. Каждая новая проверка избыточности требует повторного чтения. |
+
+### Результат
+
+`DataFrame` — Таблица с рангом и решением на каждый метод. Сводка доступна в `attrs['mifsift']`.
+
+### Временной порядок
+
+Передавайте только события с уже известными на момент поиска метками. Для независимого контроля оставьте следующий период за пределами входа. Потоковый расчёт не проводит модельный аудит или статистические тесты.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+report = ms.select_stream(events, "fraud", features=["amount"],
+                          method=["mi", "anova"], batch_size=256, fit_rows=1000)
+print(report[["feature", "method", "score", "rank"]])
+print(report.attrs["mifsift"])
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[select](#select) · [BatchSource](#BatchSource) · [Config](#Config)
+
+<a id="AutoSelector.checkpoint_status"></a>
+
+## AutoSelector.checkpoint_status
+
+[К оглавлению](#contents)
+
+**Прогресс обработки**
+
+Читает состояние порционного расчёта для обученного объекта.
+
+```python
+AutoSelector.checkpoint_status(path)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| Path` | обязательный | Локальная контрольная точка того же обученного объекта. |
+
+### Результат
+
+`dict` — `rows` и `batches` показывают готовый префикс. `completed` означает исчерпание входа. `last_time_ns` хранит последнюю границу времени, `history_rows` показывает размер сохранённой истории.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+X = events.drop(columns="fraud")
+y = events["fraud"]
+fs = ms.AutoSelector(effort="light")
+fs.fit(X.iloc[:1600], y.iloc[:1600])
+from pathlib import Path
+from tempfile import TemporaryDirectory
+with TemporaryDirectory() as folder:
+    db = Path(folder) / "cursor.sqlite"
+    for part in fs.transform_batches(X.iloc[1600:], checkpoint=db):
+        print(len(part))
+    print(fs.checkpoint_status(db))
+```
+
+### См. также
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector](#AutoSelector)
 
 <a id="sequence_data"></a>
 
@@ -8227,6 +8435,7 @@ print(r.confirmed_features)
 | `chronological` `time_windows` | Использовался ли хронологический порядок и сколько окон оценки удалось получить. |
 | `encoders` | Схемы обработки категорий на этапе проверки, если они присутствуют. |
 | `quick` `budget` `classic_max_rows` | Признак быстрого режима, лимит числа методов и ограничение строк классических селекторов в новом пуле. |
+| `early_sample` | Позиции выбраны до полного кодирования меток и подготовки таблицы. При False возможна обычная выборка на последующем этапе. |
 | `n_input` `n_used` | Исходное число строк и размер выборки после ограничения `max_rows`. |
 | `quick_rejected` `quick_reason` | Дополнительный отказ в быстрой проверке и его причина. Возможны `no_gain`, `no_gain_vs_frozen`, `insufficient_blocks`, `unstable_gain`, `empty` или `accepted`. |
 | `quick_blocks` `gain_block_se` `gain_vs_frozen_block_se` | Число блоков и оценки ошибки поочерёдным исключением блока для одного или двух сравнений. |

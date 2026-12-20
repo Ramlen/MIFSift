@@ -2,6 +2,8 @@
 
 [Справочник для GitHub](API.md) · [Автономный HTML](index.html)
 
+[Потоковые оценки](API.md#select_stream) · [Чтение файлов и S3](API.md#BatchSource) · [Ресурсы](API.md#resource_info) · [Состояние расчёта](API.md#AutoSelector.checkpoint_status)
+
 [Автоматический отбор](API.md#auto_select) · [Pipeline](API.md#AutoSelector) · [Состояния](API.md#discover_states) · [Графы](API.md#discover_graphs) · [Стоимость](../COST_SEARCH.md)
 
 [Быстрый отбор](API.md#quick_select) · [Готовые признаки](API.md#select) · [Каталог методов](API.md#METHODS) · [Проверка набора](API.md#recommend) · [Отбор в Pipeline](API.md#MIFSiftSelector)

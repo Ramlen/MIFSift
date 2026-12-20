@@ -8,17 +8,21 @@ from .graphs import GraphSelector, discover_graphs
 from .patterns import PatternSelector, discover_sequences
 from .quick import quick_select
 from .recommend import Recommendation, recommend
+from .resources import resource_info
 from .rules import RuleSelector, discover_rules
 from .selector import MIFSiftSelector
 from .sequences import SequenceSelector, select_sequences
+from .sources import BatchSource
 from .states import StateSelector, discover_states
+from .stream import select_stream
 from .temporal import UnconfirmedSelectionWarning
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.10.1"
+__version__ = "0.10.2"
 __all__ = [
     "METHODS",
     "AutoSelector",
+    "BatchSource",
     "Config",
     "FeatureReport",
     "GraphSelector",
@@ -37,7 +41,9 @@ __all__ = [
     "discover_states",
     "quick_select",
     "recommend",
+    "resource_info",
     "select",
     "select_sequences",
+    "select_stream",
     "visualize",
 ]

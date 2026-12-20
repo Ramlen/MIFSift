@@ -12,6 +12,7 @@ from .consensus import FAMILY, aggregate, annotate
 from .cost_search import CostModel, cost_search
 from .data import Config, Data
 from .discovery_input import replay, validate_periods
+from .memory_guard import guard_table
 from .models import external_margin
 from .objective import Objective
 from .temporal import ForwardCV, decision, mode, protect_target, within_time
@@ -386,6 +387,7 @@ def recommend(
         columns = list(columns)
         if not columns or len(columns) != len(set(columns)):
             raise ValueError("columns must contain unique output names")
+    guard_table("recommend", data, 32)
     d = Data(
         data,
         target,

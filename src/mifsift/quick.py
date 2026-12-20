@@ -8,6 +8,8 @@ import numpy as np
 
 from .data import Config, Data
 from .discovery_input import replay, validate_periods
+from .early_sample import prepare
+from .memory_guard import guard_table
 from .objective import Objective
 from .recommend import _run
 from .validation import partitions
@@ -131,6 +133,17 @@ def quick_select(
         cat_order="time" if chronological else "random",
         conditioning="risk" if baseline is not None else "auto",
     )
+    sample = None
+    if (
+        chronological
+        and split is None
+        and groups is None
+        and discovery is None
+        and max_rows is not None
+    ):
+        sample = prepare(data, target, max_rows, positive_label, random_state)
+    if sample is None:
+        guard_table("quick_select (full split)", data, 24)
     d = Data(
         data,
         target,
@@ -148,6 +161,7 @@ def quick_select(
         defer_object_types=True,
         metric_data=metric_data,
         greater_is_better=greater_is_better,
+        _sample=sample,
     )
     d.objective = objective
     if d.k != 2:
@@ -158,8 +172,8 @@ def quick_select(
     d.temporal = bool(chronological)
     if len(d.given) > 1 and baseline is None:
         d.cfg = replace(d.cfg, conditioning="risk")
-    original_n = d.n
-    parts = partitions(d, split)
+    original_n = d.n if sample is None else len(data)
+    parts = partitions(d, split) if sample is None else sample.parts
     if event_times:
         validate_periods(event_times, parts)
     original_rows = sum(map(len, parts))
@@ -170,9 +184,9 @@ def quick_select(
         parts = tuple(
             _sample(d.y, rows, budget, rng) for rows, budget in zip(parts, (a, b - a, max_rows - b))
         )
-    screen = parts[0]
+    screen = parts[0] if sample is None else sample.screen
     # Materialize the sample once, before model prediction or any column transformation.
-    if sum(map(len, parts)) < original_n:
+    if sample is None and sum(map(len, parts)) < original_n:
         rows = np.concatenate(parts)
         # Select only requested columns. Reuse the sampled index for all columns.
         d.frame = d.subset_frame(rows, d.features + d.given)
@@ -223,6 +237,7 @@ def quick_select(
     result.audit["chronological"] = chronological
     result.audit["budget"] = budget if strategy != "search" else None
     result.audit["classic_max_rows"] = classic_max_rows if strategy == "auto" else None
+    result.audit["early_sample"] = sample is not None
     result.audit["n_input"] = original_n
     result.audit["n_used"] = sum(map(len, parts))
     return result if return_report else result.features_to_add

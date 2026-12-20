@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import warnings
-from functools import cached_property
+from functools import cached_property, lru_cache
+from math import fsum, sqrt
 
 import numpy as np
 from scipy.special import xlogy
@@ -38,6 +39,60 @@ def info(a):
     return mi, hx.clip(min=0), hy.clip(min=0)
 
 
+@lru_cache(maxsize=4096)
+def _cell_expectation(n, a, b):
+    """Mean of k*log(k/mu) - k + mu under fixed margins, in count units.
+
+    The linear part integrates to zero. Relative probabilities are generated from
+    a hypergeometric mode in both directions. This avoids factorial cancellation
+    and all row-sized work arrays, including for extreme class imbalance.
+    """
+    lo, hi = max(0, a + b - n), min(a, b)
+    mode = min(hi, max(lo, (a + 1) * (b + 1) // (n + 2)))
+    mu = a * b / n
+    sd = sqrt(mu * (n - a) * (n - b) / (n * (n - 1)))
+    step = min(32768, max(32, int(12 * sd) + 32))
+
+    def deviance(v):
+        # At zero the limiting value is mu. Use log1p near mu.
+        delta = v - mu
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return np.where(v == 0, mu, v * np.log1p(delta / mu) - delta)
+
+    mass = 1.0
+    total = float(deviance(np.float64(mode)))
+    for direction, stop in ((1, hi), (-1, lo)):
+        k, weight = mode, 1.0
+        while k != stop:
+            length = min(step, abs(stop - k))
+            j = k + direction * np.arange(length, dtype=float)
+            if direction > 0:
+                ratio = ((a - j) * (b - j)) / ((j + 1) * (n - a - b + j + 1))
+            else:
+                ratio = (j * (n - a - b + j)) / ((a - j + 1) * (b - j + 1))
+            weights = weight * np.cumprod(ratio)
+            mass += float(weights.sum())
+            total += float((weights * deviance(j + direction)).sum())
+            weight = float(weights[-1])
+            # Remaining probabilities are nonincreasing, with at most n terms.
+            if weight * n < 1e-25:
+                break
+            k += direction * length
+    return total / mass
+
+
+def _expected_table(tab, n):
+    """Small tables match sklearn. Avoid its O(largest margin) cache on large ones."""
+    if n <= 100_000:
+        return expected_mutual_information(np.ascontiguousarray(tab), n)
+    n = int(n)
+    rows = [int(a) for a in tab.sum(axis=1) if a]
+    cols = [int(b) for b in tab.sum(axis=0) if b]
+    if min(len(rows), len(cols)) < 2:
+        return 0.0
+    return fsum(_cell_expectation(n, min(a, b), max(a, b)) for a in rows for b in cols) / n
+
+
 def expected(a):
     """Exact mean under independent, fixed-margin permutations within Z."""
     values = []
@@ -48,7 +103,7 @@ def expected(a):
             tab = tab[:, tab.sum(axis=0) > 0]
             if min(tab.shape) >= 2:
                 m = int(tab.sum())
-                total += m * expected_mutual_information(np.ascontiguousarray(tab), m)
+                total += m * _expected_table(tab, m)
         values.append(total / cube.sum())
     return np.maximum(values, 0.0)
 

@@ -6,7 +6,7 @@ import history
 GROUP = "Авторежим"
 EFFORT = (
     "str",
-    "`light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Выборка и аудит остаются общими.",
+    "`light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Внутри запуска кандидаты сравниваются на одном периоде. На больших таблицах усилие влияет на объём выборки и число горизонтов.",
 )
 SCHEMA = (
     "mapping | None",
@@ -164,3 +164,136 @@ for key in ("get_feature_names_out", "get_metadata_routing", "set_transform_requ
     )
 for key, parts in MEMBERS.items():
     API[f"AutoSelector.{key}"] = (*parts, [], ["AutoSelector", "auto_select"])
+
+
+PARAMS.update(
+    {
+        "select_stream.data": (
+            "DataFrame | ndarray | callable",
+            "Таблица, массив или функция без аргументов, при каждом вызове заново выдающая порции DataFrame в одном порядке. Подходит `BatchSource`.",
+        ),
+        "select_stream.method": (
+            "str | list[str]",
+            "Поддержаны `mi`, `conditional_mi`, `entropy`, `chi2`, `g_test`, `hellinger`, `pearson`, `anova` и `mrmr`. Для жадного отбора задайте `top_k`.",
+        ),
+        "select_stream.fit_rows": (
+            "int",
+            "Верхняя граница размера начальной калибровочной выборки. По ней фиксируются словари, границы и медианы. Фактический размер зависит от памяти.",
+        ),
+        "select_stream.discrete": (
+            "bool",
+            "При True коды uint8 от 0 до 255 задают уровни напрямую. Для непрерывных признаков оставьте False.",
+        ),
+        "select_stream.max_passes": (
+            "int",
+            "Бюджет чтений для потокового mRMR. Каждая новая проверка избыточности требует повторного чтения.",
+        ),
+        "select_stream.batch_size": (
+            "int",
+            "Максимум строк за один шаг подсчёта. Размер исходных частей фабрики ограничьте отдельно.",
+        ),
+        "select_stream.random_state": (
+            "int",
+            "Принимается для совместимости. Начальный период определяется порядком строк.",
+        ),
+        "BatchSource.path": (
+            "str | Path",
+            "Локальный путь либо `s3://bucket/key` для одного объекта.",
+        ),
+        "BatchSource.columns": (
+            "list[str] | None",
+            "Список загружаемых колонок. Добавьте целевую колонку для обучения по её имени.",
+        ),
+        "BatchSource.batch_size": ("int", "Верхняя граница числа строк в отдаваемом блоке."),
+        "BatchSource.client": (
+            "object | None",
+            "Клиент S3 с методами head_object и get_object. По умолчанию используется клиент boto3 с настройками окружения.",
+        ),
+        "BatchSource.format": (
+            "str | None",
+            "`csv`, `csv.gz` или `parquet`. По умолчанию формат задаётся расширением.",
+        ),
+        "BatchSource.csv_options": (
+            "dict | None",
+            "Настройки чтения pandas, например `dtype` и `parse_dates`. Размер, сжатие и поля задаются отдельно.",
+        ),
+        "AutoSelector.transform_batches.checkpoint": (
+            "str | Path | None",
+            "Локальная SQLite для курсора и истории. Код фиксирует полностью обработанную группу до выдачи результата.",
+        ),
+        "AutoSelector.transform_batches.resume": (
+            "bool",
+            "Для продолжения передайте True, исходную модель и ещё не обработанные строки. Вручную указывать context при этом нельзя.",
+        ),
+        "AutoSelector.checkpoint_status.path": (
+            "str | Path",
+            "Локальная контрольная точка того же обученного объекта.",
+        ),
+    }
+)
+API.update(
+    {
+        "resource_info": (
+            "Ресурсы процесса",
+            "Оценивает доступные CPU, память и видимые ускорители PyTorch.",
+            "dict",
+            "`cpu_count` ограничен доступными ядрами и квотой. `memory_budget_bytes` задаёт ориентир для новых буферов. В `gpu_free_bytes` доступна оценка свободной памяти каждой видимой CUDA-карты, ноль при неудаче.",
+            'print(ms.resource_info("cpu"))',
+            [],
+            ["device_info", "auto_select"],
+        ),
+        "BatchSource": (
+            "Локальный файл и S3",
+            "Источник для повторных проходов. Удалённое хранилище используется только для чтения.",
+            "BatchSource",
+            "Вызов или обход объекта возвращает новый итератор. Первый проход запоминает версию файла.",
+            """from tempfile import TemporaryDirectory
+from pathlib import Path
+with TemporaryDirectory() as tmp:
+    path = Path(tmp) / "events.csv"
+    events.to_csv(path, index=False)
+    source = ms.BatchSource(path, batch_size=512)
+    print(sum(len(frame) for frame in source))""",
+            [
+                (
+                    "Зависимости",
+                    "Для S3 или Parquet установите `mifsift[io]`. При `auto_select` числовые поля временно сохраняются на локальном диске, текстовые и составные поля должны поместиться в память.",
+                )
+            ],
+            ["select_stream", "auto_select", "AutoSelector.transform_batches"],
+        ),
+        "select_stream": (
+            "Потоковая статистика",
+            "Суммирует достаточные статистики, затем вычисляет оценки на всей переданной истории.",
+            "DataFrame",
+            "Таблица с рангом и решением на каждый метод. Сводка доступна в `attrs['mifsift']`.",
+            """report = ms.select_stream(events, "fraud", features=["amount"],
+                          method=["mi", "anova"], batch_size=256, fit_rows=1000)
+print(report[["feature", "method", "score", "rank"]])
+print(report.attrs["mifsift"])""",
+            [
+                (
+                    "Временной порядок",
+                    "Передавайте только события с уже известными на момент поиска метками. Для независимого контроля оставьте следующий период за пределами входа. Потоковый расчёт не проводит модельный аудит или статистические тесты.",
+                )
+            ],
+            ["select", "BatchSource", "Config"],
+        ),
+        "AutoSelector.checkpoint_status": (
+            "Прогресс обработки",
+            "Читает состояние порционного расчёта для обученного объекта.",
+            "dict",
+            "`rows` и `batches` показывают готовый префикс. `completed` означает исчерпание входа. `last_time_ns` хранит последнюю границу времени, `history_rows` показывает размер сохранённой истории.",
+            FIT
+            + """from pathlib import Path
+from tempfile import TemporaryDirectory
+with TemporaryDirectory() as folder:
+    db = Path(folder) / "cursor.sqlite"
+    for part in fs.transform_batches(X.iloc[1600:], checkpoint=db):
+        print(len(part))
+    print(fs.checkpoint_status(db))""",
+            [],
+            ["AutoSelector.transform_batches", "AutoSelector"],
+        ),
+    }
+)

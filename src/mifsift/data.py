@@ -14,8 +14,10 @@ from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold, TimeS
 
 from .backend import bucketize
 from .devices import validate_device
+from .early_sample import gather
 from .normalization import MODES
 from .objective import Objective
+from .sampling import take_rows
 
 
 @dataclass(frozen=True)
@@ -233,7 +235,7 @@ def _vector(x, frame, name):
     return a
 
 
-def _metric_vectors(data, frame):
+def _metric_vectors(data, frame, sample=None):
     """Align row metadata once. Keep evaluation-only columns out of automatic selection."""
     vectors = {}
     reserved = set()
@@ -256,6 +258,9 @@ def _metric_vectors(data, frame):
                 )
             if value.name in frame and value.equals(frame[value.name]):
                 reserved.add(value.name)
+        if sample is not None:
+            vectors[key] = gather(value, frame, f"metric_data[{key!r}]", sample.rows)
+            continue
         array = np.asarray(value)
         if array.ndim != 1 or len(array) != len(frame):
             raise ValueError(f"metric_data[{key!r}] must be a 1D vector of length {len(frame)}")
@@ -298,6 +303,7 @@ class Data:
         defer_object_types=False,
         metric_data=None,
         greater_is_better=True,
+        _sample=None,
     ):
         if not isinstance(data, pd.DataFrame):
             if hasattr(data, "to_pandas"):
@@ -330,6 +336,14 @@ class Data:
                 if column in excluded:
                     raise ValueError("target, groups and baseline must use distinct columns")
                 excluded.add(column)
+            if _sample is not None:
+                return gather(
+                    value,
+                    data,
+                    name,
+                    _sample.rows,
+                    baseline_kind=baseline_kind if name == "baseline" else None,
+                )
             return _vector(value, data, name)
 
         y = input_vector(target, "target")
@@ -369,7 +383,7 @@ class Data:
 
                     b = logit(b.clip(1e-12, 1 - 1e-12))
                 self.base_margin = b
-        self.metric_data, metric_columns = _metric_vectors(metric_data, data)
+        self.metric_data, metric_columns = _metric_vectors(metric_data, data, _sample)
         self.greater_is_better = greater_is_better
         self.cat_objective = Objective(config.cat_metric, greater_is_better, parameter="cat_metric")
         self.given = _names(conditional)
@@ -394,6 +408,9 @@ class Data:
         self.cats = set(_names(categorical))
         if not self.cats.issubset(data.columns):
             raise ValueError("Unknown categorical feature")
+        if _sample is not None:
+            self.frame = self.subset_frame(_sample.rows, cols)
+            self.n = len(_sample.rows)
         self.pending_types = []
         self.numeric_objects = set()
         self._warned_types = set()
@@ -414,11 +431,7 @@ class Data:
 
     def subset_frame(self, rows, columns):
         """Take only the requested cells, without copying unused history or audit rows."""
-        return pd.DataFrame(
-            {col: self.frame[col].array.take(rows) for col in columns},
-            index=self.frame.index.take(rows),
-            copy=False,
-        )
+        return take_rows(self.frame, rows, columns)
 
     def resolve_types(self, screen=None):
         """Lock ambiguous column roles on discovery, before any tuning or audit."""
