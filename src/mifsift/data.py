@@ -60,6 +60,9 @@ class Config:
     cat_metric: str = "ap"
     mrmr_variant: str = "normalized"
     mrmr_trace: bool = False
+    gate_regularizer: str = "ratio"
+    interval_strength: float = 0.01
+    project_gates: bool = False
 
     @property
     def temporal(self):
@@ -131,6 +134,18 @@ class Config:
             raise ValueError("alert_fraction and max_fpr must be in (0, 1]")
         if not (0 <= self.sparsity < np.inf and 0 <= self.drift < np.inf):
             raise ValueError("sparsity and drift must be finite and non-negative")
+        if self.gate_regularizer not in ("ratio", "interval", "interval_l1", "segment_l2", "none"):
+            raise ValueError(
+                "gate_regularizer must be ratio, interval, interval_l1, segment_l2 or none"
+            )
+        if not isinstance(self.project_gates, (bool, np.bool_)):
+            raise ValueError("project_gates must be boolean")
+        if (
+            isinstance(self.interval_strength, (bool, np.bool_))
+            or not isinstance(self.interval_strength, (int, float, np.integer, np.floating))
+            or not 0 <= self.interval_strength < np.inf
+        ):
+            raise ValueError("interval_strength must be finite and non-negative")
 
 
 def chunks(seq, size):

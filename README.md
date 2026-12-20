@@ -1,16 +1,20 @@
 # MIFSift
 
-Python-библиотека для отбора признаков в задачах классификации. Основной сценарий — редкое событие и уже работающая модель, к которой нужно добавить признаки. Версия 0.6.0 рассчитана на данные, помещающиеся в оперативную память.
+Python-библиотека для отбора признаков в задачах классификации. Основной сценарий — редкое событие и уже работающая модель, к которой нужно добавить признаки. Версия 0.7.0 рассчитана на данные, помещающиеся в оперативную память.
 
-**[Интерактивный отчёт](examples/gallery/overview.html) · [Кодирование и критерии](docs/CATEGORIES.md) · [Графики](docs/VISUALIZATION.md) · [Совместный отбор](docs/RECOMMEND.md) · [Пример отчёта](examples/report.html) · [Статистические проверки](docs/INFERENCE.md) · [Методы и ограничения](docs/METHODS.md) · [Сравнение на открытых данных](docs/BENCHMARK_060.md) · [Результаты проверок](docs/VALIDATION.md) · [Пример антифрода](examples/antifraud.py) · [Пример XOR](examples/xor.py)**
+**[Интерактивный отчёт](examples/gallery/overview.html) · [Кодирование и критерии](docs/CATEGORIES.md) · [Графики](docs/VISUALIZATION.md) · [Совместный отбор](docs/RECOMMEND.md) · [Пример отчёта](examples/report.html) · [Статистические проверки](docs/INFERENCE.md) · [Методы и ограничения](docs/METHODS.md) · [Сравнение на открытых данных](docs/BENCHMARK_070.md) · [Результаты проверок](docs/VALIDATION.md) · [Пример антифрода](examples/antifraud.py) · [Пример XOR](examples/xor.py)**
 
-## Что изменилось в 0.6.0
+## Что изменилось в 0.7.0
 
-- [Нормированный mRMR](docs/MRMR.md) учитывает редкость события и избыточность признака на разных шкалах. Для старого MID укажите `Config(mrmr_variant="mid")`.
-- [Классические селекторы](docs/CLASSICAL.md) доступны через `method="sklearn_mi"`, `"anova"` и `"extra_trees"`. Они принимают те же аргументы, что и остальные методы.
-- [Временной отбор](docs/TEMPORAL.md) придаёт больший вес недавним окнам. `recommend(strategy="tournament")` сравнивает сами способы отбора с повторным обучением. В [эксперименте на четырёх датасетах](docs/BENCHMARK_060.md) турнир показал лучшие результаты среди проверенных автоматических режимов в среднем по задачам. На отдельных задачах лидировали и простые фильтры.
+- `quick_select(df, "fraud")` по умолчанию проводит [быстрый турнир](docs/QUICK.md). Бюджет `budget=5` ограничивает число методов и предложений. Для алгоритма версии 0.6.0 укажите `strategy="search"`.
+- `recommend(..., strategy="tournament", elimination=True)` прекращает расчёты для отстающих селекторов. Отсев выключен по умолчанию. [Как выбираются финалисты](docs/TOURNAMENT.md).
+- `recommend(..., strategy="conditional_tournament")` сравнивает добавки разной длины к `conditional` или к `baseline`. Итоговый набор проходит отдельный контроль. [Результаты двух сценариев](docs/CONDITIONAL_BENCHMARK.md).
+- [MINERVA](docs/NEURAL.md) поддерживает дополнительные штрафы и проекцию весов кандидатов на отрезок от нуля до единицы.
+- Сохранены [классические методы](docs/CLASSICAL.md) и [нормированный mRMR](docs/MRMR.md). [Сравнение скорости и качества](docs/BENCHMARK_070.md) охватывает четыре набора данных.
 
-**Изменение поведения.** При отборе с нуля `quick_select` и `recommend` по умолчанию возвращают лучший допустимый непустой набор с `UnconfirmedSelectionWarning`, если контроль не прошёл. В автоматических пайплайнах задайте `on_failure="reject"` или используйте `confirmed_features`. При наличии `baseline` или `conditional` для рекомендации по-прежнему требуется подтверждение.
+**Как выбрать режим.** На четырёх открытых задачах быстрый турнир оказался быстрее поиска 0.6.0 во всех 12 окнах. Медианное ускорение составило 2,23 раза. Средний AP вырос с 0,4312 до 0,4654 при увеличении среднего числа признаков с 2,33 до 4,83. Когда число колонок ограничили длиной списка 0.6.0, у нового режима AP составил 0,4208. Для коротких списков сравните оба варианта на своей истории. [Протокол и таблицы](docs/BENCHMARK_070.md).
+
+**Контроль результата.** При отборе с нуля `quick_select` и `recommend` по умолчанию возвращают лучший допустимый непустой набор с `UnconfirmedSelectionWarning`, если контроль не прошёл. В автоматических пайплайнах задайте `on_failure="reject"` или используйте `confirmed_features`. При наличии `baseline` или `conditional` для рекомендации по-прежнему требуется подтверждение.
 
 ## Установка
 
@@ -52,7 +56,7 @@ features = quick_select(df, "fraud")
 print(features)
 ```
 
-В этом примере получены `['velocity', 'old_logit', 'region']`. Если модель уже есть, укажите её скор. Подробный результат позволяет увидеть и проверявшийся набор, и окончательный ответ.
+В этом примере получены `['velocity', 'old_logit', 'random_vendor', 'noise', 'region']`. Два лишних признака попали в выигравший набор. Контроль проверяет прирост набора целиком и не доказывает полезность каждого столбца. Если модель уже есть, укажите её скор. Подробный результат позволяет увидеть и проверявшийся набор, и окончательный ответ.
 
 ```python
 q = quick_select(
@@ -60,6 +64,7 @@ q = quick_select(
     categorical=["random_vendor"], return_report=True, device="cpu",
 )
 print(q.features_to_add)
+print(q.overview[["method", "features", "gain", "winner"]])
 print(q.audit[["baseline", "score", "gain", "quick_reason", "quick_margin"]])
 ```
 
@@ -149,6 +154,21 @@ print(cup.confirmed_features)
 ```
 
 По умолчанию `time_windows=3` даёт окнам веса 1/6, 2/6 и 3/6. При нехватке событий окон будет меньше. `time_windows=1` оставляет одну общую оценку. Все способы отбора и [правила чтения отчёта](docs/TEMPORAL.md) используют отдельную контрольную часть.
+
+**Отсев и условный турнир.** Для отсева задайте `elimination=True`. Выбывшие методы остаются в `overview` и `search`. Они не проходят повторный отбор. Когда нужна добавка к работающей модели, можно одновременно сравнить состав и длину добавки.
+
+```python
+addition = recommend(
+    df, "fraud", features=["speed", "country", "noise"],
+    baseline="base", strategy="conditional_tournament",
+    top_k=3, elimination=True, final_model="boost", device="cpu",
+)
+print(addition.confirmed_features)
+print(addition.overview[["method", "prefix", "time_windows", "eliminated_after", "winner"]])
+print(addition.audit[["gain", "gain_vs_frozen", "decision"]])
+```
+
+Для обучаемой базы вместо `baseline="base"` укажите `conditional=["base"]`. Вероятности требуют `baseline_kind="probability"`. В примере `base` содержит логиты. [Порядок отбора](docs/TOURNAMENT.md) · [Пример с готовым скором](examples/conditional.py) · [HTML-отчёт](examples/gallery/conditional.html).
 
 **Как устроен поиск.** Каждый метод ранжирует кандидатов в своей шкале. Ранги нормируются, затем усредняются внутри семейств и между семействами. Три прямые метрики вместе имеют вес одного семейства. Проверка, неприменимая к номинальной категории, пропускается. На одной модели сравниваются предложения методов, общий список, последовательное добавление и пустой набор. Из лучшего предложения удаляются лишние признаки с повторным обучением. Это ограниченный поиск, глобальный оптимум не гарантирован.
 
@@ -328,6 +348,10 @@ shown = tested.loc[tested["passes_fdr"] & tested["selected"],
 
 Список доступен как `mifsift.METHODS`. Названия `apr` и `average_precision` принимаются как синонимы `ap`. Столбец `ap` содержит Average Precision, а `pr_auc` — трапецеидальную площадь под PR-кривой. В качестве самостоятельных методов `raw_roc_auc`, `raw_ap` (также `raw_apr`, `raw_average_precision`) и `raw_pr_auc` оценивают обе шкалы и возвращают их максимум. Они принимают общие аргументы, но оценивают маргинальную связь. Внутри `stats` одноимённые столбцы по-прежнему показывают только исходное направление. У `stats` p-value и интервал относятся к показателю MI в `score`. Для проверки отдельных метрик перечислите их в `method`.
 
+### Ограничение весов MINERVA
+
+`Config(gate_regularizer="interval")` добавляет поэлементный штраф за выход из интервала. Внутри интервала величина постоянна. Для дополнительного подавления малых весов есть `"interval_l1"`. Если нужны строгие границы, включите `project_gates=True`. Кроме того, доступен векторный штраф `"segment_l2"`. Он тяготеет к равным весам. По умолчанию сохраняется `"ratio"`. [Формулы и эксперименты](docs/NEURAL.md).
+
 ## Три способа задать бейзлайн
 
 ```python
@@ -445,6 +469,7 @@ print(r[["method", "device", "device_ids", "gpu_count"]].drop_duplicates())
 python examples/report.py
 python examples/visual.py
 python examples/tournament.py
+python examples/conditional.py
 python examples/encoders.py
 python examples/compare.py --device cpu
 python examples/compare.py --model catboost --device cpu

@@ -12,7 +12,7 @@ from .consensus import FAMILY, aggregate, annotate
 from .data import Config, Data
 from .models import external_margin
 from .temporal import ForwardCV, decision, mode, protect_target, within_time
-from .tournament import compete
+from .tournament import budgeted, compete
 from .validation import Evaluator, audit_fixed, model_plan, partitions
 
 
@@ -242,6 +242,7 @@ def recommend(
     *,
     method=None,
     strategy="search",
+    elimination=False,
     chronological=None,
     time_windows=3,
     on_failure="warn",
@@ -279,6 +280,10 @@ def recommend(
     strategy: "search" compares proposals and individual changes. "tournament"
         refits each competing selector on expanding history and chooses one
         policy by its weighted future gains. Its last refit excludes the audit.
+        "conditional_tournament" also checks several prefix sizes for each selector
+        and requires a baseline or protected features.
+    elimination: halve the field between windows, retaining ties and at least two
+        finalists. Off by default. Available in both full tournament modes.
     chronological: None detects ordered explicit splits and uses time order by
         default on ungrouped data. False requests independent observations.
     time_windows: maximum tuning periods, weighted from 1 to n in time order.
@@ -332,18 +337,26 @@ def recommend(
     )
     if d.k != 2:
         raise ValueError("recommend requires a binary target. Use select for multiclass screening")
-    if strategy not in ("search", "tournament"):
-        raise ValueError("strategy must be 'search' or 'tournament'")
+    if strategy not in ("search", "tournament", "conditional_tournament"):
+        raise ValueError("strategy must be search, tournament or conditional_tournament")
+    if not isinstance(elimination, (bool, np.bool_)):
+        raise ValueError("elimination must be boolean")
+    if elimination and strategy == "search":
+        raise ValueError("elimination requires a tournament strategy")
+    if strategy == "conditional_tournament" and baseline is None and not d.given:
+        raise ValueError("conditional_tournament requires conditional features or a baseline")
     if method is None:
-        method = (
-            ("mi", "mrmr", "jmi", "anova", "sklearn_mi", "extra_trees")
-            if strategy == "tournament"
-            else ("mi", "raw_ap", "newton", "anova", "jmi")
-        )
+        method = {
+            "tournament": ("mi", "mrmr", "jmi", "anova", "sklearn_mi", "extra_trees"),
+            "conditional_tournament": ("mi", "jmi", "cmim", "anova", "extra_trees", "newton"),
+            "search": ("mi", "raw_ap", "newton", "anova", "jmi"),
+        }[strategy]
+    elif not isinstance(method, str):
+        method = tuple(method)
     d.temporal = mode(d, split, chronological)
     parts = partitions(d, split)
     d.resolve_types(parts[0])
-    if strategy == "tournament":
+    if strategy != "search":
         if not d.temporal:
             raise ValueError("A tournament requires chronological splits")
         if not isinstance(cv, int) and not hasattr(cv, "split"):
@@ -353,6 +366,7 @@ def recommend(
         parts,
         method=method,
         strategy=strategy,
+        elimination=elimination,
         time_windows=time_windows,
         on_failure=on_failure,
         final_model=final_model,
@@ -397,6 +411,7 @@ def _run(
     on_failure,
     screen_hook=None,
     strategy="search",
+    elimination=False,
 ):
     """Run on absolute row positions so subsampled reports retain their original scope."""
     if (
@@ -417,7 +432,7 @@ def _run(
     margin = external_margin(d)
     cols = d.features + d.given
 
-    def discover(rows, final):
+    def discover(rows, final, active=None):
         frame = d.subset_frame(rows, cols)
         # A later tournament refit must retain the original discovery schema.
         for col in d.numeric_objects:
@@ -434,14 +449,14 @@ def _run(
             d.labels[d.y[rows]],
             d.features,
             d.given,
-            method=method,
+            method=method if active is None else active,
             categorical=d.cats.intersection(cols),
             positive_label=d.labels[1],
             baseline=None if margin is None else margin[rows],
             cv=ForwardCV(d.cv) if d.temporal else d.cv,
             groups=None if d.groups is None else d.groups[rows],
             device=d.device,
-            top_k=shortlist_size if screen_hook is None else None,
+            top_k=None if screen_hook is not None and strategy == "search" else shortlist_size,
             p_value=p_value if final or filter_by_q else False,
             n_bootstrap=n_bootstrap,
             confidence_level=confidence_level,
@@ -465,7 +480,13 @@ def _run(
 
     winner = None
     profile_rows = screen
-    if strategy == "tournament":
+    if strategy == "tournament" and screen_hook is not None:
+        chosen, ranking, overview, report, trace, winner, weak_tuning, fits = budgeted(
+            d, screen, tune, discover, model, plan, top_k, time_windows, allow_fallback
+        )
+        n_windows = int(overview.time_windows.iloc[0])
+        shown = _display(report, selected_only, columns, p_value)
+    elif strategy != "search":
         chosen, ranking, overview, report, trace, winner, weak_tuning, fits = compete(
             d,
             screen,
@@ -479,6 +500,8 @@ def _run(
             min_gain,
             stability,
             allow_fallback and min_gain == 0 and stability == 0,
+            elimination=elimination,
+            conditional=strategy == "conditional_tournament",
         )
         n_windows = int(overview.time_windows.iloc[0])
         shown = _display(report, selected_only, columns, p_value)
@@ -544,6 +567,14 @@ def _run(
     row.update(
         strategy=strategy,
         winner=winner,
+        elimination=bool(elimination),
+        n_eliminated=int(overview.eliminated.sum()) if elimination else 0,
+        winning_prefix=int(overview.loc[overview.winner, "prefix"].item()) if winner else None,
+        n_selector_evaluations=int(
+            len(report.method.unique())
+            if screen_hook is not None or strategy == "search"
+            else trace[["method", "window"]].drop_duplicates().shape[0] + report.method.nunique()
+        ),
         chronological=d.temporal,
         time_windows=n_windows,
         screen_prevalence=float(d.y[screen].mean()),

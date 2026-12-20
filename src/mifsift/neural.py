@@ -24,11 +24,33 @@ def objective(logits, y, mass, prior, loss):
     return positive - (moment / math.e if loss == "nwj" else moment.log())
 
 
+def _gate_penalty(gates, cfg):
+    """Regularize raw candidate weights. The protected inputs never have gates."""
+    if cfg.gate_regularizer == "ratio":
+        norm = torch.linalg.vector_norm(gates).clamp_min(1e-8)
+        return cfg.sparsity * gates.abs().sum() / norm + cfg.drift * (norm - cfg.gate_radius) ** 2
+    if cfg.gate_regularizer == "none":
+        return gates.new_zeros(())
+    if cfg.gate_regularizer == "segment_l2":
+        # Triangle inequality. Only p = t * ones, 0 <= t <= 1, has zero penalty.
+        # ReLU suppresses negative roundoff and chooses zero gradient at equality.
+        total = torch.linalg.vector_norm(gates) + torch.linalg.vector_norm(gates - 1)
+        return cfg.interval_strength * F.relu(total - math.sqrt(gates.numel()))
+    # |p| + |p - 1| = 1 + 2 dist(p, [0, 1]). ReLU chooses zero
+    # subgradients at BOTH endpoints, including the initial p=1.
+    distance = F.relu(-gates) + F.relu(gates - 1)
+    penalty = cfg.interval_strength * (gates.numel() + 2 * distance.sum())
+    if cfg.gate_regularizer == "interval_l1":
+        penalty = penalty + cfg.sparsity * gates.abs().sum()
+    return penalty
+
+
 class Inputs:
     """Keep host columns, materialize only the requested neural minibatch on the device."""
 
     def __init__(self, d, tr, cols):
         self.cat, self.num, self.center, self.scale = [], [], [], []
+        units = []
         self.cat_idx, self.num_idx = [], []
         rng = np.random.default_rng(d.seed)
         ref = tr if len(tr) <= 100_000 else rng.choice(tr, 100_000, replace=False)
@@ -40,18 +62,31 @@ class Inputs:
                 x = d.numerical(c)
                 v = x[ref]
                 v = v[np.isfinite(v)]
+                # Normalize the units before squaring very large or tiny values.
+                # Learn this factor on exactly the same training rows as mean/std.
+                peak = np.max(np.abs(v), initial=0.0)
+                unit = peak if peak > 1e150 or 0 < peak < 1e-8 else 1.0
+                units.append(unit)
+                if unit != 1.0:
+                    v /= unit
                 self.center.append(v.mean() if len(v) else 0.0)
                 self.scale.append(max(v.std(), 1e-8) if len(v) else 1.0)
                 self.num.append(x)
                 self.num_idx.append(i)
         self.center, self.scale = np.asarray(self.center), np.asarray(self.scale)
+        self.units = np.asarray(units) if any(u != 1 for u in units) else None
         self.order = np.argsort(self.num_idx + self.cat_idx)
 
     def batch(self, rows, device):
         num, cat = None, None
         if self.num:
             v = np.column_stack([a[rows] for a in self.num])
-            x = np.clip((v - self.center) / self.scale, -8.0, 8.0)
+            # A future outlier can exceed the training scale by more than
+            # float64 can represent. It still belongs at the clipping boundary.
+            with np.errstate(over="ignore"):
+                if self.units is not None:
+                    v /= self.units
+                x = np.clip((v - self.center) / self.scale, -8.0, 8.0)
             x = np.stack([np.nan_to_num(x), np.isnan(v)], axis=2).astype(np.float32)
             num = torch.as_tensor(x, device=device)
         if self.cat:
@@ -156,17 +191,15 @@ def _train(d, tr, inputs, net, choose, device):
         value = net(*inputs.batch(idx, device))
         loss = -objective(value, labels, mass, pi, cfg.mine_loss).sum()
         if step >= cfg.neural_steps:
-            g = net.gates
-            norm = torch.linalg.vector_norm(g).clamp_min(1e-8)
-            loss = (
-                loss
-                + cfg.sparsity * g.abs().sum() / norm
-                + cfg.drift * (norm - cfg.gate_radius) ** 2
-            )
+            loss = loss + _gate_penalty(net.gates, cfg)
         optim.zero_grad(set_to_none=True)
         loss.backward()
         nn.utils.clip_grad_norm_(net.parameters(), 5.0)
         optim.step()
+        if step >= cfg.neural_steps and cfg.project_gates:
+            # Keep Adam's parameter and state. Project only the updated gates.
+            with torch.no_grad():
+                net.gates.clamp_(0.0, 1.0)
 
 
 @torch.no_grad()
@@ -221,7 +254,7 @@ def neural(d, method, plan):
         for names in groups:
             inputs, net = fitted(names + d.given, len(names), joint)
             values, logits = evaluate_critic(inputs, net)
-            gates = net.gates.detach().abs().cpu().numpy()
+            gates = net.gates.detach().cpu().numpy()
             for j, name in enumerate(names):
                 full = values[0 if joint else j]
                 without = ref
@@ -239,6 +272,7 @@ def neural(d, method, plan):
     for c, runs in outputs.items():
         scores = np.asarray(runs)[:, 0]
         score, full, without, gate, hy = np.mean(runs, axis=0)
+        raw_gates = np.asarray(runs)[:, 3]
         out.append(
             dict(
                 feature=c,
@@ -246,7 +280,7 @@ def neural(d, method, plan):
                 device=plan,
                 critic=full,
                 reference_critic=without,
-                gate_abs=gate if joint else np.nan,
+                gate_abs=np.abs(raw_gates).mean() if joint else np.nan,
                 target_entropy=hy,
                 training_loss=cfg.mine_loss,
                 metric="ablation_over_hy"
@@ -267,6 +301,13 @@ def neural(d, method, plan):
                 n_scored=sum(len(v) for _, v in d.folds),
             )
         )
+        if joint:
+            out[-1].update(
+                gate_regularizer=cfg.gate_regularizer,
+                project_gates=bool(cfg.project_gates),
+                gate_mean=gate,
+                gate_outside_fraction=np.mean((raw_gates < 0) | (raw_gates > 1)),
+            )
         if d.infer:
             out[-1].update(combine(d, evidence[c], scores, "neural"))
     return out

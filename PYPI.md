@@ -4,7 +4,7 @@ MIFSift ranks candidate features for classification and measures how much they
 add to a baseline. It supports numeric and categorical columns, missing values,
 rare events, frozen binary scores and fitted classifiers. The input must fit in memory.
 
-[User guide](https://github.com/Ramlen/MIFSift#readme) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.6.0/docs/BENCHMARK_060.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.6.0/examples)
+[User guide](https://github.com/Ramlen/MIFSift#readme) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.7.0/docs/BENCHMARK_070.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.7.0/examples)
 
 ## Install
 
@@ -50,6 +50,8 @@ print(result.audit)
 ```
 
 - `quick_select(df, "event")` returns up to five features for a binary target.
+  The default budgeted tournament compares five fixed proposals at most.
+  Use `budget=1` to `6`, or `strategy="search"` for the 0.6 subset search.
   It assumes chronological row order, screens up to 200,000 rows across three
   disjoint samples, and checks for stable Average Precision gains. Set
   `chronological=False` for independent rows. Pass `return_report=True` to see
@@ -73,6 +75,12 @@ print(result.audit)
   expanding histories, refits on all pre-audit rows and checks the chosen set
   once. Recent tuning windows receive higher weights. Use `time_windows=1`
   for a single tuning period. Sort observations chronologically before calling.
+- Use `elimination=True` to drop weaker selectors between tournament windows.
+  Use `strategy="conditional_tournament"` with `conditional` or `baseline` to
+  choose the size and composition of a proposed addition. A failed check
+  always retains the baseline.
+- MINERVA supports optional interval penalties and `Config(project_gates=True)`
+  for a hard limit on candidate weights. The previous ratio penalty remains the default.
 - The library includes `sklearn_mi`, `anova` and `extra_trees`. Normalized mRMR
   is the default in 0.6. Use `Config(mrmr_variant="mid")` for the earlier rule.
 - Set `p_value=True` to request tests and confidence intervals. The separate

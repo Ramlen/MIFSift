@@ -8,7 +8,7 @@ from .recommend import Recommendation, recommend
 from .temporal import UnconfirmedSelectionWarning
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 __all__ = [
     "METHODS",
     "Config",

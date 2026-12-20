@@ -324,6 +324,7 @@ def visualize(
             "cpu",
             42,
             Config(),
+            defer_object_types=rec,
         )
         expected = result._n_rows if rec else n_screen
         if expected is not None and d.n != expected:
@@ -337,6 +338,14 @@ def visualize(
                 raise ValueError("Recommendation has no discovery indices")
             if n_screen is not None and len(result._screen) != n_screen:
                 raise ValueError("Discovery positions differ in length from the screening report")
+            if "categorical" in meta:
+                # The recommendation already locked the column roles on discovery.
+                # A nonnumeric token seen only at audit must not turn a numeric
+                # profile into a categorical one.
+                d.numeric_objects.update(d.pending_types)
+                d.pending_types.clear()
+            else:
+                d.resolve_types(result._screen)
             source = d.frame
             d.y = d.y[result._screen]
             d.n = len(d.y)

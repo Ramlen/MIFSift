@@ -40,6 +40,8 @@ def quick_select(
     baseline=None,
     baseline_kind="logit",
     top_k=5,
+    strategy="tournament",
+    budget=5,
     return_report=False,
     chronological=True,
     time_windows=3,
@@ -57,6 +59,11 @@ def quick_select(
 ):
     """Return up to top_k features for a binary target.
 
+    The default tournament screens once and fits one small model per distinct
+    selector proposal. The budget limits the first 1..6 selectors in order:
+    mi, anova, jmi, mrmr, hellinger, raw_ap. Use strategy="search" for 0.6
+    subset search. The budget does not constrain that alternative.
+
     For selection from scratch, on_failure="warn" returns the locked proposal
     with UnconfirmedSelectionWarning if the audit fails. "reject" returns [].
     Additions to an existing baseline always require validation. time_windows
@@ -71,6 +78,11 @@ def quick_select(
     A supplied score must also be beaten directly. Set positive_label explicitly
     when the event is not the larger of the two target labels.
     """
+    pool = ("mi", "anova", "jmi", "mrmr", "hellinger", "raw_ap")
+    if strategy not in ("search", "tournament"):
+        raise ValueError("strategy must be search or tournament")
+    if not isinstance(budget, int) or isinstance(budget, bool) or not 1 <= budget <= len(pool):
+        raise ValueError("budget must be an integer from 1 to 6")
     for name, flag in (("chronological", chronological), ("return_report", return_report)):
         if not isinstance(flag, (bool, np.bool_)):
             raise ValueError(f"{name} must be boolean")
@@ -147,13 +159,16 @@ def quick_select(
     result = _run(
         d,
         parts,
-        method=("mi", "hellinger", "raw_ap", "anova"),
+        strategy=strategy,
+        method=pool[:budget]
+        if strategy == "tournament"
+        else ("mi", "hellinger", "raw_ap", "anova"),
         time_windows=time_windows,
         on_failure=on_failure,
         final_model="boost",
         final_metric="ap",
         top_k=top_k,
-        shortlist_size=max(8, top_k),
+        shortlist_size=top_k if strategy == "tournament" else max(8, top_k),
         min_gain=0.0,
         stability=1.0,
         stability_blocks=5,
@@ -169,6 +184,7 @@ def quick_select(
     )
     result._screen, result._n_rows = screen, original_n
     result.audit["chronological"] = chronological
+    result.audit["budget"] = budget if strategy == "tournament" else None
     result.audit["n_input"] = original_n
     result.audit["n_used"] = sum(map(len, parts))
     return result if return_report else result.features_to_add

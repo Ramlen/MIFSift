@@ -411,6 +411,8 @@ def render(v):
             [
                 ("model", "Модель"),
                 ("winner", "Победитель"),
+                ("budget", "Лимит методов"),
+                ("n_eliminated", "Выбыло"),
                 ("time_windows", "Окон"),
                 ("metric", "Метрика"),
                 ("baseline", "База"),
@@ -430,16 +432,27 @@ def render(v):
             )
             extra = f'<p class="small">Кодирование при итоговом обучении · {selected}</p>'
         check += f"<article><h2>Контрольный период</h2>{stats}{extra}</article>"
-        note = (
-            "Турнир на прошлых окнах. Баллы относятся к методу, а наборы получены после повторного отбора на всей истории до контроля."
-            if row.get("strategy") == "tournament"
-            else "Подбор наборов на втором периоде. Эти оценки зависят от поиска."
-        )
+        if row.get("strategy") == "tournament" and row.get("quick"):
+            note = (
+                "Быстрый турнир. Каждый метод предлагает один набор на первом периоде. "
+                "Совпадающие наборы проверяются один раз."
+            )
+        elif row.get("strategy") in ("tournament", "conditional_tournament"):
+            note = "Турнир на прошлых окнах. Для финалистов наборы пересчитаны на всей истории до контроля."
+            if row.get("strategy") == "conditional_tournament":
+                note += " Для каждого метода сравнивались размеры добавки к базе."
+            if row.get("n_eliminated"):
+                note += " Выбывшие методы оценены только на ранних окнах. Их баллы несопоставимы с итогами финалистов."
+        else:
+            note = "Подбор наборов на втором периоде. Эти оценки зависят от поиска."
         check += _chart(v, "methods", note)
         overview = _table(
             v.overview,
             [
                 ("method", "Метод"),
+                ("time_windows", "Окон"),
+                ("eliminated_after", "Выбыл после окна"),
+                ("prefix", "Лимит признаков"),
                 ("features", "Набор"),
                 ("size", "Размер"),
                 ("score", "Значение"),

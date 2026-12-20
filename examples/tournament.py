@@ -16,12 +16,17 @@ def demo(directory=None):
         features=["old_logit", "velocity", "region", "noise", "random_vendor"],
         categorical=["random_vendor"],
         strategy="tournament",
+        elimination=True,
         final_model="boost",
         top_k=3,
         time_windows=3,
         device="cpu",
     )
-    print(result.overview[["method", "window_gains", "winner", "features"]].to_string(index=False))
+    print(
+        result.overview[
+            ["method", "window_gains", "eliminated_after", "winner", "features"]
+        ].to_string(index=False)
+    )
     print(result.audit[["winner", "gain", "decision", "decision_reason"]].to_string(index=False))
     print("Confirmed", result.confirmed_features)
     if directory is not None:

@@ -1,0 +1,802 @@
+[
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "anova",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V17",
+      "V14"
+    ],
+    "ap": 0.6174149818857912,
+    "auc": 0.9679767273337931
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "sklearn_mi",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V17",
+      "V14"
+    ],
+    "ap": 0.6174149818857912,
+    "auc": 0.9679767273337931
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "extra_trees",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V17",
+      "V14"
+    ],
+    "ap": 0.6174149818857912,
+    "auc": 0.9679767273337931
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "quick_060",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V12",
+      "V14"
+    ],
+    "ap": 0.7396705973734852,
+    "auc": 0.9670140054051386
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "quick_070",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V17",
+      "V14"
+    ],
+    "ap": 0.6174149818857912,
+    "auc": 0.9679767273337931
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "anova",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "V17",
+      "V14",
+      "V12"
+    ],
+    "ap": 0.6833646445934788,
+    "auc": 0.9317155366447754
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "sklearn_mi",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "V17",
+      "V14",
+      "V12"
+    ],
+    "ap": 0.6833646445934788,
+    "auc": 0.9317155366447754
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "extra_trees",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "V12",
+      "V17",
+      "V14"
+    ],
+    "ap": 0.6833646445934788,
+    "auc": 0.9317155366447754
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "quick_060",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "V10",
+      "V14",
+      "V12"
+    ],
+    "ap": 0.7368522082233393,
+    "auc": 0.9470309561249345
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "quick_070",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "V14",
+      "V12",
+      "V10"
+    ],
+    "ap": 0.7368522082233393,
+    "auc": 0.9470309561249345
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "anova",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V17",
+      "V14"
+    ],
+    "ap": 0.5208643025336801,
+    "auc": 0.9554127773773738
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "sklearn_mi",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V17",
+      "V14"
+    ],
+    "ap": 0.5208643025336801,
+    "auc": 0.9554127773773738
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "extra_trees",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V14",
+      "V17"
+    ],
+    "ap": 0.5208643025336801,
+    "auc": 0.9554127773773738
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "quick_060",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V12",
+      "V16"
+    ],
+    "ap": 0.6757606760298128,
+    "auc": 0.9265483033616351
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "quick_070",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "V14",
+      "V12"
+    ],
+    "ap": 0.7552305531474308,
+    "auc": 0.9567537984659648
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "anova",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "contact",
+      "month"
+    ],
+    "ap": 0.0530123076169112,
+    "auc": 0.44560997287931503
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "sklearn_mi",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "emp.var.rate",
+      "nr.employed"
+    ],
+    "ap": 0.05355598385760402,
+    "auc": 0.4540059719719634
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "extra_trees",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "job",
+      "education"
+    ],
+    "ap": 0.05978927892225015,
+    "auc": 0.516048568995108
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "quick_060",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "month",
+      "job"
+    ],
+    "ap": 0.059159616238429504,
+    "auc": 0.501962219359404
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "quick_070",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "euribor3m",
+      "age"
+    ],
+    "ap": 0.05053494114638629,
+    "auc": 0.4517538566013402
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "anova",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "month",
+      "contact"
+    ],
+    "ap": 0.17660533409977952,
+    "auc": 0.6762353590550311
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "sklearn_mi",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "nr.employed",
+      "cons.price.idx"
+    ],
+    "ap": 0.13679437731130464,
+    "auc": 0.607064083457526
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "extra_trees",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "job",
+      "education"
+    ],
+    "ap": 0.12411161009784619,
+    "auc": 0.5245452705561996
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "quick_060",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "euribor3m",
+      "cons.conf.idx"
+    ],
+    "ap": 0.13679437731130464,
+    "auc": 0.607064083457526
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "quick_070",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "contact",
+      "euribor3m"
+    ],
+    "ap": 0.10807377114267765,
+    "auc": 0.4881746426008722
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "anova",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "month"
+    ],
+    "ap": 0.4258730630804358,
+    "auc": 0.6838673283922978
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "sklearn_mi",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "euribor3m"
+    ],
+    "ap": 0.31246919664859535,
+    "auc": 0.5
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "extra_trees",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "job"
+    ],
+    "ap": 0.3648028588291956,
+    "auc": 0.5722204555476408
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "quick_060",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "age"
+    ],
+    "ap": 0.36274191678239576,
+    "auc": 0.5421139886706692
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "quick_070",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "contact"
+    ],
+    "ap": 0.32497842855754894,
+    "auc": 0.5278973463134448
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "anova",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "period"
+    ],
+    "ap": 0.7046706273394248,
+    "auc": 0.7397205764297383
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "sklearn_mi",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.7046706273394248,
+    "auc": 0.7397205764297383
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "extra_trees",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.7046706273394248,
+    "auc": 0.7397205764297383
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "quick_060",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.7046706273394248,
+    "auc": 0.7397205764297383
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "quick_070",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.7046706273394248,
+    "auc": 0.7397205764297383
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "anova",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "vicprice_lag1"
+    ],
+    "ap": 0.52214978505094,
+    "auc": 0.6431760617118721
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "sklearn_mi",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.5223621999410859,
+    "auc": 0.6538520162516439
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "extra_trees",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.5223621999410859,
+    "auc": 0.6538520162516439
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "quick_060",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "day",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.5452283776190321,
+    "auc": 0.6648710239470872
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "quick_070",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.5223621999410859,
+    "auc": 0.6538520162516439
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "anova",
+    "limit": 4,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "vicdemand_lag1",
+      "period"
+    ],
+    "ap": 0.7736302494331966,
+    "auc": 0.8269596936671109
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "sklearn_mi",
+    "limit": 4,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1"
+    ],
+    "ap": 0.7927813118738731,
+    "auc": 0.8246082099911163
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "extra_trees",
+    "limit": 4,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "ap": 0.8074037453186731,
+    "auc": 0.839615928794657
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "quick_060",
+    "limit": 4,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.7736302494331966,
+    "auc": 0.8269596936671109
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "quick_070",
+    "limit": 4,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1"
+    ],
+    "ap": 0.7927813118738731,
+    "auc": 0.8246082099911163
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "anova",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "T15"
+    ],
+    "ap": 0.11885700698698858,
+    "auc": 0.7929158110882957
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "sklearn_mi",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "T15"
+    ],
+    "ap": 0.11885700698698858,
+    "auc": 0.7929158110882957
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "extra_trees",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "T_PK"
+    ],
+    "ap": 0.0994068689254003,
+    "auc": 0.7687371663244353
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "quick_060",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "T14"
+    ],
+    "ap": 0.11614323284604815,
+    "auc": 0.7986139630390143
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "quick_070",
+    "limit": 1,
+    "k": 1,
+    "features": [
+      "T14"
+    ],
+    "ap": 0.11614323284604815,
+    "auc": 0.7986139630390143
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "anova",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "T15",
+      "T16"
+    ],
+    "ap": 0.12292196823731447,
+    "auc": 0.6694101508916324
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "sklearn_mi",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "T15",
+      "T16"
+    ],
+    "ap": 0.12292196823731447,
+    "auc": 0.6694101508916324
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "extra_trees",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "T_PK",
+      "T13"
+    ],
+    "ap": 0.11281119696060846,
+    "auc": 0.661522633744856
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "quick_060",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "T15",
+      "T12"
+    ],
+    "ap": 0.1459437906292406,
+    "auc": 0.6736233588085441
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "quick_070",
+    "limit": 2,
+    "k": 2,
+    "features": [
+      "T14",
+      "WSR10"
+    ],
+    "ap": 0.13274984030693132,
+    "auc": 0.656721536351166
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "anova",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "T15",
+      "T16",
+      "T14"
+    ],
+    "ap": 0.1667785729728527,
+    "auc": 0.860770279481936
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "sklearn_mi",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "T15",
+      "T14",
+      "T_PK"
+    ],
+    "ap": 0.17091486466150058,
+    "auc": 0.8698591229266076
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "extra_trees",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "V85",
+      "T_PK",
+      "T13"
+    ],
+    "ap": 0.2287651146648262,
+    "auc": 0.880027266530334
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "quick_060",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "T16",
+      "T_PK",
+      "T15"
+    ],
+    "ap": 0.17812021484979146,
+    "auc": 0.8703135650988412
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "quick_070",
+    "limit": 3,
+    "k": 3,
+    "features": [
+      "T14",
+      "WSR21",
+      "V85"
+    ],
+    "ap": 0.1879988720139518,
+    "auc": 0.8901386048625312
+  }
+]

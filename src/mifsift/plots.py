@@ -196,6 +196,10 @@ def _methods(view):
     if view.overview is None:
         raise ValueError("Method gains require recommend()")
     g = view.overview
+    partial = "eliminated" in g and g.eliminated.any()
+    if partial:
+        # Keep scores from shorter runs out of the comparison of finalists.
+        g = g.loc[~g.eliminated]
     winner = view.audit.iloc[0].get("winner") if view.audit is not None else None
     colors = [
         TEAL if m in ("final", winner) else WARM if v < 0 else BLUE if m == "combined" else PALE
@@ -215,7 +219,11 @@ def _methods(view):
         names,
         g.gain,
         colors,
-        "Турнир селекторов" if "winner" in g else "Прирост по наборам",
+        "Финалисты турнира"
+        if partial
+        else "Турнир селекторов"
+        if "winner" in g
+        else "Прирост по наборам",
         f"Проверочная выборка    ·    {g.model.iloc[0]}    ·    {g.metric.iloc[0]}    ·    Положительное значение означает улучшение",
     )
 

@@ -1,0 +1,3897 @@
+[
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "prior",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 0,
+    "features": [],
+    "ap": 0.0020890020187834635,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "anova",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V3",
+      "V12",
+      "V10"
+    ],
+    "ap": 0.7550697725864689,
+    "auc": 0.9716899143994226,
+    "seconds": 0.028603375074453652,
+    "runtimes": [
+      0.035531166940927505,
+      0.0216755832079798
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "sklearn_mi",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V12",
+      "V10",
+      "V11"
+    ],
+    "ap": 0.8061825096480855,
+    "auc": 0.9701380288244489,
+    "seconds": 4.609675166429952,
+    "runtimes": [
+      4.635112582938746,
+      4.584237749921158
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "extra_trees",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V3",
+      "V16",
+      "V12"
+    ],
+    "ap": 0.7064578376086119,
+    "auc": 0.9714629263730965,
+    "seconds": 1.1391674790065736,
+    "runtimes": [
+      1.1256650420837104,
+      1.1526699159294367
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "quick_060",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 2,
+    "features": [
+      "V12",
+      "V14"
+    ],
+    "ap": 0.7396705973734852,
+    "auc": 0.9670140054051386,
+    "seconds": 0.9226593959610909,
+    "runtimes": [
+      0.9248840420041233,
+      0.9204347499180585
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "V12",
+      "V14"
+    ],
+    "winner": null,
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.6432217535822704,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 21
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "quick_070",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 5,
+    "features": [
+      "V14",
+      "V12",
+      "V4",
+      "V3",
+      "V10"
+    ],
+    "ap": 0.7135620048884846,
+    "auc": 0.9816578744223299,
+    "seconds": 0.5168567501241341,
+    "runtimes": [
+      0.5197341251187027,
+      0.5139793751295656
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "V14",
+      "V12",
+      "V4",
+      "V3",
+      "V10"
+    ],
+    "winner": "hellinger",
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.7035865741593246,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 5
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "tournament_060",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V10",
+      "V16",
+      "V3"
+    ],
+    "ap": 0.7566934698682098,
+    "auc": 0.9713786651064042,
+    "seconds": 16.375780541449785,
+    "runtimes": [
+      16.55997204198502,
+      16.19158904091455
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "V17",
+      "V14",
+      "V10",
+      "V16",
+      "V3"
+    ],
+    "winner": "extra_trees",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.6676924594412971,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 18
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "tournament_070",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V10",
+      "V16",
+      "V3"
+    ],
+    "ap": 0.7566934698682098,
+    "auc": 0.9713786651064042,
+    "seconds": 17.61657477042172,
+    "runtimes": [
+      17.990860415855423,
+      17.24228912498802
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "V17",
+      "V14",
+      "V10",
+      "V16",
+      "V3"
+    ],
+    "winner": "extra_trees",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.6676924594412971,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 18
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "elimination_070",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V10",
+      "V16",
+      "V3"
+    ],
+    "ap": 0.7566934698682098,
+    "auc": 0.9713786651064042,
+    "seconds": 5.938520687515847,
+    "runtimes": [
+      5.990017208037898,
+      5.887024166993797
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "V17",
+      "V14",
+      "V10",
+      "V16",
+      "V3"
+    ],
+    "winner": "extra_trees",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.6676924594412971,
+    "windows": 3,
+    "n_eliminated": 4,
+    "n_subsets": 13
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 1,
+    "method": "all",
+    "train_n": 113923,
+    "test_n": 56965,
+    "positives": 119,
+    "k": 29,
+    "features": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "Amount"
+    ],
+    "ap": 0.818096013222434,
+    "auc": 0.9867216069835738,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "prior",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 0,
+    "features": [],
+    "ap": 0.0010007549554927402,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "anova",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V12",
+      "V3",
+      "V10"
+    ],
+    "ap": 0.7525978917089189,
+    "auc": 0.9387773255634694,
+    "seconds": 0.049183416878804564,
+    "runtimes": [
+      0.055090416921302676,
+      0.04327641683630645
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "sklearn_mi",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V12",
+      "V10",
+      "V11"
+    ],
+    "ap": 0.7510403914641332,
+    "auc": 0.9391941849350969,
+    "seconds": 6.855408584000543,
+    "runtimes": [
+      6.884184208931401,
+      6.826632959069684
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "extra_trees",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 5,
+    "features": [
+      "V12",
+      "V17",
+      "V14",
+      "V16",
+      "V10"
+    ],
+    "ap": 0.7586538147667905,
+    "auc": 0.9262425615885055,
+    "seconds": 1.6030224789865315,
+    "runtimes": [
+      1.5715702080633491,
+      1.6344747499097139
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "quick_060",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 3,
+    "features": [
+      "V10",
+      "V14",
+      "V12"
+    ],
+    "ap": 0.7368522082233393,
+    "auc": 0.9470309561249345,
+    "seconds": 1.1716312915086746,
+    "runtimes": [
+      1.1765871669631451,
+      1.166675416054204
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "V10",
+      "V14",
+      "V12"
+    ],
+    "winner": null,
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.7761801865362178,
+    "windows": 2,
+    "n_eliminated": 0,
+    "n_subsets": 19
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "quick_070",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 5,
+    "features": [
+      "V14",
+      "V12",
+      "V10",
+      "V3",
+      "V11"
+    ],
+    "ap": 0.7222662329441326,
+    "auc": 0.9523001264144544,
+    "seconds": 0.7911003335611895,
+    "runtimes": [
+      0.7825148750562221,
+      0.7996857920661569
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "V14",
+      "V12",
+      "V10",
+      "V3",
+      "V11"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.7493766960055168,
+    "windows": 2,
+    "n_eliminated": 0,
+    "n_subsets": 5
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "tournament_060",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V12",
+      "V10",
+      "V11"
+    ],
+    "ap": 0.7510403914641332,
+    "auc": 0.9391941849350969,
+    "seconds": 19.60380104149226,
+    "runtimes": [
+      19.305798124987632,
+      19.90180395799689
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "V17",
+      "V14",
+      "V12",
+      "V10",
+      "V11"
+    ],
+    "winner": "sklearn_mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.82821605523891,
+    "windows": 2,
+    "n_eliminated": 0,
+    "n_subsets": 12
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "tournament_070",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V12",
+      "V10",
+      "V11"
+    ],
+    "ap": 0.7510403914641332,
+    "auc": 0.9391941849350969,
+    "seconds": 21.61510668741539,
+    "runtimes": [
+      21.22059275000356,
+      22.00962062482722
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "V17",
+      "V14",
+      "V12",
+      "V10",
+      "V11"
+    ],
+    "winner": "sklearn_mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.82821605523891,
+    "windows": 2,
+    "n_eliminated": 0,
+    "n_subsets": 12
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "elimination_070",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V12",
+      "V10",
+      "V11"
+    ],
+    "ap": 0.7510403914641332,
+    "auc": 0.9391941849350969,
+    "seconds": 17.442742750048637,
+    "runtimes": [
+      17.601765583036467,
+      17.283719917060807
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "V17",
+      "V14",
+      "V12",
+      "V10",
+      "V11"
+    ],
+    "winner": "sklearn_mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.82821605523891,
+    "windows": 2,
+    "n_eliminated": 3,
+    "n_subsets": 10
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 2,
+    "method": "all",
+    "train_n": 170888,
+    "test_n": 56957,
+    "positives": 57,
+    "k": 29,
+    "features": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "Amount"
+    ],
+    "ap": 0.7779255569112562,
+    "auc": 0.974849381802485,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "prior",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 0,
+    "features": [],
+    "ap": 0.001316667251852112,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "anova",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V12",
+      "V10",
+      "V16"
+    ],
+    "ap": 0.754767271360817,
+    "auc": 0.9610284716484727,
+    "seconds": 0.08515458286274225,
+    "runtimes": [
+      0.10315745789557695,
+      0.06715170782990754
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "sklearn_mi",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 5,
+    "features": [
+      "V17",
+      "V14",
+      "V10",
+      "V12",
+      "V11"
+    ],
+    "ap": 0.762582448334104,
+    "auc": 0.9607642050614962,
+    "seconds": 10.607514103874564,
+    "runtimes": [
+      10.116891499841586,
+      11.098136707907543
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "extra_trees",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 5,
+    "features": [
+      "V14",
+      "V17",
+      "V12",
+      "V10",
+      "V16"
+    ],
+    "ap": 0.754767271360817,
+    "auc": 0.9610284716484727,
+    "seconds": 2.9176868335343897,
+    "runtimes": [
+      2.8733957919757813,
+      2.961977875092998
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "quick_060",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 2,
+    "features": [
+      "V12",
+      "V16"
+    ],
+    "ap": 0.6757606760298128,
+    "auc": 0.9265483033616351,
+    "seconds": 1.6031788539839908,
+    "runtimes": [
+      1.5700105000287294,
+      1.6363472079392523
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "V12",
+      "V16"
+    ],
+    "winner": null,
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.6203934912989787,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 23
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "quick_070",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 5,
+    "features": [
+      "V14",
+      "V12",
+      "V17",
+      "V16",
+      "V10"
+    ],
+    "ap": 0.754767271360817,
+    "auc": 0.9610284716484727,
+    "seconds": 0.9110474165063351,
+    "runtimes": [
+      0.8977757499087602,
+      0.9243190831039101
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "V14",
+      "V12",
+      "V17",
+      "V16",
+      "V10"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.700445290288652,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 5
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "tournament_060",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 5,
+    "features": [
+      "V14",
+      "V12",
+      "V17",
+      "V16",
+      "V7"
+    ],
+    "ap": 0.7889144589615482,
+    "auc": 0.9750806569749386,
+    "seconds": 38.98900741653051,
+    "runtimes": [
+      37.782023166073486,
+      40.19599166698754
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "V14",
+      "V12",
+      "V17",
+      "V16",
+      "V7"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.7212290105600668,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 17
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "tournament_070",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 5,
+    "features": [
+      "V14",
+      "V12",
+      "V17",
+      "V16",
+      "V7"
+    ],
+    "ap": 0.7889144589615482,
+    "auc": 0.9750806569749386,
+    "seconds": 36.05682097945828,
+    "runtimes": [
+      37.734528000000864,
+      34.379113958915696
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "V14",
+      "V12",
+      "V17",
+      "V16",
+      "V7"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.7212290105600668,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 17
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "elimination_070",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 5,
+    "features": [
+      "V14",
+      "V12",
+      "V17",
+      "V16",
+      "V7"
+    ],
+    "ap": 0.7889144589615482,
+    "auc": 0.9750806569749386,
+    "seconds": 18.552736062090844,
+    "runtimes": [
+      18.644109833054245,
+      18.461362291127443
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "V14",
+      "V12",
+      "V17",
+      "V16",
+      "V7"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.7212290105600668,
+    "windows": 3,
+    "n_eliminated": 4,
+    "n_subsets": 12
+  },
+  {
+    "dataset": "creditcard",
+    "fold": 3,
+    "method": "all",
+    "train_n": 227845,
+    "test_n": 56962,
+    "positives": 75,
+    "k": 29,
+    "features": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "Amount"
+    ],
+    "ap": 0.7917320431903105,
+    "auc": 0.9917110529060535,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "prior",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 0,
+    "features": [],
+    "ap": 0.058110472381904525,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "anova",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 5,
+    "features": [
+      "contact",
+      "month",
+      "cons.conf.idx",
+      "euribor3m",
+      "emp.var.rate"
+    ],
+    "ap": 0.058131920061646816,
+    "auc": 0.47983895934179915,
+    "seconds": 0.011481896042823792,
+    "runtimes": [
+      0.012605750001966953,
+      0.01035804208368063
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "sklearn_mi",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 5,
+    "features": [
+      "emp.var.rate",
+      "nr.employed",
+      "cons.price.idx",
+      "contact",
+      "euribor3m"
+    ],
+    "ap": 0.06970097540508044,
+    "auc": 0.5650360016035586,
+    "seconds": 0.18662066652905196,
+    "runtimes": [
+      0.18358154105953872,
+      0.1896597919985652
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "extra_trees",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 5,
+    "features": [
+      "job",
+      "education",
+      "day_of_week",
+      "marital",
+      "euribor3m"
+    ],
+    "ap": 0.05071071832386878,
+    "auc": 0.44677554886930565,
+    "seconds": 0.214784458396025,
+    "runtimes": [
+      0.21532812481746078,
+      0.21424079197458923
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "quick_060",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 2,
+    "features": [
+      "month",
+      "job"
+    ],
+    "ap": 0.059159616238429504,
+    "auc": 0.501962219359404,
+    "seconds": 0.3103418964892626,
+    "runtimes": [
+      0.3133098338730633,
+      0.30737395910546184
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "month",
+      "job"
+    ],
+    "winner": null,
+    "fallback": true,
+    "audit_status": "unstable_gain",
+    "audit_gain": 0.003560903747408195,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 16
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "quick_070",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 5,
+    "features": [
+      "euribor3m",
+      "age",
+      "job",
+      "education",
+      "campaign"
+    ],
+    "ap": 0.051060436662535506,
+    "auc": 0.4605340535080698,
+    "seconds": 0.19690981251187623,
+    "runtimes": [
+      0.19595520896837115,
+      0.1978644160553813
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "euribor3m",
+      "age",
+      "job",
+      "education",
+      "campaign"
+    ],
+    "winner": "jmi",
+    "fallback": true,
+    "audit_status": "unstable_gain",
+    "audit_gain": 0.0011818242744067592,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 6
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "tournament_060",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 5,
+    "features": [
+      "euribor3m",
+      "age",
+      "job",
+      "campaign",
+      "education"
+    ],
+    "ap": 0.051060436662535506,
+    "auc": 0.4605340535080698,
+    "seconds": 1.7634579164441675,
+    "runtimes": [
+      1.7676313749980181,
+      1.7592844578903168
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "euribor3m",
+      "age",
+      "job",
+      "campaign",
+      "education"
+    ],
+    "winner": "jmi",
+    "fallback": true,
+    "audit_status": "no_gain",
+    "audit_gain": -0.0020104116041567144,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 21
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "tournament_070",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 5,
+    "features": [
+      "euribor3m",
+      "age",
+      "job",
+      "campaign",
+      "education"
+    ],
+    "ap": 0.051060436662535506,
+    "auc": 0.4605340535080698,
+    "seconds": 1.6411505211144686,
+    "runtimes": [
+      1.6314658750779927,
+      1.6508351671509445
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "euribor3m",
+      "age",
+      "job",
+      "campaign",
+      "education"
+    ],
+    "winner": "jmi",
+    "fallback": true,
+    "audit_status": "no_gain",
+    "audit_gain": -0.0020104116041567144,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 21
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "elimination_070",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 5,
+    "features": [
+      "job",
+      "education",
+      "day_of_week",
+      "housing",
+      "marital"
+    ],
+    "ap": 0.05690676338060654,
+    "auc": 0.48130413258747884,
+    "seconds": 1.0755123535636812,
+    "runtimes": [
+      1.0777330410201102,
+      1.0732916661072522
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "job",
+      "education",
+      "day_of_week",
+      "housing",
+      "marital"
+    ],
+    "winner": "extra_trees",
+    "fallback": true,
+    "audit_status": "no_gain",
+    "audit_gain": -0.001379364842874417,
+    "windows": 3,
+    "n_eliminated": 4,
+    "n_subsets": 14
+  },
+  {
+    "dataset": "bank",
+    "fold": 1,
+    "method": "all",
+    "train_n": 16730,
+    "test_n": 8002,
+    "positives": 465,
+    "k": 19,
+    "features": [
+      "age",
+      "job",
+      "marital",
+      "education",
+      "default",
+      "housing",
+      "loan",
+      "contact",
+      "month",
+      "day_of_week",
+      "campaign",
+      "pdays",
+      "previous",
+      "poutcome",
+      "emp.var.rate",
+      "cons.price.idx",
+      "cons.conf.idx",
+      "euribor3m",
+      "nr.employed"
+    ],
+    "ap": 0.05007972441555521,
+    "auc": 0.4402464686756803,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "prior",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 0,
+    "features": [],
+    "ap": 0.10971223021582734,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "anova",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 5,
+    "features": [
+      "month",
+      "contact",
+      "cons.conf.idx",
+      "nr.employed",
+      "cons.price.idx"
+    ],
+    "ap": 0.17666837622381093,
+    "auc": 0.6760002943828081,
+    "seconds": 0.01549741707276553,
+    "runtimes": [
+      0.016917417058721185,
+      0.014077417086809874
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "sklearn_mi",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 5,
+    "features": [
+      "nr.employed",
+      "cons.price.idx",
+      "emp.var.rate",
+      "pdays",
+      "euribor3m"
+    ],
+    "ap": 0.16231351798494328,
+    "auc": 0.6235230998509687,
+    "seconds": 0.2742662919918075,
+    "runtimes": [
+      0.2762393751181662,
+      0.27229320886544883
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "extra_trees",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 5,
+    "features": [
+      "job",
+      "education",
+      "day_of_week",
+      "euribor3m",
+      "marital"
+    ],
+    "ap": 0.10191950369470797,
+    "auc": 0.46888351640264214,
+    "seconds": 0.29922181263100356,
+    "runtimes": [
+      0.2994575840421021,
+      0.298986041219905
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "quick_060",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 2,
+    "features": [
+      "euribor3m",
+      "cons.conf.idx"
+    ],
+    "ap": 0.13679437731130464,
+    "auc": 0.607064083457526,
+    "seconds": 0.5246491669677198,
+    "runtimes": [
+      0.5390919998753816,
+      0.510206334060058
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "euribor3m",
+      "cons.conf.idx"
+    ],
+    "winner": null,
+    "fallback": true,
+    "audit_status": "no_gain",
+    "audit_gain": -0.007668195927023162,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 22
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "quick_070",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 5,
+    "features": [
+      "contact",
+      "euribor3m",
+      "cons.price.idx",
+      "age",
+      "housing"
+    ],
+    "ap": 0.13997658190572182,
+    "auc": 0.5874661367776122,
+    "seconds": 0.19906327046919614,
+    "runtimes": [
+      0.19847762491554022,
+      0.19964891602285206
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "contact",
+      "euribor3m",
+      "cons.price.idx",
+      "age",
+      "housing"
+    ],
+    "winner": "mrmr",
+    "fallback": true,
+    "audit_status": "no_gain",
+    "audit_gain": -0.012246641138366515,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 5
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "tournament_060",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 5,
+    "features": [
+      "contact",
+      "euribor3m",
+      "month",
+      "age",
+      "loan"
+    ],
+    "ap": 0.21646226027402754,
+    "auc": 0.6951726371179925,
+    "seconds": 2.5405527498805895,
+    "runtimes": [
+      2.55190529092215,
+      2.529200208839029
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "contact",
+      "euribor3m",
+      "month",
+      "age",
+      "loan"
+    ],
+    "winner": "mrmr",
+    "fallback": true,
+    "audit_status": "no_gain",
+    "audit_gain": -0.012267753611917231,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 21
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "tournament_070",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 5,
+    "features": [
+      "contact",
+      "euribor3m",
+      "month",
+      "age",
+      "loan"
+    ],
+    "ap": 0.21646226027402754,
+    "auc": 0.6951726371179925,
+    "seconds": 2.3726058750180528,
+    "runtimes": [
+      2.370110583025962,
+      2.3751011670101434
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "contact",
+      "euribor3m",
+      "month",
+      "age",
+      "loan"
+    ],
+    "winner": "mrmr",
+    "fallback": true,
+    "audit_status": "no_gain",
+    "audit_gain": -0.012267753611917231,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 21
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "elimination_070",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 5,
+    "features": [
+      "contact",
+      "euribor3m",
+      "month",
+      "age",
+      "loan"
+    ],
+    "ap": 0.21646226027402754,
+    "auc": 0.6951726371179925,
+    "seconds": 1.025233291555196,
+    "runtimes": [
+      1.0199512080289423,
+      1.0305153750814497
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "contact",
+      "euribor3m",
+      "month",
+      "age",
+      "loan"
+    ],
+    "winner": "mrmr",
+    "fallback": true,
+    "audit_status": "no_gain",
+    "audit_gain": -0.012267753611917231,
+    "windows": 3,
+    "n_eliminated": 4,
+    "n_subsets": 14
+  },
+  {
+    "dataset": "bank",
+    "fold": 2,
+    "method": "all",
+    "train_n": 24732,
+    "test_n": 8340,
+    "positives": 915,
+    "k": 19,
+    "features": [
+      "age",
+      "job",
+      "marital",
+      "education",
+      "default",
+      "housing",
+      "loan",
+      "contact",
+      "month",
+      "day_of_week",
+      "campaign",
+      "pdays",
+      "previous",
+      "poutcome",
+      "emp.var.rate",
+      "cons.price.idx",
+      "cons.conf.idx",
+      "euribor3m",
+      "nr.employed"
+    ],
+    "ap": 0.2102646084717556,
+    "auc": 0.6724650512410075,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "prior",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 0,
+    "features": [],
+    "ap": 0.31246919664859535,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "anova",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 5,
+    "features": [
+      "month",
+      "euribor3m",
+      "emp.var.rate",
+      "cons.conf.idx",
+      "nr.employed"
+    ],
+    "ap": 0.43421846935939684,
+    "auc": 0.6892873093404791,
+    "seconds": 0.021472874912433326,
+    "runtimes": [
+      0.023682541912421584,
+      0.01926320791244507
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "sklearn_mi",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 5,
+    "features": [
+      "euribor3m",
+      "cons.price.idx",
+      "cons.conf.idx",
+      "month",
+      "nr.employed"
+    ],
+    "ap": 0.42972199292040053,
+    "auc": 0.6912676455457187,
+    "seconds": 0.3765383125282824,
+    "runtimes": [
+      0.3734115830156952,
+      0.3796650420408696
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "extra_trees",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 5,
+    "features": [
+      "job",
+      "day_of_week",
+      "education",
+      "month",
+      "euribor3m"
+    ],
+    "ap": 0.45069228461387273,
+    "auc": 0.6659003185667606,
+    "seconds": 0.4286752085899934,
+    "runtimes": [
+      0.4256407921202481,
+      0.43170962505973876
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "quick_060",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 1,
+    "features": [
+      "age"
+    ],
+    "ap": 0.36274191678239576,
+    "auc": 0.5421139886706692,
+    "seconds": 0.32641102059278637,
+    "runtimes": [
+      0.32043112511746585,
+      0.3323909160681069
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "age"
+    ],
+    "winner": null,
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.03710446541627063,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 13
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "quick_070",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 5,
+    "features": [
+      "euribor3m",
+      "age",
+      "job",
+      "cons.conf.idx",
+      "contact"
+    ],
+    "ap": 0.44116554749413595,
+    "auc": 0.6933825670205669,
+    "seconds": 0.22594508295878768,
+    "runtimes": [
+      0.23065429087728262,
+      0.22123587504029274
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "euribor3m",
+      "age",
+      "job",
+      "cons.conf.idx",
+      "contact"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.02437595317734731,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 5
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "tournament_060",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 5,
+    "features": [
+      "month",
+      "euribor3m",
+      "contact",
+      "age",
+      "education"
+    ],
+    "ap": 0.43882458147705705,
+    "auc": 0.656080363906697,
+    "seconds": 3.431574229034595,
+    "runtimes": [
+      3.481323374900967,
+      3.3818250831682235
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "month",
+      "euribor3m",
+      "contact",
+      "age",
+      "education"
+    ],
+    "winner": "mrmr",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.06449274028167609,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 21
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "tournament_070",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 5,
+    "features": [
+      "month",
+      "euribor3m",
+      "contact",
+      "age",
+      "education"
+    ],
+    "ap": 0.43882458147705705,
+    "auc": 0.656080363906697,
+    "seconds": 3.1590739166131243,
+    "runtimes": [
+      3.180781708098948,
+      3.1373661251273006
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "month",
+      "euribor3m",
+      "contact",
+      "age",
+      "education"
+    ],
+    "winner": "mrmr",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.06449274028167609,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 21
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "elimination_070",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 5,
+    "features": [
+      "month",
+      "cons.price.idx",
+      "cons.conf.idx",
+      "emp.var.rate",
+      "nr.employed"
+    ],
+    "ap": 0.4601481625198717,
+    "auc": 0.7160833460533903,
+    "seconds": 1.347218208014965,
+    "runtimes": [
+      1.3228479160461575,
+      1.3715884999837726
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "month",
+      "cons.price.idx",
+      "cons.conf.idx",
+      "emp.var.rate",
+      "nr.employed"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.05495267075780036,
+    "windows": 3,
+    "n_eliminated": 4,
+    "n_subsets": 14
+  },
+  {
+    "dataset": "bank",
+    "fold": 3,
+    "method": "all",
+    "train_n": 33072,
+    "test_n": 8116,
+    "positives": 2536,
+    "k": 19,
+    "features": [
+      "age",
+      "job",
+      "marital",
+      "education",
+      "default",
+      "housing",
+      "loan",
+      "contact",
+      "month",
+      "day_of_week",
+      "campaign",
+      "pdays",
+      "previous",
+      "poutcome",
+      "emp.var.rate",
+      "cons.price.idx",
+      "cons.conf.idx",
+      "euribor3m",
+      "nr.employed"
+    ],
+    "ap": 0.5601086050494364,
+    "auc": 0.7529345524801284,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "prior",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 0,
+    "features": [],
+    "ap": 0.40906084656084657,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "anova",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "period",
+      "vicprice_lag1",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.7244799416982336,
+    "auc": 0.7784126462810066,
+    "seconds": 0.0021530414232984185,
+    "runtimes": [
+      0.0022400410380214453,
+      0.0020660418085753918
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "sklearn_mi",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "transfer_lag1"
+    ],
+    "ap": 0.7154340417492278,
+    "auc": 0.762507784119677,
+    "seconds": 0.12054354208521545,
+    "runtimes": [
+      0.12154895905405283,
+      0.11953812511637807
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "extra_trees",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day",
+      "vicprice_lag1"
+    ],
+    "ap": 0.7279152824779734,
+    "auc": 0.7733239720325107,
+    "seconds": 0.11992883414495736,
+    "runtimes": [
+      0.12051208410412073,
+      0.119345584185794
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "quick_060",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.7046706273394248,
+    "auc": 0.7397205764297383,
+    "seconds": 0.24420152103994042,
+    "runtimes": [
+      0.25006037508137524,
+      0.2383426669985056
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1"
+    ],
+    "winner": null,
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.34868324464462175,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 10
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "quick_070",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "ap": 0.7186565016383961,
+    "auc": 0.7594895638133448,
+    "seconds": 0.07427260396070778,
+    "runtimes": [
+      0.07358474982902408,
+      0.07496045809239149
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.35956941845300217,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 2
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "tournament_060",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "ap": 0.7186565016383961,
+    "auc": 0.7594895638133448,
+    "seconds": 0.9370989796007052,
+    "runtimes": [
+      0.9291206251364201,
+      0.9450773340649903
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.37092898723416134,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 6
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "tournament_070",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "ap": 0.7186565016383961,
+    "auc": 0.7594895638133448,
+    "seconds": 0.8595399170881137,
+    "runtimes": [
+      0.8494031250011176,
+      0.8696767091751099
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.37092898723416134,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 6
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "elimination_070",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "ap": 0.7186565016383961,
+    "auc": 0.7594895638133448,
+    "seconds": 0.8765870624920353,
+    "runtimes": [
+      0.8668696249369532,
+      0.8863045000471175
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.37092898723416134,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 6
+  },
+  {
+    "dataset": "electricity",
+    "fold": 1,
+    "method": "all",
+    "train_n": 18143,
+    "test_n": 9072,
+    "positives": 3711,
+    "k": 7,
+    "features": [
+      "day",
+      "period",
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1",
+      "transfer_lag1"
+    ],
+    "ap": 0.7255429066552899,
+    "auc": 0.7728141370118661,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "prior",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 0,
+    "features": [],
+    "ap": 0.38701499118165783,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "anova",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1",
+      "period"
+    ],
+    "ap": 0.5383035623823027,
+    "auc": 0.669796484662917,
+    "seconds": 0.0029777915915474296,
+    "runtimes": [
+      0.003136583138257265,
+      0.002819000044837594
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "sklearn_mi",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.5383035623823027,
+    "auc": 0.669796484662917,
+    "seconds": 0.18554358347319067,
+    "runtimes": [
+      0.1840821250807494,
+      0.18700504186563194
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "extra_trees",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day",
+      "vicprice_lag1"
+    ],
+    "ap": 0.6056238875079946,
+    "auc": 0.7141638135669481,
+    "seconds": 0.19438516639638692,
+    "runtimes": [
+      0.19549283292144537,
+      0.19327749987132847
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "quick_060",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 3,
+    "features": [
+      "nswprice_lag1",
+      "day",
+      "nswdemand_lag1"
+    ],
+    "ap": 0.5452283776190321,
+    "auc": 0.6648710239470872,
+    "seconds": 0.24511939589865506,
+    "runtimes": [
+      0.2516816249117255,
+      0.2385571668855846
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "nswprice_lag1",
+      "day",
+      "nswdemand_lag1"
+    ],
+    "winner": null,
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.3182493484762396,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 8
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "quick_070",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "ap": 0.5696205520216093,
+    "auc": 0.6808794883150655,
+    "seconds": 0.08845304197166115,
+    "runtimes": [
+      0.09116216702386737,
+      0.08574391691945493
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.32039647840153734,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 2
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "tournament_060",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.5383035623823027,
+    "auc": 0.669796484662917,
+    "seconds": 1.491855270578526,
+    "runtimes": [
+      1.4915840001776814,
+      1.4921265409793705
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.3180145587170092,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 12
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "tournament_070",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.5383035623823027,
+    "auc": 0.669796484662917,
+    "seconds": 1.3603519588941708,
+    "runtimes": [
+      1.3698364589363337,
+      1.350867458852008
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.3180145587170092,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 12
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "elimination_070",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "period",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.5383035623823027,
+    "auc": 0.669796484662917,
+    "seconds": 1.3044194165850058,
+    "runtimes": [
+      1.3139634581748396,
+      1.294875374995172
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "period",
+      "vicdemand_lag1"
+    ],
+    "winner": "anova",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.3180145587170092,
+    "windows": 3,
+    "n_eliminated": 3,
+    "n_subsets": 11
+  },
+  {
+    "dataset": "electricity",
+    "fold": 2,
+    "method": "all",
+    "train_n": 27215,
+    "test_n": 9072,
+    "positives": 3511,
+    "k": 7,
+    "features": [
+      "day",
+      "period",
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1",
+      "transfer_lag1"
+    ],
+    "ap": 0.5906491476199176,
+    "auc": 0.7011841838461709,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "prior",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 0,
+    "features": [],
+    "ap": 0.4521276595744681,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "anova",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "vicdemand_lag1",
+      "period",
+      "transfer_lag1"
+    ],
+    "ap": 0.7782895003499843,
+    "auc": 0.8243996238260677,
+    "seconds": 0.003789750044234097,
+    "runtimes": [
+      0.004072959069162607,
+      0.003506541019305587
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "sklearn_mi",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.7766128025066803,
+    "auc": 0.8242193696855765,
+    "seconds": 0.2663917704485357,
+    "runtimes": [
+      0.2667399998754263,
+      0.26604354102164507
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "extra_trees",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.7833606000587804,
+    "auc": 0.8331443540199251,
+    "seconds": 0.24837985401973128,
+    "runtimes": [
+      0.24858883302658796,
+      0.2481708750128746
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "quick_060",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 4,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.7736302494331966,
+    "auc": 0.8269596936671109,
+    "seconds": 0.3448243545135483,
+    "runtimes": [
+      0.3337995840702206,
+      0.35584912495687604
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicdemand_lag1"
+    ],
+    "winner": null,
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.12766356059955108,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 12
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "quick_070",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "day"
+    ],
+    "ap": 0.8060283727747165,
+    "auc": 0.8359668483089029,
+    "seconds": 0.12111029168590903,
+    "runtimes": [
+      0.12056816718541086,
+      0.12165241618640721
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "day"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.16728887270005421,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 3
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "tournament_060",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.7833606000587804,
+    "auc": 0.8331443540199251,
+    "seconds": 1.9017724165460095,
+    "runtimes": [
+      1.9515727499965578,
+      1.8519720830954611
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day",
+      "vicdemand_lag1"
+    ],
+    "winner": "extra_trees",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.16474672310571759,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 9
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "tournament_070",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.7833606000587804,
+    "auc": 0.8331443540199251,
+    "seconds": 1.703071666881442,
+    "runtimes": [
+      1.6956120838876814,
+      1.7105312498752028
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "day",
+      "vicdemand_lag1"
+    ],
+    "winner": "extra_trees",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.16474672310571759,
+    "windows": 3,
+    "n_eliminated": 0,
+    "n_subsets": 9
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "elimination_070",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 5,
+    "features": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1"
+    ],
+    "ap": 0.7766128025066803,
+    "auc": 0.8242193696855765,
+    "seconds": 1.0584381249500439,
+    "runtimes": [
+      1.059152791975066,
+      1.0577234579250216
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "nswprice_lag1",
+      "period",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1"
+    ],
+    "winner": "mi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.1727973710778784,
+    "windows": 3,
+    "n_eliminated": 2,
+    "n_subsets": 7
+  },
+  {
+    "dataset": "electricity",
+    "fold": 3,
+    "method": "all",
+    "train_n": 36287,
+    "test_n": 9024,
+    "positives": 4080,
+    "k": 7,
+    "features": [
+      "day",
+      "period",
+      "nswprice_lag1",
+      "nswdemand_lag1",
+      "vicprice_lag1",
+      "vicdemand_lag1",
+      "transfer_lag1"
+    ],
+    "ap": 0.7863852632113257,
+    "auc": 0.8319365620439114,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "prior",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 0,
+    "features": [],
+    "ap": 0.03944773175542406,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "anova",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 5,
+    "features": [
+      "T15",
+      "T16",
+      "T14",
+      "T13",
+      "T17"
+    ],
+    "ap": 0.14658182826336577,
+    "auc": 0.7864989733059549,
+    "seconds": 0.009479541564360261,
+    "runtimes": [
+      0.009803667198866606,
+      0.009155415929853916
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "sklearn_mi",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 5,
+    "features": [
+      "T15",
+      "T16",
+      "T_PK",
+      "T18",
+      "T13"
+    ],
+    "ap": 0.1235397047983741,
+    "auc": 0.7812628336755647,
+    "seconds": 0.09036852058488876,
+    "runtimes": [
+      0.0876448331400752,
+      0.0930922080297023
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "extra_trees",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 5,
+    "features": [
+      "T_PK",
+      "V85",
+      "T13",
+      "WSR1",
+      "T19"
+    ],
+    "ap": 0.19329682210322258,
+    "auc": 0.87782340862423,
+    "seconds": 0.058145645540207624,
+    "runtimes": [
+      0.05639400007203221,
+      0.059897291008383036
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "quick_060",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 1,
+    "features": [
+      "T14"
+    ],
+    "ap": 0.11614323284604815,
+    "auc": 0.7986139630390143,
+    "seconds": 0.3303373334929347,
+    "runtimes": [
+      0.3335442498791963,
+      0.3271304171066731
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "T14"
+    ],
+    "winner": null,
+    "fallback": true,
+    "audit_status": "unstable_gain",
+    "audit_gain": 0.03412967176796458,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 14
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "quick_070",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 5,
+    "features": [
+      "T12",
+      "WSR_AV",
+      "RH85",
+      "RH50",
+      "T6"
+    ],
+    "ap": 0.17430504705635355,
+    "auc": 0.8119096509240247,
+    "seconds": 0.15954572893679142,
+    "runtimes": [
+      0.15755645791068673,
+      0.1615349999628961
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "T12",
+      "WSR_AV",
+      "RH85",
+      "RH50",
+      "T6"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.35508152987383323,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 6
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "tournament_060",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 5,
+    "features": [
+      "T13",
+      "KI",
+      "V85",
+      "T7",
+      "WSR10"
+    ],
+    "ap": 0.3721948274715392,
+    "auc": 0.8825462012320329,
+    "seconds": 0.40826610394287854,
+    "runtimes": [
+      0.4129623749759048,
+      0.40356983290985227
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "T13",
+      "KI",
+      "V85",
+      "T7",
+      "WSR10"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.35691319414314193,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 7
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "tournament_070",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 5,
+    "features": [
+      "T13",
+      "KI",
+      "V85",
+      "T7",
+      "WSR10"
+    ],
+    "ap": 0.3721948274715392,
+    "auc": 0.8825462012320329,
+    "seconds": 0.3601460619829595,
+    "runtimes": [
+      0.3656140409875661,
+      0.3546780829783529
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "T13",
+      "KI",
+      "V85",
+      "T7",
+      "WSR10"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.35691319414314193,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 7
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "elimination_070",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 5,
+    "features": [
+      "T13",
+      "KI",
+      "V85",
+      "T7",
+      "WSR10"
+    ],
+    "ap": 0.3721948274715392,
+    "auc": 0.8825462012320329,
+    "seconds": 0.3723485000664368,
+    "runtimes": [
+      0.36385254212655127,
+      0.3808444580063224
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "T13",
+      "KI",
+      "V85",
+      "T7",
+      "WSR10"
+    ],
+    "winner": "jmi",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.35691319414314193,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 7
+  },
+  {
+    "dataset": "ozone",
+    "fold": 1,
+    "method": "all",
+    "train_n": 1013,
+    "test_n": 507,
+    "positives": 20,
+    "k": 72,
+    "features": [
+      "WSR0",
+      "WSR1",
+      "WSR2",
+      "WSR3",
+      "WSR4",
+      "WSR5",
+      "WSR6",
+      "WSR7",
+      "WSR8",
+      "WSR9",
+      "WSR10",
+      "WSR11",
+      "WSR12",
+      "WSR13",
+      "WSR14",
+      "WSR15",
+      "WSR16",
+      "WSR17",
+      "WSR18",
+      "WSR19",
+      "WSR20",
+      "WSR21",
+      "WSR22",
+      "WSR23",
+      "WSR_PK",
+      "WSR_AV",
+      "T0",
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7",
+      "T8",
+      "T9",
+      "T10",
+      "T11",
+      "T12",
+      "T13",
+      "T14",
+      "T15",
+      "T16",
+      "T17",
+      "T18",
+      "T19",
+      "T20",
+      "T21",
+      "T22",
+      "T23",
+      "T_PK",
+      "T_AV",
+      "T85",
+      "RH85",
+      "U85",
+      "V85",
+      "HT85",
+      "T70",
+      "RH70",
+      "U70",
+      "V70",
+      "HT70",
+      "T50",
+      "RH50",
+      "U50",
+      "V50",
+      "HT50",
+      "KI",
+      "TT",
+      "SLP",
+      "SLP_",
+      "Precp"
+    ],
+    "ap": 0.44234896773279986,
+    "auc": 0.8888090349075974,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "prior",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 0,
+    "features": [],
+    "ap": 0.04142011834319527,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "anova",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 5,
+    "features": [
+      "T15",
+      "T16",
+      "T14",
+      "T17",
+      "T13"
+    ],
+    "ap": 0.13286817635469259,
+    "auc": 0.660885753478346,
+    "seconds": 0.010580271133221686,
+    "runtimes": [
+      0.010324125178158283,
+      0.010836417088285089
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "sklearn_mi",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 5,
+    "features": [
+      "T15",
+      "T16",
+      "T13",
+      "T_PK",
+      "T17"
+    ],
+    "ap": 0.1395354606788461,
+    "auc": 0.6628453850676073,
+    "seconds": 0.1241731874179095,
+    "runtimes": [
+      0.12564358278177679,
+      0.12270279205404222
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "extra_trees",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 5,
+    "features": [
+      "T_PK",
+      "T13",
+      "T11",
+      "WSR11",
+      "T19"
+    ],
+    "ap": 0.13792144697683506,
+    "auc": 0.6613756613756614,
+    "seconds": 0.06668510450981557,
+    "runtimes": [
+      0.07434991700574756,
+      0.05902029201388359
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "quick_060",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 2,
+    "features": [
+      "T15",
+      "T12"
+    ],
+    "ap": 0.1459437906292406,
+    "auc": 0.6736233588085441,
+    "seconds": 0.4074399374658242,
+    "runtimes": [
+      0.41500425012782216,
+      0.3998756248038262
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "T15",
+      "T12"
+    ],
+    "winner": null,
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.07395224221400415,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 18
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "quick_070",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 5,
+    "features": [
+      "T14",
+      "WSR10",
+      "T11",
+      "WSR_AV",
+      "T16"
+    ],
+    "ap": 0.22143923803435203,
+    "auc": 0.6936116010190084,
+    "seconds": 0.16076543752569705,
+    "runtimes": [
+      0.16221300000324845,
+      0.15931787504814565
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "T14",
+      "WSR10",
+      "T11",
+      "WSR_AV",
+      "T16"
+    ],
+    "winner": "mrmr",
+    "fallback": true,
+    "audit_status": "unstable_gain",
+    "audit_gain": 0.17237381689136944,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 6
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "tournament_060",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 5,
+    "features": [
+      "T14",
+      "WSR12",
+      "T17",
+      "WSR_AV",
+      "T13"
+    ],
+    "ap": 0.15712786541980722,
+    "auc": 0.6930237115422301,
+    "seconds": 0.4719478959450498,
+    "runtimes": [
+      0.46266258391551673,
+      0.4812332079745829
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "T14",
+      "WSR12",
+      "T17",
+      "WSR_AV",
+      "T13"
+    ],
+    "winner": "mrmr",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.20947441185741783,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 7
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "tournament_070",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 5,
+    "features": [
+      "T14",
+      "WSR12",
+      "T17",
+      "WSR_AV",
+      "T13"
+    ],
+    "ap": 0.15712786541980722,
+    "auc": 0.6930237115422301,
+    "seconds": 0.41851291654165834,
+    "runtimes": [
+      0.4189179160166532,
+      0.4181079170666635
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "T14",
+      "WSR12",
+      "T17",
+      "WSR_AV",
+      "T13"
+    ],
+    "winner": "mrmr",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.20947441185741783,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 7
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "elimination_070",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 5,
+    "features": [
+      "T14",
+      "WSR12",
+      "T17",
+      "WSR_AV",
+      "T13"
+    ],
+    "ap": 0.15712786541980722,
+    "auc": 0.6930237115422301,
+    "seconds": 0.4248776665190235,
+    "runtimes": [
+      0.4295227909460664,
+      0.4202325420919806
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "T14",
+      "WSR12",
+      "T17",
+      "WSR_AV",
+      "T13"
+    ],
+    "winner": "mrmr",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.20947441185741783,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 7
+  },
+  {
+    "dataset": "ozone",
+    "fold": 2,
+    "method": "all",
+    "train_n": 1520,
+    "test_n": 507,
+    "positives": 21,
+    "k": 72,
+    "features": [
+      "WSR0",
+      "WSR1",
+      "WSR2",
+      "WSR3",
+      "WSR4",
+      "WSR5",
+      "WSR6",
+      "WSR7",
+      "WSR8",
+      "WSR9",
+      "WSR10",
+      "WSR11",
+      "WSR12",
+      "WSR13",
+      "WSR14",
+      "WSR15",
+      "WSR16",
+      "WSR17",
+      "WSR18",
+      "WSR19",
+      "WSR20",
+      "WSR21",
+      "WSR22",
+      "WSR23",
+      "WSR_PK",
+      "WSR_AV",
+      "T0",
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7",
+      "T8",
+      "T9",
+      "T10",
+      "T11",
+      "T12",
+      "T13",
+      "T14",
+      "T15",
+      "T16",
+      "T17",
+      "T18",
+      "T19",
+      "T20",
+      "T21",
+      "T22",
+      "T23",
+      "T_PK",
+      "T_AV",
+      "T85",
+      "RH85",
+      "U85",
+      "V85",
+      "HT85",
+      "T70",
+      "RH70",
+      "U70",
+      "V70",
+      "HT70",
+      "T50",
+      "RH50",
+      "U50",
+      "V50",
+      "HT50",
+      "KI",
+      "TT",
+      "SLP",
+      "SLP_",
+      "Precp"
+    ],
+    "ap": 0.2616636315933841,
+    "auc": 0.8106016068979032,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "prior",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 0,
+    "features": [],
+    "ap": 0.03550295857988166,
+    "auc": 0.5,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "anova",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 5,
+    "features": [
+      "T15",
+      "T16",
+      "T14",
+      "T17",
+      "T13"
+    ],
+    "ap": 0.1515611452597952,
+    "auc": 0.8506021358782095,
+    "seconds": 0.010393416974693537,
+    "runtimes": [
+      0.010576084023341537,
+      0.010210749926045537
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "sklearn_mi",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 5,
+    "features": [
+      "T15",
+      "T14",
+      "T_PK",
+      "T13",
+      "T17"
+    ],
+    "ap": 0.15578929242411146,
+    "auc": 0.858782094978414,
+    "seconds": 0.16394731251057237,
+    "runtimes": [
+      0.1673824170138687,
+      0.16051220800727606
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "extra_trees",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 5,
+    "features": [
+      "V85",
+      "T_PK",
+      "T13",
+      "T17",
+      "T14"
+    ],
+    "ap": 0.19383821916336,
+    "auc": 0.8803680981595092,
+    "seconds": 0.07638391642831266,
+    "runtimes": [
+      0.07683441694825888,
+      0.07593341590836644
+    ],
+    "version": "0.6.0"
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "quick_060",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 3,
+    "features": [
+      "T16",
+      "T_PK",
+      "T15"
+    ],
+    "ap": 0.17812021484979146,
+    "auc": 0.8703135650988412,
+    "seconds": 0.36572362552396953,
+    "runtimes": [
+      0.3669594170060009,
+      0.3644878340419382
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "T16",
+      "T_PK",
+      "T15"
+    ],
+    "winner": null,
+    "fallback": false,
+    "audit_status": "accepted",
+    "audit_gain": 0.1045750341016419,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 15
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "quick_070",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 5,
+    "features": [
+      "T14",
+      "WSR21",
+      "V85",
+      "T5",
+      "T16"
+    ],
+    "ap": 0.27163986830176484,
+    "auc": 0.9135423767325607,
+    "seconds": 0.15355689590796828,
+    "runtimes": [
+      0.15096129197627306,
+      0.1561524998396635
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "T14",
+      "WSR21",
+      "V85",
+      "T5",
+      "T16"
+    ],
+    "winner": "jmi",
+    "fallback": true,
+    "audit_status": "unstable_gain",
+    "audit_gain": 0.20711864203612457,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 5
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "tournament_060",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 5,
+    "features": [
+      "T14",
+      "WSR11",
+      "T16",
+      "WSR_AV",
+      "T13"
+    ],
+    "ap": 0.29330907355084057,
+    "auc": 0.9254714837536924,
+    "seconds": 0.6128802289022133,
+    "runtimes": [
+      0.5784353748895228,
+      0.6473250829149038
+    ],
+    "version": "0.6.0",
+    "proposed": [
+      "T14",
+      "WSR11",
+      "T16",
+      "WSR_AV",
+      "T13"
+    ],
+    "winner": "mrmr",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.11175845413897847,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 6
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "tournament_070",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 5,
+    "features": [
+      "T14",
+      "WSR11",
+      "T16",
+      "WSR_AV",
+      "T13"
+    ],
+    "ap": 0.29330907355084057,
+    "auc": 0.9254714837536924,
+    "seconds": 0.47580312460195273,
+    "runtimes": [
+      0.4731340410653502,
+      0.4784722081385553
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "T14",
+      "WSR11",
+      "T16",
+      "WSR_AV",
+      "T13"
+    ],
+    "winner": "mrmr",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.11175845413897847,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 6
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "elimination_070",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 5,
+    "features": [
+      "T14",
+      "WSR11",
+      "T16",
+      "WSR_AV",
+      "T13"
+    ],
+    "ap": 0.29330907355084057,
+    "auc": 0.9254714837536924,
+    "seconds": 0.4751928753685206,
+    "runtimes": [
+      0.47596591687761247,
+      0.47441983385942876
+    ],
+    "version": "0.7.0",
+    "proposed": [
+      "T14",
+      "WSR11",
+      "T16",
+      "WSR_AV",
+      "T13"
+    ],
+    "winner": "mrmr",
+    "fallback": false,
+    "audit_status": "improved",
+    "audit_gain": 0.11175845413897847,
+    "windows": 1,
+    "n_eliminated": 0,
+    "n_subsets": 6
+  },
+  {
+    "dataset": "ozone",
+    "fold": 3,
+    "method": "all",
+    "train_n": 2027,
+    "test_n": 507,
+    "positives": 18,
+    "k": 72,
+    "features": [
+      "WSR0",
+      "WSR1",
+      "WSR2",
+      "WSR3",
+      "WSR4",
+      "WSR5",
+      "WSR6",
+      "WSR7",
+      "WSR8",
+      "WSR9",
+      "WSR10",
+      "WSR11",
+      "WSR12",
+      "WSR13",
+      "WSR14",
+      "WSR15",
+      "WSR16",
+      "WSR17",
+      "WSR18",
+      "WSR19",
+      "WSR20",
+      "WSR21",
+      "WSR22",
+      "WSR23",
+      "WSR_PK",
+      "WSR_AV",
+      "T0",
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7",
+      "T8",
+      "T9",
+      "T10",
+      "T11",
+      "T12",
+      "T13",
+      "T14",
+      "T15",
+      "T16",
+      "T17",
+      "T18",
+      "T19",
+      "T20",
+      "T21",
+      "T22",
+      "T23",
+      "T_PK",
+      "T_AV",
+      "T85",
+      "RH85",
+      "U85",
+      "V85",
+      "HT85",
+      "T70",
+      "RH70",
+      "U70",
+      "V70",
+      "HT70",
+      "T50",
+      "RH50",
+      "U50",
+      "V50",
+      "HT50",
+      "KI",
+      "TT",
+      "SLP",
+      "SLP_",
+      "Precp"
+    ],
+    "ap": 0.3333657955040782,
+    "auc": 0.9343331061122472,
+    "seconds": 0.0,
+    "runtimes": [
+      0,
+      0
+    ],
+    "version": "0.6.0"
+  }
+]
