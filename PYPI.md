@@ -4,7 +4,7 @@ MIFSift ranks candidate features for classification and measures how much they
 add to a baseline. It supports numeric and categorical columns, missing values,
 rare events, frozen binary scores and fitted classifiers. The input must fit in memory.
 
-[User guide](https://github.com/Ramlen/MIFSift#readme) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.7.0/docs/BENCHMARK_070.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.7.0/examples)
+[User guide](https://github.com/Ramlen/MIFSift#readme) · [API reference](https://github.com/Ramlen/MIFSift/blob/v0.8.0/docs/reference/API.md) · [Benchmark on public datasets](https://github.com/Ramlen/MIFSift/blob/v0.8.0/docs/BENCHMARK_080.md) · [Examples](https://github.com/Ramlen/MIFSift/tree/v0.8.0/examples)
 
 ## Install
 
@@ -50,8 +50,11 @@ print(result.audit)
 ```
 
 - `quick_select(df, "event")` returns up to five features for a binary target.
-  The default budgeted tournament compares five fixed proposals at most.
-  Use `budget=1` to `6`, or `strategy="search"` for the 0.6 subset search.
+  The default `strategy="auto"` compares up to seven proposals, including ANOVA,
+  Extra Trees and sklearn mutual information. The last two use a stratified
+  sample of up to 8192 screening rows by default. Use `classic_max_rows=None`
+  to remove this limit. Specify `budget` from 1 to 7 to restrict the pool.
+  Use `strategy="tournament"` for the 0.7 pool or `strategy="search"` for 0.6.
   It assumes chronological row order, screens up to 200,000 rows across three
   disjoint samples, and checks for stable Average Precision gains. Set
   `chronological=False` for independent rows. Pass `return_report=True` to see
@@ -79,6 +82,12 @@ print(result.audit)
   Use `strategy="conditional_tournament"` with `conditional` or `baseline` to
   choose the size and composition of a proposed addition. A failed check
   always retains the baseline.
+- Use `MIFSiftSelector(method="mi", top_k=5)` as the first step of a
+  scikit-learn Pipeline so feature selection is repeated inside each training fold.
+- `method="ks"` compares class distributions on an ordered feature.
+  `method="pair_mi"` searches for joint information beyond marginal signals.
+  `method="permutation"` evaluates a fitted boosting model after shuffling
+  all encoded columns of a feature together on each validation fold.
 - MINERVA supports optional interval penalties and `Config(project_gates=True)`
   for a hard limit on candidate weights. The previous ratio penalty remains the default.
 - The library includes `sklearn_mi`, `anova` and `extra_trees`. Normalized mRMR

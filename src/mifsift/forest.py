@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from copy import copy
+
 import numpy as np
 import pandas as pd
 from scipy import sparse
 from sklearn.ensemble import ExtraTreesClassifier
 
+from .data import sample_rows
 from .inference import deviation_interval, result, stratified, tail
 from .models import _numeric_input
 
@@ -74,6 +77,14 @@ def _matrix(d):
 
 def extra_trees(d):
     """Fit jointly with protected inputs. Permutations test the complete global null."""
+    idx = sample_rows(d.y, d.cfg.classic_max_rows, np.random.default_rng(d.seed))
+    if idx is not None:
+        d = copy(d)
+        d.frame = d.subset_frame(idx, d.features + d.given)
+        d.y = d.y[idx]
+        d.n = len(idx)
+        d._code_cache = {}
+        d._code_budget = 0
     x, owners, widths, pooled = _matrix(d)
     m = len(d.features)
 

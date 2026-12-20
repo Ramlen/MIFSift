@@ -432,7 +432,7 @@ def render(v):
             )
             extra = f'<p class="small">Кодирование при итоговом обучении · {selected}</p>'
         check += f"<article><h2>Контрольный период</h2>{stats}{extra}</article>"
-        if row.get("strategy") == "tournament" and row.get("quick"):
+        if row.get("strategy") in ("tournament", "auto") and row.get("quick"):
             note = (
                 "Быстрый турнир. Каждый метод предлагает один набор на первом периоде. "
                 "Совпадающие наборы проверяются один раз."

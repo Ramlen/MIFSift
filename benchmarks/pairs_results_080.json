@@ -1,0 +1,2057 @@
+{
+  "packages": {
+    "python": "3.12.13",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "sklearn": "1.8.0",
+    "mifsift": "0.8.0"
+  },
+  "train_n": 16000,
+  "test_n": 20000,
+  "candidates": 16,
+  "bootstrap": 2999,
+  "trials": [
+    {
+      "scenario": "xor",
+      "seed": 0,
+      "truth": [
+        10,
+        12
+      ],
+      "train_positives": 8020,
+      "test_positives": 9980,
+      "methods": {
+        "anova": {
+          "features": [
+            1,
+            13
+          ],
+          "seconds": 0.0015289168804883957,
+          "test_ap": 0.498463952898878,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            1,
+            13
+          ],
+          "seconds": 0.019700709031894803,
+          "test_ap": 0.498463952898878,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            10,
+            12
+          ],
+          "seconds": 0.2869348751846701,
+          "test_ap": 0.8934320015553263,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            1,
+            13
+          ],
+          "seconds": 0.027138707926496863,
+          "test_ap": 0.498463952898878,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            0,
+            13
+          ],
+          "seconds": 0.013099499978125095,
+          "test_ap": 0.49968091413687604,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            1,
+            13
+          ],
+          "seconds": 0.026549540925770998,
+          "test_ap": 0.498463952898878,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            10,
+            12
+          ],
+          "seconds": 0.13920595799572766,
+          "score": 0.5980952656019163,
+          "p_value": 0.0,
+          "q_value": 0.0,
+          "ci_low": 0.5749346556623256,
+          "ci_high": 0.6212558755415071,
+          "passes_q": true,
+          "test_ap": 0.8934320015553263,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "xor",
+      "seed": 1,
+      "truth": [
+        7,
+        8
+      ],
+      "train_positives": 8078,
+      "test_positives": 9992,
+      "methods": {
+        "anova": {
+          "features": [
+            3,
+            13
+          ],
+          "seconds": 0.0009910841472446918,
+          "test_ap": 0.49735998075876287,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            3,
+            13
+          ],
+          "seconds": 0.019814916886389256,
+          "test_ap": 0.49735998075876287,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            7,
+            8
+          ],
+          "seconds": 0.2899170408491045,
+          "test_ap": 0.8943045201578849,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            3,
+            13
+          ],
+          "seconds": 0.025375042110681534,
+          "test_ap": 0.49735998075876287,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            3,
+            7
+          ],
+          "seconds": 0.01333066588267684,
+          "test_ap": 0.5008107253028761,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            3,
+            13
+          ],
+          "seconds": 0.027032624930143356,
+          "test_ap": 0.49735998075876287,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            7,
+            8
+          ],
+          "seconds": 0.14005433395504951,
+          "score": 0.5818492748835209,
+          "p_value": 0.0,
+          "q_value": 0.0,
+          "ci_low": 0.5593193651603852,
+          "ci_high": 0.6043791846066566,
+          "passes_q": true,
+          "test_ap": 0.8943045201578849,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "xor",
+      "seed": 2,
+      "truth": [
+        4,
+        12
+      ],
+      "train_positives": 8060,
+      "test_positives": 10039,
+      "methods": {
+        "anova": {
+          "features": [
+            2,
+            10
+          ],
+          "seconds": 0.0009738330263644457,
+          "test_ap": 0.5007326566610429,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            2,
+            10
+          ],
+          "seconds": 0.018748957896605134,
+          "test_ap": 0.5007326566610429,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            4,
+            12
+          ],
+          "seconds": 0.2790584589820355,
+          "test_ap": 0.8947171703301279,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            2,
+            10
+          ],
+          "seconds": 0.025522083044052124,
+          "test_ap": 0.5007326566610429,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            4,
+            10
+          ],
+          "seconds": 0.013418958988040686,
+          "test_ap": 0.5010864215431746,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            2,
+            10
+          ],
+          "seconds": 0.026941874995827675,
+          "test_ap": 0.5007326566610429,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            4,
+            12
+          ],
+          "seconds": 0.13890091585926712,
+          "score": 0.5994413315162189,
+          "p_value": 0.0,
+          "q_value": 0.0,
+          "ci_low": 0.5763277806196682,
+          "ci_high": 0.6225548824127697,
+          "passes_q": true,
+          "test_ap": 0.8947171703301279,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "xor",
+      "seed": 3,
+      "truth": [
+        1,
+        12
+      ],
+      "train_positives": 7936,
+      "test_positives": 9991,
+      "methods": {
+        "anova": {
+          "features": [
+            6,
+            9
+          ],
+          "seconds": 0.0009999170433729887,
+          "test_ap": 0.4999276700894304,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            6,
+            9
+          ],
+          "seconds": 0.020228040870279074,
+          "test_ap": 0.4999276700894304,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            1,
+            12
+          ],
+          "seconds": 0.2791185409296304,
+          "test_ap": 0.8892685905372184,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            6,
+            9
+          ],
+          "seconds": 0.02601945912465453,
+          "test_ap": 0.4999276700894304,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            6,
+            7
+          ],
+          "seconds": 0.013476209016516805,
+          "test_ap": 0.49937904456761656,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            6,
+            9
+          ],
+          "seconds": 0.02694087498821318,
+          "test_ap": 0.4999276700894304,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            1,
+            12
+          ],
+          "seconds": 0.13783487491309643,
+          "score": 0.5942527949105003,
+          "p_value": 0.0,
+          "q_value": 0.0,
+          "ci_low": 0.5710036813127737,
+          "ci_high": 0.617501908508227,
+          "passes_q": true,
+          "test_ap": 0.8892685905372184,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "xor",
+      "seed": 4,
+      "truth": [
+        10,
+        15
+      ],
+      "train_positives": 7987,
+      "test_positives": 9951,
+      "methods": {
+        "anova": {
+          "features": [
+            10,
+            14
+          ],
+          "seconds": 0.0010808331426233053,
+          "test_ap": 0.4982829602638796,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            10,
+            14
+          ],
+          "seconds": 0.020294458838179708,
+          "test_ap": 0.4982829602638796,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            10,
+            15
+          ],
+          "seconds": 0.27800395782105625,
+          "test_ap": 0.8900748854864791,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            10,
+            14
+          ],
+          "seconds": 0.024903459008783102,
+          "test_ap": 0.4982829602638796,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            10,
+            14
+          ],
+          "seconds": 0.013076208997517824,
+          "test_ap": 0.4982829602638796,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            10,
+            14
+          ],
+          "seconds": 0.026123040821403265,
+          "test_ap": 0.4982829602638796,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            10,
+            15
+          ],
+          "seconds": 0.1380295418202877,
+          "score": 0.5976026711209117,
+          "p_value": 0.0,
+          "q_value": 0.0,
+          "ci_low": 0.5743776100587504,
+          "ci_high": 0.620827732183073,
+          "passes_q": true,
+          "test_ap": 0.8900748854864791,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_binary",
+      "seed": 0,
+      "truth": [
+        7,
+        14
+      ],
+      "train_positives": 145,
+      "test_positives": 208,
+      "methods": {
+        "anova": {
+          "features": [
+            10,
+            13
+          ],
+          "seconds": 0.0008924580179154873,
+          "test_ap": 0.010294651506810939,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            10,
+            13
+          ],
+          "seconds": 0.027208583895117044,
+          "test_ap": 0.010294651506810939,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            7,
+            14
+          ],
+          "seconds": 0.2170301249716431,
+          "test_ap": 0.4342183088830637,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            10,
+            13
+          ],
+          "seconds": 0.016236209077760577,
+          "test_ap": 0.010294651506810939,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            10,
+            13
+          ],
+          "seconds": 0.013795749982818961,
+          "test_ap": 0.010294651506810939,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            10,
+            13
+          ],
+          "seconds": 0.01692658313550055,
+          "test_ap": 0.010294651506810939,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            7,
+            14
+          ],
+          "seconds": 0.05276737501844764,
+          "score": 0.586249801922857,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.4983870121735107,
+          "ci_high": 0.6741125916722034,
+          "passes_q": true,
+          "test_ap": 0.4342183088830637,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_binary",
+      "seed": 1,
+      "truth": [
+        5,
+        7
+      ],
+      "train_positives": 164,
+      "test_positives": 180,
+      "methods": {
+        "anova": {
+          "features": [
+            2,
+            10
+          ],
+          "seconds": 0.0010136249475181103,
+          "test_ap": 0.009291365249595156,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            2,
+            10
+          ],
+          "seconds": 0.028844250133261085,
+          "test_ap": 0.009291365249595156,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            5,
+            7
+          ],
+          "seconds": 0.21288649993948638,
+          "test_ap": 0.3915893028499868,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            2,
+            10
+          ],
+          "seconds": 0.015419709030538797,
+          "test_ap": 0.009291365249595156,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            2,
+            10
+          ],
+          "seconds": 0.014199333032593131,
+          "test_ap": 0.009291365249595156,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            2,
+            10
+          ],
+          "seconds": 0.016930124955251813,
+          "test_ap": 0.009291365249595156,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            5,
+            7
+          ],
+          "seconds": 0.05310370912775397,
+          "score": 0.610100101956993,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.5268082501571634,
+          "ci_high": 0.6933919537568227,
+          "passes_q": true,
+          "test_ap": 0.3915893028499868,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_binary",
+      "seed": 2,
+      "truth": [
+        4,
+        14
+      ],
+      "train_positives": 142,
+      "test_positives": 189,
+      "methods": {
+        "anova": {
+          "features": [
+            5,
+            10
+          ],
+          "seconds": 0.0009251250885426998,
+          "test_ap": 0.009178685353062717,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            5,
+            10
+          ],
+          "seconds": 0.026876083109527826,
+          "test_ap": 0.009178685353062717,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            4,
+            14
+          ],
+          "seconds": 0.22713299980387092,
+          "test_ap": 0.39638822481065544,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            5,
+            10
+          ],
+          "seconds": 0.015307666966691613,
+          "test_ap": 0.009178685353062717,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            7,
+            10
+          ],
+          "seconds": 0.013777208048850298,
+          "test_ap": 0.009482257023271788,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            5,
+            10
+          ],
+          "seconds": 0.016501166857779026,
+          "test_ap": 0.009178685353062717,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            4,
+            14
+          ],
+          "seconds": 0.05151341715827584,
+          "score": 0.579269892040844,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.48432320519376,
+          "ci_high": 0.6742165788879281,
+          "passes_q": true,
+          "test_ap": 0.39638822481065544,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_binary",
+      "seed": 3,
+      "truth": [
+        4,
+        14
+      ],
+      "train_positives": 184,
+      "test_positives": 168,
+      "methods": {
+        "anova": {
+          "features": [
+            11,
+            12
+          ],
+          "seconds": 0.0010844168718904257,
+          "test_ap": 0.00802493936969604,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            11,
+            12
+          ],
+          "seconds": 0.028491666074842215,
+          "test_ap": 0.00802493936969604,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            4,
+            14
+          ],
+          "seconds": 0.2315424580592662,
+          "test_ap": 0.37444457095288686,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            11,
+            12
+          ],
+          "seconds": 0.01511004101485014,
+          "test_ap": 0.00802493936969604,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            0,
+            12
+          ],
+          "seconds": 0.013360457960516214,
+          "test_ap": 0.008524167892126615,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            11,
+            12
+          ],
+          "seconds": 0.01733795809559524,
+          "test_ap": 0.00802493936969604,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            4,
+            14
+          ],
+          "seconds": 0.05289179086685181,
+          "score": 0.5723309016229391,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.492056520104319,
+          "ci_high": 0.6526052831415592,
+          "passes_q": true,
+          "test_ap": 0.37444457095288686,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_binary",
+      "seed": 4,
+      "truth": [
+        6,
+        15
+      ],
+      "train_positives": 118,
+      "test_positives": 203,
+      "methods": {
+        "anova": {
+          "features": [
+            5,
+            15
+          ],
+          "seconds": 0.0008819999638944864,
+          "test_ap": 0.009900390553894042,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            5,
+            15
+          ],
+          "seconds": 0.027428834000602365,
+          "test_ap": 0.009900390553894042,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            6,
+            15
+          ],
+          "seconds": 0.21746266703121364,
+          "test_ap": 0.39016078891813655,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            5,
+            15
+          ],
+          "seconds": 0.015317416051402688,
+          "test_ap": 0.009900390553894042,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            5,
+            7
+          ],
+          "seconds": 0.013510874938219786,
+          "test_ap": 0.009451889274534997,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            5,
+            15
+          ],
+          "seconds": 0.016828709049150348,
+          "test_ap": 0.009900390553894042,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            6,
+            15
+          ],
+          "seconds": 0.051577291917055845,
+          "score": 0.5906455419397056,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.5003897701528115,
+          "ci_high": 0.6809013137265998,
+          "passes_q": true,
+          "test_ap": 0.39016078891813655,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_sign",
+      "seed": 0,
+      "truth": [
+        1,
+        14
+      ],
+      "train_positives": 167,
+      "test_positives": 209,
+      "methods": {
+        "anova": {
+          "features": [
+            9,
+            14
+          ],
+          "seconds": 0.0009169590193778276,
+          "test_ap": 0.010099006715933948,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            4,
+            10
+          ],
+          "seconds": 0.39543737517669797,
+          "test_ap": 0.009601100909373982,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            1,
+            14
+          ],
+          "seconds": 0.23892387514933944,
+          "test_ap": 0.02506953626773195,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            10,
+            11
+          ],
+          "seconds": 0.025674207834526896,
+          "test_ap": 0.01027498889348169,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            10,
+            14
+          ],
+          "seconds": 0.02177941706031561,
+          "test_ap": 0.01121244938164772,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            10,
+            11
+          ],
+          "seconds": 0.02721237507648766,
+          "test_ap": 0.01027498889348169,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            1,
+            14
+          ],
+          "seconds": 0.15594704216346145,
+          "score": 0.05729787143248599,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.0,
+          "ci_high": 0.12476881031845073,
+          "passes_q": true,
+          "test_ap": 0.02506953626773195,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_sign",
+      "seed": 1,
+      "truth": [
+        7,
+        9
+      ],
+      "train_positives": 158,
+      "test_positives": 214,
+      "methods": {
+        "anova": {
+          "features": [
+            11,
+            14
+          ],
+          "seconds": 0.000882208114489913,
+          "test_ap": 0.010132027805026677,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            10,
+            11
+          ],
+          "seconds": 0.3871389590203762,
+          "test_ap": 0.011569022084397538,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            7,
+            9
+          ],
+          "seconds": 0.23946499987505376,
+          "test_ap": 0.022340856813245782,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            3,
+            12
+          ],
+          "seconds": 0.02544574998319149,
+          "test_ap": 0.013666298409972714,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            3,
+            8
+          ],
+          "seconds": 0.021176750073209405,
+          "test_ap": 0.011087664840315618,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            3,
+            12
+          ],
+          "seconds": 0.026641916949301958,
+          "test_ap": 0.013666298409972714,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            7,
+            9
+          ],
+          "seconds": 0.1540343330707401,
+          "score": 0.060357002234425264,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.0,
+          "ci_high": 0.12473207025765828,
+          "passes_q": true,
+          "test_ap": 0.022340856813245782,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_sign",
+      "seed": 2,
+      "truth": [
+        7,
+        13
+      ],
+      "train_positives": 150,
+      "test_positives": 177,
+      "methods": {
+        "anova": {
+          "features": [
+            3,
+            14
+          ],
+          "seconds": 0.0009113750420510769,
+          "test_ap": 0.012612431241182312,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            3,
+            8
+          ],
+          "seconds": 0.39110462507233024,
+          "test_ap": 0.010010844287816636,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            1,
+            7
+          ],
+          "seconds": 0.21953545813448727,
+          "test_ap": 0.009958952241606278,
+          "recovered": false
+        },
+        "mi": {
+          "features": [
+            6,
+            9
+          ],
+          "seconds": 0.024838499957695603,
+          "test_ap": 0.010351689221789397,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            6,
+            10
+          ],
+          "seconds": 0.021751875057816505,
+          "test_ap": 0.00923390869509646,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            6,
+            9
+          ],
+          "seconds": 0.026185084134340286,
+          "test_ap": 0.010351689221789397,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            7,
+            13
+          ],
+          "seconds": 0.15349541697651148,
+          "score": 0.037044217777351285,
+          "p_value": 0.01,
+          "q_value": 0.08,
+          "ci_low": 0.0,
+          "ci_high": 0.11216210062970572,
+          "passes_q": false,
+          "test_ap": 0.0169014098206033,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_sign",
+      "seed": 3,
+      "truth": [
+        0,
+        12
+      ],
+      "train_positives": 130,
+      "test_positives": 199,
+      "methods": {
+        "anova": {
+          "features": [
+            5,
+            7
+          ],
+          "seconds": 0.0010059159249067307,
+          "test_ap": 0.011823433488819677,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            5,
+            12
+          ],
+          "seconds": 0.4005828339140862,
+          "test_ap": 0.011745592784622012,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            0,
+            12
+          ],
+          "seconds": 0.23185483389534056,
+          "test_ap": 0.020215654870870264,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            3,
+            8
+          ],
+          "seconds": 0.0248988748062402,
+          "test_ap": 0.009907289960885086,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            3,
+            5
+          ],
+          "seconds": 0.021675124997273088,
+          "test_ap": 0.01340282364154949,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            3,
+            8
+          ],
+          "seconds": 0.02662462485022843,
+          "test_ap": 0.009907289960885086,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            0,
+            12
+          ],
+          "seconds": 0.15236591710709035,
+          "score": 0.04471771096614,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.0,
+          "ci_high": 0.11835448368977583,
+          "passes_q": true,
+          "test_ap": 0.020215654870870264,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_sign",
+      "seed": 4,
+      "truth": [
+        4,
+        9
+      ],
+      "train_positives": 166,
+      "test_positives": 183,
+      "methods": {
+        "anova": {
+          "features": [
+            12,
+            15
+          ],
+          "seconds": 0.0008830409497022629,
+          "test_ap": 0.010915026536646527,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            8,
+            9
+          ],
+          "seconds": 0.39033829094842076,
+          "test_ap": 0.010294793918264262,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            4,
+            9
+          ],
+          "seconds": 0.23962866701185703,
+          "test_ap": 0.0196259829952712,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            7,
+            10
+          ],
+          "seconds": 0.025448833126574755,
+          "test_ap": 0.01004395625151902,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            7,
+            13
+          ],
+          "seconds": 0.021664374973624945,
+          "test_ap": 0.009896704609083241,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            7,
+            10
+          ],
+          "seconds": 0.02677666605450213,
+          "test_ap": 0.01004395625151902,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            4,
+            9
+          ],
+          "seconds": 0.1549569999333471,
+          "score": 0.050413560355143744,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.0,
+          "ci_high": 0.12169672992364722,
+          "passes_q": true,
+          "test_ap": 0.0196259829952712,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_checkerboard",
+      "seed": 0,
+      "truth": [
+        7,
+        14
+      ],
+      "train_positives": 166,
+      "test_positives": 184,
+      "methods": {
+        "anova": {
+          "features": [
+            5,
+            15
+          ],
+          "seconds": 0.0009414998348802328,
+          "test_ap": 0.008390103176406141,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            4,
+            10
+          ],
+          "seconds": 0.3933645838405937,
+          "test_ap": 0.008620189032249388,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            7,
+            14
+          ],
+          "seconds": 0.2424426251091063,
+          "test_ap": 0.05907992532832945,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            0,
+            11
+          ],
+          "seconds": 0.026069166837260127,
+          "test_ap": 0.008485907074487063,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            0,
+            4
+          ],
+          "seconds": 0.02263920893892646,
+          "test_ap": 0.008290500622925863,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            0,
+            11
+          ],
+          "seconds": 0.027745584025979042,
+          "test_ap": 0.008485907074487063,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            7,
+            14
+          ],
+          "seconds": 0.15502750012092292,
+          "score": 0.21060521231529244,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.17511891451656245,
+          "ci_high": 0.24609151011402244,
+          "passes_q": true,
+          "test_ap": 0.05907992532832945,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_checkerboard",
+      "seed": 1,
+      "truth": [
+        0,
+        6
+      ],
+      "train_positives": 166,
+      "test_positives": 165,
+      "methods": {
+        "anova": {
+          "features": [
+            2,
+            8
+          ],
+          "seconds": 0.00089833396486938,
+          "test_ap": 0.007207965948491091,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            3,
+            8
+          ],
+          "seconds": 0.3880015420727432,
+          "test_ap": 0.008596022137669837,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            0,
+            6
+          ],
+          "seconds": 0.230520750163123,
+          "test_ap": 0.05227640285630963,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            3,
+            5
+          ],
+          "seconds": 0.025545916985720396,
+          "test_ap": 0.008844284104237803,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            3,
+            14
+          ],
+          "seconds": 0.021849125158041716,
+          "test_ap": 0.008906478034634853,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            3,
+            5
+          ],
+          "seconds": 0.027181125013157725,
+          "test_ap": 0.008844284104237803,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            0,
+            6
+          ],
+          "seconds": 0.154831999912858,
+          "score": 0.22425452641475918,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.19150180853855428,
+          "ci_high": 0.25700724429096405,
+          "passes_q": true,
+          "test_ap": 0.05227640285630963,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_checkerboard",
+      "seed": 2,
+      "truth": [
+        5,
+        14
+      ],
+      "train_positives": 161,
+      "test_positives": 197,
+      "methods": {
+        "anova": {
+          "features": [
+            9,
+            15
+          ],
+          "seconds": 0.0008561669383198023,
+          "test_ap": 0.011007415168144283,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            5,
+            8
+          ],
+          "seconds": 0.3883531659375876,
+          "test_ap": 0.00969974423680298,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            5,
+            14
+          ],
+          "seconds": 0.25142037495970726,
+          "test_ap": 0.05736610399722574,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            5,
+            7
+          ],
+          "seconds": 0.025591291021555662,
+          "test_ap": 0.010192303281875757,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            0,
+            7
+          ],
+          "seconds": 0.02245950000360608,
+          "test_ap": 0.011571393048632712,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            5,
+            7
+          ],
+          "seconds": 0.027755749877542257,
+          "test_ap": 0.010192303281875757,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            5,
+            14
+          ],
+          "seconds": 0.15515512507408857,
+          "score": 0.1798147919118951,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.13551558941685715,
+          "ci_high": 0.22411399440693303,
+          "passes_q": true,
+          "test_ap": 0.05736610399722574,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_checkerboard",
+      "seed": 3,
+      "truth": [
+        1,
+        4
+      ],
+      "train_positives": 168,
+      "test_positives": 198,
+      "methods": {
+        "anova": {
+          "features": [
+            5,
+            10
+          ],
+          "seconds": 0.000904083950445056,
+          "test_ap": 0.010647760759006702,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            3,
+            9
+          ],
+          "seconds": 0.3908035000786185,
+          "test_ap": 0.011687333547287853,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            1,
+            10
+          ],
+          "seconds": 0.23066083411686122,
+          "test_ap": 0.009599856424392487,
+          "recovered": false
+        },
+        "mi": {
+          "features": [
+            7,
+            10
+          ],
+          "seconds": 0.02557420893572271,
+          "test_ap": 0.010650673259514364,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            7,
+            8
+          ],
+          "seconds": 0.022298125084489584,
+          "test_ap": 0.012292461853841828,
+          "recovered": false
+        },
+        "mrmr": {
+          "features": [
+            7,
+            10
+          ],
+          "seconds": 0.027601792011409998,
+          "test_ap": 0.010650673259514364,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            1,
+            4
+          ],
+          "seconds": 0.15578091703355312,
+          "score": 0.19303128141147938,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.15135638615828928,
+          "ci_high": 0.23470617666466947,
+          "passes_q": true,
+          "test_ap": 0.05345348310003306,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "rare_checkerboard",
+      "seed": 4,
+      "truth": [
+        3,
+        10
+      ],
+      "train_positives": 175,
+      "test_positives": 208,
+      "methods": {
+        "anova": {
+          "features": [
+            0,
+            8
+          ],
+          "seconds": 0.0008839168585836887,
+          "test_ap": 0.010173057802250265,
+          "recovered": false
+        },
+        "sklearn_mi": {
+          "features": [
+            0,
+            13
+          ],
+          "seconds": 0.38434387487359345,
+          "test_ap": 0.011829315626193443,
+          "recovered": false
+        },
+        "extra_trees": {
+          "features": [
+            3,
+            10
+          ],
+          "seconds": 0.23534958390519023,
+          "test_ap": 0.08040471363983101,
+          "recovered": true
+        },
+        "mi": {
+          "features": [
+            3,
+            14
+          ],
+          "seconds": 0.025494290981441736,
+          "test_ap": 0.011897530293959114,
+          "recovered": false
+        },
+        "jmi": {
+          "features": [
+            3,
+            10
+          ],
+          "seconds": 0.021443000063300133,
+          "test_ap": 0.08040471363983101,
+          "recovered": true
+        },
+        "mrmr": {
+          "features": [
+            3,
+            14
+          ],
+          "seconds": 0.026547166984528303,
+          "test_ap": 0.011897530293959114,
+          "recovered": false
+        },
+        "pair_mi": {
+          "features": [
+            3,
+            10
+          ],
+          "seconds": 0.15562579198740423,
+          "score": 0.20662936991080239,
+          "p_value": 0.005,
+          "q_value": 0.04,
+          "ci_low": 0.1667986447950037,
+          "ci_high": 0.24646009502660104,
+          "passes_q": true,
+          "test_ap": 0.08040471363983101,
+          "recovered": true
+        }
+      }
+    },
+    {
+      "scenario": "null",
+      "seed": 0,
+      "truth": null,
+      "train_positives": 132,
+      "test_positives": 194,
+      "methods": {
+        "anova": {
+          "features": [
+            14,
+            15
+          ],
+          "seconds": 0.0009077920112758875,
+          "test_ap": 0.012158925207553014,
+          "recovered": null
+        },
+        "sklearn_mi": {
+          "features": [
+            1,
+            7
+          ],
+          "seconds": 0.39059837511740625,
+          "test_ap": 0.009522172216956856,
+          "recovered": null
+        },
+        "extra_trees": {
+          "features": [
+            7,
+            13
+          ],
+          "seconds": 0.23507212498225272,
+          "test_ap": 0.010697013480414014,
+          "recovered": null
+        },
+        "mi": {
+          "features": [
+            0,
+            6
+          ],
+          "seconds": 0.025645208079367876,
+          "test_ap": 0.009581827450168088,
+          "recovered": null
+        },
+        "jmi": {
+          "features": [
+            0,
+            3
+          ],
+          "seconds": 0.02242475003004074,
+          "test_ap": 0.009561569417704127,
+          "recovered": null
+        },
+        "mrmr": {
+          "features": [
+            0,
+            6
+          ],
+          "seconds": 0.026947000063955784,
+          "test_ap": 0.009581827450168088,
+          "recovered": null
+        },
+        "pair_mi": {
+          "features": [
+            5,
+            11
+          ],
+          "seconds": 0.15579366707243025,
+          "score": 0.029278517443909476,
+          "p_value": 0.01,
+          "q_value": 0.08,
+          "ci_low": 0.0,
+          "ci_high": 0.10537554007968321,
+          "passes_q": false,
+          "test_ap": 0.011063652914713937,
+          "recovered": null
+        }
+      }
+    },
+    {
+      "scenario": "null",
+      "seed": 1,
+      "truth": null,
+      "train_positives": 144,
+      "test_positives": 210,
+      "methods": {
+        "anova": {
+          "features": [
+            5,
+            8
+          ],
+          "seconds": 0.000870332820340991,
+          "test_ap": 0.009802903394428995,
+          "recovered": null
+        },
+        "sklearn_mi": {
+          "features": [
+            1,
+            4
+          ],
+          "seconds": 0.38469979097135365,
+          "test_ap": 0.011490784757891533,
+          "recovered": null
+        },
+        "extra_trees": {
+          "features": [
+            8,
+            13
+          ],
+          "seconds": 0.24205708294175565,
+          "test_ap": 0.010856142180109957,
+          "recovered": null
+        },
+        "mi": {
+          "features": [
+            8,
+            13
+          ],
+          "seconds": 0.025228540878742933,
+          "test_ap": 0.010856142180109957,
+          "recovered": null
+        },
+        "jmi": {
+          "features": [
+            13,
+            15
+          ],
+          "seconds": 0.021302707958966494,
+          "test_ap": 0.011579847601517935,
+          "recovered": null
+        },
+        "mrmr": {
+          "features": [
+            8,
+            13
+          ],
+          "seconds": 0.026301041012629867,
+          "test_ap": 0.010856142180109957,
+          "recovered": null
+        },
+        "pair_mi": {
+          "features": [
+            3,
+            11
+          ],
+          "seconds": 0.15401058294810355,
+          "score": 0.022868592212840017,
+          "p_value": 0.07,
+          "q_value": 0.39999999999999997,
+          "ci_low": 0.0,
+          "ci_high": 0.10033382056900145,
+          "passes_q": false,
+          "test_ap": 0.011853797960889836,
+          "recovered": null
+        }
+      }
+    },
+    {
+      "scenario": "null",
+      "seed": 2,
+      "truth": null,
+      "train_positives": 144,
+      "test_positives": 186,
+      "methods": {
+        "anova": {
+          "features": [
+            4,
+            14
+          ],
+          "seconds": 0.0008532500360161066,
+          "test_ap": 0.010149812046854192,
+          "recovered": null
+        },
+        "sklearn_mi": {
+          "features": [
+            6,
+            10
+          ],
+          "seconds": 0.3876971669960767,
+          "test_ap": 0.01001518610262644,
+          "recovered": null
+        },
+        "extra_trees": {
+          "features": [
+            1,
+            14
+          ],
+          "seconds": 0.2271352498792112,
+          "test_ap": 0.012331734866439507,
+          "recovered": null
+        },
+        "mi": {
+          "features": [
+            8,
+            9
+          ],
+          "seconds": 0.02538008405826986,
+          "test_ap": 0.011237379713211062,
+          "recovered": null
+        },
+        "jmi": {
+          "features": [
+            3,
+            9
+          ],
+          "seconds": 0.021744041005149484,
+          "test_ap": 0.010568511694483713,
+          "recovered": null
+        },
+        "mrmr": {
+          "features": [
+            8,
+            9
+          ],
+          "seconds": 0.026950000086799264,
+          "test_ap": 0.011237379713211062,
+          "recovered": null
+        },
+        "pair_mi": {
+          "features": [
+            4,
+            5
+          ],
+          "seconds": 0.15391475008800626,
+          "score": 0.022643213174191833,
+          "p_value": 0.095,
+          "q_value": 0.76,
+          "ci_low": 0.0,
+          "ci_high": 0.10110351828743891,
+          "passes_q": false,
+          "test_ap": 0.011887288936492074,
+          "recovered": null
+        }
+      }
+    },
+    {
+      "scenario": "null",
+      "seed": 3,
+      "truth": null,
+      "train_positives": 158,
+      "test_positives": 218,
+      "methods": {
+        "anova": {
+          "features": [
+            7,
+            13
+          ],
+          "seconds": 0.0008789158891886473,
+          "test_ap": 0.012281660792789167,
+          "recovered": null
+        },
+        "sklearn_mi": {
+          "features": [
+            1,
+            7
+          ],
+          "seconds": 0.3904057911131531,
+          "test_ap": 0.011847361587839809,
+          "recovered": null
+        },
+        "extra_trees": {
+          "features": [
+            7,
+            8
+          ],
+          "seconds": 0.2364805000834167,
+          "test_ap": 0.011922579465980576,
+          "recovered": null
+        },
+        "mi": {
+          "features": [
+            7,
+            13
+          ],
+          "seconds": 0.02501354180276394,
+          "test_ap": 0.012281660792789167,
+          "recovered": null
+        },
+        "jmi": {
+          "features": [
+            7,
+            8
+          ],
+          "seconds": 0.021436457987874746,
+          "test_ap": 0.011922579465980576,
+          "recovered": null
+        },
+        "mrmr": {
+          "features": [
+            7,
+            13
+          ],
+          "seconds": 0.02702229213900864,
+          "test_ap": 0.012281660792789167,
+          "recovered": null
+        },
+        "pair_mi": {
+          "features": [
+            0,
+            9
+          ],
+          "seconds": 0.1545569160953164,
+          "score": 0.019045296939326294,
+          "p_value": 0.5,
+          "q_value": 1.0,
+          "ci_low": 0.0,
+          "ci_high": 0.1001480279506344,
+          "passes_q": false,
+          "test_ap": 0.010906274764782007,
+          "recovered": null
+        }
+      }
+    },
+    {
+      "scenario": "null",
+      "seed": 4,
+      "truth": null,
+      "train_positives": 150,
+      "test_positives": 200,
+      "methods": {
+        "anova": {
+          "features": [
+            12,
+            13
+          ],
+          "seconds": 0.0009005002211779356,
+          "test_ap": 0.010748463865160946,
+          "recovered": null
+        },
+        "sklearn_mi": {
+          "features": [
+            7,
+            8
+          ],
+          "seconds": 0.389458250021562,
+          "test_ap": 0.00945826637901233,
+          "recovered": null
+        },
+        "extra_trees": {
+          "features": [
+            12,
+            13
+          ],
+          "seconds": 0.23816495900973678,
+          "test_ap": 0.010748463865160946,
+          "recovered": null
+        },
+        "mi": {
+          "features": [
+            3,
+            12
+          ],
+          "seconds": 0.02519575017504394,
+          "test_ap": 0.009329991063130837,
+          "recovered": null
+        },
+        "jmi": {
+          "features": [
+            3,
+            13
+          ],
+          "seconds": 0.02179079200141132,
+          "test_ap": 0.010379662686403049,
+          "recovered": null
+        },
+        "mrmr": {
+          "features": [
+            3,
+            12
+          ],
+          "seconds": 0.02683812496252358,
+          "test_ap": 0.009329991063130837,
+          "recovered": null
+        },
+        "pair_mi": {
+          "features": [
+            1,
+            6
+          ],
+          "seconds": 0.1544275840278715,
+          "score": 0.018425415506753768,
+          "p_value": 0.825,
+          "q_value": 1.0,
+          "ci_low": 0.0,
+          "ci_high": 0.10329196673690445,
+          "passes_q": false,
+          "test_ap": 0.010241917956288992,
+          "recovered": null
+        }
+      }
+    }
+  ],
+  "conditional": [
+    {
+      "rows": 18000,
+      "width": 32,
+      "pairs": 496,
+      "positives": 166,
+      "truth": [
+        16,
+        22
+      ],
+      "selected": [
+        16,
+        22
+      ],
+      "seconds": 0.6781162910629064
+    },
+    {
+      "rows": 50000,
+      "width": 40,
+      "pairs": 780,
+      "positives": 481,
+      "truth": [
+        16,
+        22
+      ],
+      "selected": [
+        16,
+        22
+      ],
+      "seconds": 2.7670111251063645
+    }
+  ]
+}

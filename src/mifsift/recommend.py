@@ -349,7 +349,7 @@ def recommend(
         method = {
             "tournament": ("mi", "mrmr", "jmi", "anova", "sklearn_mi", "extra_trees"),
             "conditional_tournament": ("mi", "jmi", "cmim", "anova", "extra_trees", "newton"),
-            "search": ("mi", "raw_ap", "newton", "anova", "jmi"),
+            "search": ("mi", "raw_ap", "newton", "anova", "jmi", "sklearn_mi", "extra_trees"),
         }[strategy]
     elif not isinstance(method, str):
         method = tuple(method)
@@ -480,9 +480,18 @@ def _run(
 
     winner = None
     profile_rows = screen
-    if strategy == "tournament" and screen_hook is not None:
+    if strategy in ("auto", "tournament") and screen_hook is not None:
         chosen, ranking, overview, report, trace, winner, weak_tuning, fits = budgeted(
-            d, screen, tune, discover, model, plan, top_k, time_windows, allow_fallback
+            d,
+            screen,
+            tune,
+            discover,
+            model,
+            plan,
+            top_k,
+            time_windows,
+            allow_fallback,
+            guard=strategy == "auto",
         )
         n_windows = int(overview.time_windows.iloc[0])
         shown = _display(report, selected_only, columns, p_value)

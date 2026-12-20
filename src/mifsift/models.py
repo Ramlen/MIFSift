@@ -108,6 +108,20 @@ def _design(d, names, tr, kind, *, choices=None):
     return (np.column_stack(parts) if parts else np.empty((d.n, 0), np.float32)), mask
 
 
+def _boost_classifier(d, mask):
+    cfg = d.cfg
+    return HistGradientBoostingClassifier(
+        max_depth=cfg.depth,
+        max_iter=cfg.iterations,
+        learning_rate=cfg.learning_rate,
+        categorical_features=mask,
+        l2_regularization=cfg.l2,
+        min_samples_leaf=cfg.min_leaf,
+        early_stopping=False,
+        random_state=d.seed,
+    )
+
+
 def _fit(d, tr, va, design, kind, *, predict_train=True):
     x, mask = design
     if not x.shape[1]:
@@ -122,16 +136,7 @@ def _fit(d, tr, va, design, kind, *, predict_train=True):
             random_state=d.seed,
         )
     else:
-        clf = HistGradientBoostingClassifier(
-            max_depth=cfg.depth,
-            max_iter=cfg.iterations,
-            learning_rate=cfg.learning_rate,
-            categorical_features=mask,
-            l2_regularization=cfg.l2,
-            min_samples_leaf=cfg.min_leaf,
-            early_stopping=False,
-            random_state=d.seed,
-        )
+        clf = _boost_classifier(d, mask)
     with threadpool_limits(limits=cfg.threads):
         clf.fit(x[tr], d.y[tr])
         prob = [clf.predict_proba(x[tr]) if predict_train else None, clf.predict_proba(x[va])]

@@ -16,6 +16,8 @@ from .direct import DIRECT, direct
 from .forest import extra_trees
 from .inference import FIELDS, adjusted, greedy_tests, screen_tests
 from .information import Screen, forward
+from .interactions import interactions
+from .kolmogorov import kolmogorov
 from .metrics import statistics
 from .models import cat_extension, predictive, report_predictive
 from .paired import prepare
@@ -24,13 +26,13 @@ CORRELATIONS = ("pearson", "spearman", "kendall")
 FILTERS = ("mi", "stats", "entropy", *CORRELATIONS)
 FORWARD = ("mrmr", "jmi", "cmim")
 RANKING = ("roc_auc", "ap", "pr_auc", "precision_at_k", "recall_at_fpr")
-PROBES = ("tree", "boost", "newton", "catboost", "catboost_batch")
+PROBES = ("tree", "boost", "newton", "catboost", "catboost_batch", "permutation")
 NEURAL = ("mine", "minerva")
 METHODS = (
     FILTERS
     + ASSOCIATION
     + CLASSICAL
-    + ("extra_trees",)
+    + ("extra_trees", "pair_mi", "ks")
     + FORWARD
     + DIRECT
     + RANKING
@@ -109,7 +111,7 @@ def _finalize(d, method, rows, duplicates, top_k, min_score, min_positive_folds)
             reason = "no_lift"
         elif row["score"] <= min_score:
             reason = "below_threshold"
-        elif method == "catboost_batch" and row["batch_" + row["metric"]] <= 0.0:
+        elif method in ("catboost_batch", "permutation") and row["batch_" + row["metric"]] <= 0.0:
             reason = "batch_no_gain"
         elif (
             row["metric"] == "delta_logloss"
@@ -169,6 +171,9 @@ def select(
     chi2/g_test/hellinger: rank by bias-corrected Cramer's V, normalized G or Hellinger distance.
     sklearn_mi/anova: CPU estimates of MI over residual target entropy or partial eta-squared.
     extra_trees: joint CPU impurity importance. Its permutation test uses the global null.
+    ks: weighted within-stratum two-sample CDF distance for an ordered feature and binary target.
+    pair_mi: best corrected joint information gain over the two individual signals.
+    permutation: loss of held-out quality after permuting one column of a joint booster.
     Config(cat_encoding="auto"): select training-only encoders per sklearn feature and fold.
         With cat_order="time" and categorical inputs, keep rows in chronological order.
     baseline: held-out raw binary margins, probabilities (set baseline_kind), or a fitted
@@ -264,14 +269,18 @@ def select(
             "g_test",
             "tree",
             "boost",
+            "permutation",
             *CLASSICAL,
             "extra_trees",
+            "pair_mi",
             *FORWARD,
             *NEURAL,
         }
-        if set(methods) - allowed or (metric != "logloss" and set(methods) & {"tree", "boost"}):
+        if set(methods) - allowed or (
+            metric != "logloss" and set(methods) & {"tree", "boost", "permutation"}
+        ):
             raise ValueError(
-                "Multiclass supports mi/entropy/chi2/g_test/sklearn_mi/anova/extra_trees/mrmr/jmi/cmim, tree/boost with logloss and neural methods"
+                "Multiclass supports mi/entropy/chi2/g_test/sklearn_mi/anova/extra_trees/pair_mi/mrmr/jmi/cmim, tree/boost/permutation with logloss and neural methods"
             )
     requested = set(methods)
     d.infer = bool(p_value)
@@ -291,7 +300,7 @@ def select(
         d.infer
         and d.groups is not None
         and requested.intersection(
-            (*FILTERS, *ASSOCIATION, *CLASSICAL, "extra_trees", *FORWARD, *DIRECT)
+            (*FILTERS, *ASSOCIATION, *CLASSICAL, "extra_trees", "pair_mi", "ks", *FORWARD, *DIRECT)
         )
     ):
         import warnings
@@ -307,6 +316,8 @@ def select(
     )
     backend = resolve(device, neural=bool(requested.intersection(NEURAL))) if need_torch else "cpu"
     d.bin_device = backend
+    if requested.intersection(FORWARD) and len(requested) > 1:
+        d._code_budget = 64 * 1024**2
     d.want_ranks = (
         d.cfg.extra_metrics or metric != "logloss" or bool(requested.intersection(RANKING))
     )
@@ -315,13 +326,17 @@ def select(
     tested_mi = None
     all_rows = []
     for name in methods:
-        if name in (*FILTERS, *ASSOCIATION, *CLASSICAL) and screen is None:
+        if name in (*FILTERS, *ASSOCIATION, *CLASSICAL, "pair_mi", "ks") and screen is None:
             screen = Screen(d, backend)
             screen.share_tables = bool(
                 requested.intersection(FILTERS) and requested.intersection(ASSOCIATION)
             )
         if name == "extra_trees":
             rows = extra_trees(d)
+        elif name == "ks":
+            rows = kolmogorov(screen)
+        elif name == "pair_mi":
+            rows = interactions(screen)
         elif name in CLASSICAL:
             rows = classical(screen, name)
         elif name in ASSOCIATION:
@@ -354,6 +369,10 @@ def select(
             rows = raw[name]
         elif name in ("tree", "boost"):
             rows = report_predictive(d, predictive(d, name, "cpu"), name, metric, "cpu")
+        elif name == "permutation":
+            from .permutation import permutation
+
+            rows = permutation(d, metric)
         elif name in ("catboost", "catboost_batch"):
             rows = cat_extension(d, name == "catboost_batch", metric)
         elif name in NEURAL:
@@ -410,6 +429,7 @@ def _display(df, selected_only, columns, infer):
             "score_up",
             "score_down",
             "direction",
+            "pair_partner",
             "encoder",
             "combined_rank",
             "combined_score",

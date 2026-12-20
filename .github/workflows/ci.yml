@@ -49,5 +49,8 @@ jobs:
       - name: Check code style
         if: matrix.extras == 'dev'
         run: |
-          python -m ruff check src tests examples benchmarks
-          python -m ruff format --check src tests examples benchmarks
+          python -m ruff check src tests examples benchmarks docs/reference
+          python -m ruff format --check src tests examples benchmarks docs/reference
+      - name: Run reference examples and validate result schemas
+        if: matrix.extras == 'all'
+        run: python docs/reference/verify.py

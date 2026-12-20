@@ -1,0 +1,254 @@
+"""Документация с проверкой покрытия импортированного API."""
+
+import inspect
+from dataclasses import dataclass, fields
+from textwrap import fill
+
+import catalog
+import pipeline
+from guides import GUIDES, PAGES
+from methods import METHODS
+from parameters import PARAMS
+from reports import TABLES
+from settings import CONFIG
+
+import mifsift as ms
+from mifsift.consensus import FAMILY
+
+API = {**catalog.API, **pipeline.API}
+ARGS = {**PARAMS, **pipeline.PARAMS}
+ENTRY = "Начало работы"
+CALLS = "Функции"
+CLASSES = "Объекты и параметры"
+SK = "scikit-learn"
+REPORT = "Как читать результат"
+HOWTO = "Руководства"
+INDEX = "Каталог методов"
+
+
+@dataclass
+class Page:
+    key: str
+    group: str
+    name: str
+    title: str
+    intro: str
+    example: str
+    links: list
+    signature: str = ""
+    params: tuple = ()
+    sections: tuple = ()
+    returns: tuple = ()
+    tables: tuple = ()
+    extra: tuple = ()
+
+
+def check_keys(got, expected, what):
+    missing = sorted(set(expected) - set(got))
+    unknown = sorted(set(got) - set(expected))
+    if missing or unknown:
+        raise ValueError(f"{what}: missing={missing}, unknown={unknown}")
+
+
+def object_names():
+    keys = list(ms.__all__)
+    for name in ("Config", "Recommendation", "FeatureReport", "MIFSiftSelector"):
+        cls = getattr(ms, name)
+        for member in dir(cls):
+            obj = getattr(cls, member)
+            if member.startswith("_") or not (callable(obj) or isinstance(obj, property)):
+                continue
+            keys.append(name + "." + member)
+    return keys
+
+
+def signature(key, used):
+    obj = ms
+    for part in key.split("."):
+        obj = getattr(obj, part)
+    if isinstance(obj, property):
+        return key, ()
+    if obj is ms.UnconfirmedSelectionWarning:
+        parameters = [inspect.Parameter("args", inspect.Parameter.VAR_POSITIONAL)]
+    else:
+        parameters = inspect.signature(obj).parameters.values()
+    params = []
+    args = []
+    kw_only = False
+    for p in parameters:
+        if p.name == "self":
+            continue
+        if key == "Config":
+            typ = str(p.annotation)
+            desc = CONFIG[p.name]
+        else:
+            field = key + "." + p.name if key + "." + p.name in ARGS else p.name
+            typ, desc = ARGS[field]
+            used.add(field)
+        name = p.name
+        if p.kind == p.VAR_KEYWORD:
+            name = "**" + name
+        elif p.kind == p.VAR_POSITIONAL:
+            name = "*" + name
+        elif p.kind == p.KEYWORD_ONLY and not kw_only:
+            args.append("*")
+            kw_only = True
+        default = "" if p.default is p.empty else repr(p.default)
+        if default == "<factory>":
+            default = "{}"
+        if not typ or not desc:
+            raise ValueError(key + "." + name)
+        args.append(name + ("=" + default if default else ""))
+        if p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
+            default = "—"
+        params.append((name, typ, default, desc))
+    prefix = ("mifsift." if "." not in key else "") + key + "("
+    sig = fill(
+        ", ".join(args) + ")",
+        width=81,
+        initial_indent=prefix,
+        subsequent_indent="    ",
+        break_long_words=False,
+        break_on_hyphens=False,
+    )
+    return sig, params
+
+
+def make_api(key, used):
+    title, intro, typ, description, example, sections, links = API[key]
+    sig, params = signature(key, used)
+    parent = key.split(".")[0]
+    group = (
+        SK
+        if parent == "MIFSiftSelector"
+        else CLASSES
+        if inspect.isclass(getattr(ms, parent))
+        else CALLS
+    )
+    if key == parent:
+        links = list(dict.fromkeys([k for k in API if k.startswith(parent + ".")] + links))
+    return Page(
+        key, group, key, title, intro, example, links, sig, params, sections, (typ, description)
+    )
+
+
+def method_page(key, entry):
+    binary = "2–128 классов" if entry.multi else "2 класса"
+    if key in ("tree", "boost", "permutation"):
+        binary += " · при числе классов > 2 только logloss"
+    details = [
+        ("Как вычисляется score", entry.score),
+        ("Роль условных признаков", entry.base),
+        ("Что проверяет p-value", entry.test),
+        ("Как интерпретировать", entry.note),
+    ]
+    options = entry.config.split()
+    params = [("Параметры Config", {k: CONFIG[k] for k in options})] if options else []
+    direct = key.startswith("raw_")
+    args = '    df, "fraud", features=new,' + ("" if direct else ' conditional=["amount"],')
+    args += '\n    method="' + key + '", device="cpu",'
+    if entry.example:
+        args += "\n    " + entry.example + ","
+    fields = ["feature", "score", "selected", "reason"]
+    if direct:
+        fields[2:] = ["score_up", "score_down", "direction"]
+    elif key == "pair_mi":
+        fields[2:] = ["pair_partner", "pair_gain"]
+    code = "table = ms.select(\n" + args.rstrip() + "\n)\nprint(table[" + repr(fields) + "])"
+    links = ["select", "report", "inference", *entry.links.split()]
+    if options:
+        links.append("Config")
+    return Page(
+        key,
+        entry.group,
+        key,
+        entry.title,
+        entry.purpose,
+        code,
+        links,
+        sections=details,
+        tables=params,
+        extra=(binary, entry.device, FAMILY.get(key, "диагностика")),
+    )
+
+
+def build_pages():
+    check_keys(METHODS, ms.METHODS, "METHODS")
+    check_keys(CONFIG, [f.name for f in fields(ms.Config)], "Config")
+    check_keys([*API, "METHODS"], object_names(), "API")
+    used = set()
+    pages = [
+        Page(
+            "start",
+            ENTRY,
+            "С чего начать",
+            "Справочник MIFSift",
+            "Отбирайте признаки для классификации, проверяйте пользу новых входов и сравнивайте методы на будущих периодах.",
+            'r = ms.quick_select(df, "fraud", return_report=True)\nprint(r.confirmed_features)\nprint(r.audit[["decision", "baseline", "score", "gain"]])',
+            ["data", "strategies", "inference", "compute"],
+        )
+    ]
+    for key in ["quick_select", "select", "recommend", "visualize", "device_info", *API]:
+        if not any(p.key == key for p in pages):
+            pages.append(make_api(key, used))
+    check_keys(used, ARGS, "parameters")
+    pages.append(
+        Page(
+            "METHODS",
+            INDEX,
+            "METHODS",
+            "Все методы отбора",
+            "Кортеж строк `mifsift.METHODS` содержит основные имена для `select` и `recommend`. Для одного метода укажите строку, для нескольких — последовательность имён без повторений. Откройте метод для описания шкалы, проверки гипотезы и ограничений.",
+            'print(ms.METHODS)\nr = ms.select(df, "fraud", method=["mi", "ks", "pair_mi"])\nprint(r[["method", "feature", "score", "combined_rank"]])',
+            ["select", "Config", "ranking"],
+        )
+    )
+    for key in ms.METHODS:
+        pages.append(method_page(key, METHODS[key]))
+    for key, (title, intro, code, links) in PAGES.items():
+        tables = list(TABLES[key])
+        if key == "ranking":
+            tables.append(
+                (
+                    "Семейства",
+                    {
+                        k: " · ".join("`" + n + "`" for n, v in FAMILY.items() if v == k)
+                        for k in sorted(set(FAMILY.values()))
+                    },
+                )
+            )
+        pages.append(
+            Page(
+                key,
+                REPORT,
+                title,
+                "Таблицы и диагностика",
+                intro,
+                code,
+                links.split(),
+                tables=tables,
+            )
+        )
+    for key, (title, intro, sections, code, links) in GUIDES.items():
+        pages.append(
+            Page(key, HOWTO, title, "Практика", intro, code, links.split(), sections=sections)
+        )
+    keys = [p.key for p in pages]
+    if len(set(keys)) != len(keys):
+        raise ValueError("Duplicate page")
+    for p in pages:
+        if set(p.links) - set(keys):
+            raise ValueError((p.key, set(p.links) - set(keys)))
+        compile(p.example, p.key, "exec")
+    compile(catalog.DATA, "data", "exec")
+    order = [
+        ENTRY,
+        CALLS,
+        INDEX,
+        *dict.fromkeys(m.group for m in METHODS.values()),
+        CLASSES,
+        SK,
+        REPORT,
+        HOWTO,
+    ]
+    return sorted(pages, key=lambda p: order.index(p.group))

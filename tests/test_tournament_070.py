@@ -34,7 +34,15 @@ def full(df, **kwargs):
 @pytest.mark.parametrize("budget", [1, 3, 5, 6])
 def test_budgeted_single_screen_and_cached_identical_sets(budget):
     df = data()
-    r = quick_select(df, "y", features=["a"], return_report=True, device="cpu", budget=budget)
+    r = quick_select(
+        df,
+        "y",
+        features=["a"],
+        return_report=True,
+        device="cpu",
+        budget=budget,
+        strategy="tournament",
+    )
     assert r.audit.strategy.item() == "tournament"
     assert r.audit.budget.item() == budget == len(r.search) == r.report.method.nunique()
     assert r.audit.n_subsets_evaluated.item() == 2  # the base and only one unique nonempty set
@@ -47,7 +55,15 @@ def test_budgeted_single_screen_and_cached_identical_sets(budget):
 
 
 @pytest.mark.parametrize(
-    "kwargs", [{"budget": 0}, {"budget": 7}, {"budget": True}, {"budget": 1.1}, {"strategy": "bad"}]
+    "kwargs",
+    [
+        {"budget": 0},
+        {"budget": 7, "strategy": "tournament"},
+        {"budget": 8},
+        {"budget": True},
+        {"budget": 1.1},
+        {"strategy": "bad"},
+    ],
 )
 def test_invalid_quick_tournament_controls(kwargs):
     with pytest.raises(ValueError):

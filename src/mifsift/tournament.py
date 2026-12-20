@@ -207,11 +207,54 @@ def compete(
     return _finish(result, leaders + dropped, trace, fits, allow_fallback)
 
 
-def budgeted(d, screen, tune, discover, model, plan, limit, windows, allow_fallback):
+def _guard_challengers(summary, trace, judge, windows):
+    """Charge the expanded pool for uncertainty against the best original proposal.
+
+    A paired one-standard-error heuristic, not a significance test. All estimates
+    are computed on the tuning set. No winner or model is changed after audit.
+    """
+    challengers = {"extra_trees", "sklearn_mi"}
+    anchors = [r for r in summary if r["method"] not in challengers and r["mean_size"]]
+    if not anchors:
+        for record in (*summary, *trace):
+            record.update(
+                reference_method=None, switch_se=0.0, switch_blocks=0, switch_allowed=True
+            )
+        return
+    anchor = min(anchors, key=_order)
+    ref = anchor["window_features"][0]
+    for row, step in zip(summary, trace):
+        names = step["features"]
+        penalty = 0.0
+        if row["method"] in challengers and names and judge.parts:
+            penalty = judge.spread(names, ref)
+        # On ordered data a single lucky recent window can overwhelm earlier
+        # losses. Require replication when the caller requested multiple periods.
+        allowed = True
+        if row["method"] in challengers and judge.source.temporal and windows > 1:
+            allowed = len(judge.windows) > 1 and all(
+                new >= old - 1e-12 for new, old in zip(row["window_gains"], anchor["window_gains"])
+            )
+        info = dict(
+            reference_method=anchor["method"],
+            switch_se=penalty,
+            switch_blocks=len(judge.parts),
+            switch_allowed=allowed,
+            penalized_gain=row["gain"] - penalty,
+        )
+        row.update(info)
+        step.update(info)
+
+
+def budgeted(
+    d, screen, tune, discover, model, plan, limit, windows, allow_fallback, *, guard=False
+):
     """One frozen proposal per cheap filter, one fit per distinct nonempty set."""
     result = discover(screen, True)
     report, _, duplicate, _ = result
-    judge = Evaluator(d, screen, tune, model, plan, "ap", time_windows=windows)
+    judge = Evaluator(
+        d, screen, tune, model, plan, "ap", blocks=5 if guard else 1, time_windows=windows
+    )
     trace, summary = [], []
     weights = tuple(judge.weights) or (1.0,)
     positives = int(d.y[tune].sum())
@@ -250,5 +293,7 @@ def budgeted(d, screen, tune, discover, model, plan, limit, windows, allow_fallb
                 eliminated_after=None,
             )
         )
-    summary.sort(key=_order)
+    if guard:
+        _guard_challengers(summary, trace, judge, windows)
+    summary.sort(key=lambda r: (not r.get("switch_allowed", True), _order(r)))
     return _finish(result, summary, trace, len(judge.cache), allow_fallback)

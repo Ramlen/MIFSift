@@ -10,7 +10,7 @@ from sklearn.metrics import mutual_info_score
 from sklearn.metrics.cluster import contingency_matrix
 from threadpoolctl import threadpool_limits
 
-from .data import chunks
+from .data import chunks, sample_rows
 from .inference import deviation_interval, result, tail
 from .information import ent
 from .metrics import _pearson_values
@@ -18,14 +18,14 @@ from .metrics import _pearson_values
 CLASSICAL = ("sklearn_mi", "anova")
 
 
-def _column(screen, name):
+def _column(screen, name, rows):
     d = screen.d
     if name in d.cats:
         s = d.frame[name]
-        if screen.rows is not None:
-            s = s.iloc[screen.rows]
+        if rows is not None:
+            s = s.iloc[rows]
         return pd.factorize(s, use_na_sentinel=False)[0]
-    x = d.numerical(name, screen.rows)
+    x = d.numerical(name, rows)
     if np.isnan(x).any():
         x = np.where(np.isnan(x), 0.0 if np.isnan(x).all() else np.nanmedian(x), x)
     return _pearson_values(x)
@@ -199,15 +199,23 @@ def _inference(d, a, cat, layout, scores, method):
 def classical(screen, method):
     """Compute one method on the same rows and conditioning strata as the MI filters."""
     d = screen.d
-    layout = _Design(screen.y, screen.z, d.k)
     mi = method == "sklearn_mi"
+    source, y, z = screen.rows, screen.y, screen.z
+    if mi:
+        idx = sample_rows(y, d.cfg.classic_max_rows, np.random.default_rng(d.seed))
+        if idx is not None:
+            y = y[idx]
+            source = idx if source is None else source[idx]
+            if z is not None:
+                z = pd.factorize(z[idx], sort=True)[0]
+    layout = _Design(y, z, d.k)
     # Preserve exact sklearn jitter on ordinary matrices, bound temporary dense blocks on wide ones.
     width = max(1, 8_388_608 // len(layout.y)) if mi else 1
     rows = []
     with threadpool_limits(limits=d.cfg.threads):
         for names in chunks(d.features, width):
             cat = np.array([c in d.cats for c in names])
-            a = np.column_stack([_column(screen, c) for c in names])
+            a = np.column_stack([_column(screen, c, source) for c in names])
             if mi:
                 raw = _mi(a, cat, layout, d)
                 scores = raw / layout.hy if layout.hy else np.zeros_like(raw)

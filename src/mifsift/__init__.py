@@ -5,14 +5,16 @@ from .data import Config
 from .devices import device_info
 from .quick import quick_select
 from .recommend import Recommendation, recommend
+from .selector import MIFSiftSelector
 from .temporal import UnconfirmedSelectionWarning
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 __all__ = [
     "METHODS",
     "Config",
     "FeatureReport",
+    "MIFSiftSelector",
     "Recommendation",
     "UnconfirmedSelectionWarning",
     "device_info",

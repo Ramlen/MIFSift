@@ -63,6 +63,9 @@ class Config:
     gate_regularizer: str = "ratio"
     interval_strength: float = 0.01
     project_gates: bool = False
+    pair_max_pairs: int = 4096
+    pair_memory_mb: int = 256
+    classic_max_rows: int | None = None
 
     @property
     def temporal(self):
@@ -73,6 +76,8 @@ class Config:
 
     def __post_init__(self):
         for name in (
+            "pair_max_pairs",
+            "pair_memory_mb",
             "bins",
             "max_categories",
             "max_strata",
@@ -100,6 +105,12 @@ class Config:
             not isinstance(self.bin_sample, int) or self.bin_sample < 2
         ):
             raise ValueError("bin_sample must be None or an integer >= 2")
+        if self.classic_max_rows is not None and (
+            isinstance(self.classic_max_rows, bool)
+            or not isinstance(self.classic_max_rows, int)
+            or self.classic_max_rows < 2
+        ):
+            raise ValueError("classic_max_rows must be None or an integer >= 2")
         if self.mrmr_variant not in ("normalized", "mid"):
             raise ValueError("Choose mrmr_variant='normalized' or 'mid'")
         if not isinstance(self.mrmr_trace, (bool, np.bool_)):
@@ -146,6 +157,29 @@ class Config:
             or not 0 <= self.interval_strength < np.inf
         ):
             raise ValueError("interval_strength must be finite and non-negative")
+
+
+def sample_rows(y, limit, rng):
+    """Proportional sample in original order, keeping every observed class."""
+    if limit is None or len(y) <= limit:
+        return None
+    counts = np.bincount(y)
+    if limit < np.count_nonzero(counts):
+        raise ValueError("classic_max_rows must allow at least one row per class")
+    quota = counts * (limit / len(y))
+    sizes = np.maximum(np.floor(quota).astype(int), counts > 0)
+    # Adjust the rounding residual while respecting small and singleton classes.
+    while sizes.sum() < limit:
+        sizes[np.argmax(np.where(sizes < counts, quota - sizes, -np.inf))] += 1
+    while sizes.sum() > limit:
+        sizes[np.argmax(np.where(sizes > 1, sizes - quota, -np.inf))] -= 1
+    if len(counts) == 2:
+        groups = [np.flatnonzero(y == k) for k in range(2)]
+    else:
+        groups = np.split(np.argsort(y, kind="stable"), np.cumsum(counts)[:-1])
+    return np.sort(
+        np.concatenate([rng.choice(g, size=n, replace=False) for g, n in zip(groups, sizes)])
+    )
 
 
 def chunks(seq, size):
@@ -308,6 +342,8 @@ class Data:
         self.temporal = self.cfg.temporal and bool(self.cats.intersection(cols))
         self._profile = {}
         self.bin_device = "cpu"
+        self._code_budget = 0
+        self._code_cache = {}
 
     def subset_frame(self, rows, columns):
         """Take only the requested cells, without copying unused history or audit rows."""
@@ -432,6 +468,22 @@ class Data:
 
     def codes(self, col, fit=None, rows=None):
         """One byte per cell. 0 reserved for missing, 1 for other categories."""
+        # Only unconditioned transforms on this exact frame may cross method boundaries.
+        if fit is None and rows is not None:
+            # A risk holdout is the population being discretized. Neither its
+            # nuisance fit nor unused rows may set cut points or category levels.
+            fit = rows
+        if fit is not None or rows is not None or not self._code_budget and not self._code_cache:
+            return self._codes(col, fit, rows)
+        if col not in self._code_cache:
+            values = self._codes(col, None, None)
+            if values.nbytes > self._code_budget:
+                return values
+            self._code_cache[col] = values
+            self._code_budget -= values.nbytes
+        return self._code_cache[col]
+
+    def _codes(self, col, fit, rows):
         if col in self.cats:
             s = self.frame[col]
             train = s if fit is None else s.iloc[fit]

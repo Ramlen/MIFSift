@@ -40,8 +40,9 @@ def quick_select(
     baseline=None,
     baseline_kind="logit",
     top_k=5,
-    strategy="tournament",
-    budget=5,
+    strategy="auto",
+    budget=None,
+    classic_max_rows=8192,
     return_report=False,
     chronological=True,
     time_windows=3,
@@ -60,8 +61,15 @@ def quick_select(
     """Return up to top_k features for a binary target.
 
     The default tournament screens once and fits one small model per distinct
-    selector proposal. The budget limits the first 1..6 selectors in order:
-    mi, anova, jmi, mrmr, hellinger, raw_ap. Use strategy="search" for 0.6
+    selector proposal. The auto pool is mi, anova, extra_trees,
+    sklearn_mi, jmi, mrmr, hellinger. budget caps the number of methods from
+    the start (default: 7 for auto or 5 for tournament).
+    With enough tuning events auto subtracts one paired block standard error
+    from the extra_trees and sklearn_mi gains against the best core proposal.
+    With chronological=True and time_windows>1 those new proposals must also
+    match or beat that reference on each of at least two tuning windows.
+    Only extra_trees and sklearn_mi are capped by classic_max_rows (None disables).
+    Use strategy="tournament" for the 0.7 pool or strategy="search" for 0.6
     subset search. The budget does not constrain that alternative.
 
     For selection from scratch, on_failure="warn" returns the locked proposal
@@ -78,11 +86,17 @@ def quick_select(
     A supplied score must also be beaten directly. Set positive_label explicitly
     when the event is not the larger of the two target labels.
     """
-    pool = ("mi", "anova", "jmi", "mrmr", "hellinger", "raw_ap")
-    if strategy not in ("search", "tournament"):
-        raise ValueError("strategy must be search or tournament")
+    pool = (
+        ("mi", "anova", "extra_trees", "sklearn_mi", "jmi", "mrmr", "hellinger")
+        if strategy == "auto"
+        else ("mi", "anova", "jmi", "mrmr", "hellinger", "raw_ap")
+    )
+    if strategy not in ("auto", "search", "tournament"):
+        raise ValueError("strategy must be auto, search or tournament")
+    if budget is None:
+        budget = len(pool) if strategy == "auto" else 5
     if not isinstance(budget, int) or isinstance(budget, bool) or not 1 <= budget <= len(pool):
-        raise ValueError("budget must be an integer from 1 to 6")
+        raise ValueError(f"budget must be an integer from 1 to {len(pool)}")
     for name, flag in (("chronological", chronological), ("return_report", return_report)):
         if not isinstance(flag, (bool, np.bool_)):
             raise ValueError(f"{name} must be boolean")
@@ -93,6 +107,7 @@ def quick_select(
     ):
         raise ValueError("max_rows must be None or an integer >= 10")
     cfg = Config(
+        classic_max_rows=classic_max_rows,
         iterations=14,
         depth=3,
         cat_order="time" if chronological else "random",
@@ -160,15 +175,13 @@ def quick_select(
         d,
         parts,
         strategy=strategy,
-        method=pool[:budget]
-        if strategy == "tournament"
-        else ("mi", "hellinger", "raw_ap", "anova"),
+        method=pool[:budget] if strategy != "search" else ("mi", "hellinger", "raw_ap", "anova"),
         time_windows=time_windows,
         on_failure=on_failure,
         final_model="boost",
         final_metric="ap",
         top_k=top_k,
-        shortlist_size=top_k if strategy == "tournament" else max(8, top_k),
+        shortlist_size=top_k if strategy != "search" else max(8, top_k),
         min_gain=0.0,
         stability=1.0,
         stability_blocks=5,
@@ -184,7 +197,8 @@ def quick_select(
     )
     result._screen, result._n_rows = screen, original_n
     result.audit["chronological"] = chronological
-    result.audit["budget"] = budget if strategy == "tournament" else None
+    result.audit["budget"] = budget if strategy != "search" else None
+    result.audit["classic_max_rows"] = classic_max_rows if strategy == "auto" else None
     result.audit["n_input"] = original_n
     result.audit["n_used"] = sum(map(len, parts))
     return result if return_report else result.features_to_add

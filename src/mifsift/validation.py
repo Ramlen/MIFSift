@@ -12,7 +12,7 @@ from sklearn.model_selection import StratifiedGroupKFold, train_test_split
 from .data import _indices
 from .devices import cat_device, describe
 from .inference import adjusted
-from .metrics import evaluate
+from .metrics import ap_only, evaluate
 from .models import _cat_frame, _design, _fit, _varies, binary, cat_classifier, gain
 from .paired import combine, model_evidence, prepare
 from .temporal import periods
@@ -191,27 +191,20 @@ class Evaluator:
             raw = raw + self.offset[va]
         return binary(expit(raw))
 
-    def measure(self, prob):
-        return evaluate(self.y, prob, self.source.cfg, self.metric != "logloss")[self.metric]
+    def measure(self, prob, idx=None):
+        y = self.y
+        if idx is not None:
+            y, prob = y[idx], prob[idx]
+        if self.metric == "ap":
+            # Tune only on AP. Avoid computing and allocating unused loss,
+            # ROC and operating-point arrays on every block and subset.
+            return ap_only(y, prob[:, 1])
+        return evaluate(y, prob, self.source.cfg, self.metric != "logloss")[self.metric]
 
     def _store(self, key, prob):
-        self.by_block[key] = np.array(
-            [
-                evaluate(self.y[idx], prob[idx], self.source.cfg, self.metric != "logloss")[
-                    self.metric
-                ]
-                for idx in self.parts
-            ]
-        )
+        self.by_block[key] = np.array([self.measure(prob, idx) for idx in self.parts])
         if self.windows:
-            scores = np.array(
-                [
-                    evaluate(self.y[w], prob[w], self.source.cfg, self.metric != "logloss")[
-                        self.metric
-                    ]
-                    for w in self.windows
-                ]
-            )
+            scores = np.array([self.measure(prob, w) for w in self.windows])
             self.window_scores[key] = scores
             self.cache[key] = float(self.weights @ scores)
         else:

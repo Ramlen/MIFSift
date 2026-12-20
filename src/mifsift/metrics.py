@@ -6,12 +6,24 @@ import numpy as np
 from scipy.stats import kendalltau, rankdata
 
 
-def ranking(y, score, cfg):
+def _rank_counts(y, score):
     order = np.argsort(score, kind="stable")[::-1]
     pred = score[order]
     ends = np.r_[np.flatnonzero(pred[1:] != pred[:-1]), len(y) - 1]
     tp = np.cumsum(y[order], dtype=np.int64)[ends]
-    return _curve(tp, ends, cfg)
+    return tp, ends
+
+
+def ranking(y, score, cfg):
+    return _curve(*_rank_counts(y, score), cfg)
+
+
+def ap_only(y, score):
+    """Average precision for tuning, including tied scores, without other curves."""
+    hits, ends = _rank_counts(y, score)
+    if not hits[-1] or hits[-1] == len(y):
+        return np.nan
+    return float(np.diff(np.r_[0.0, hits / hits[-1]]) @ (hits / (ends + 1)))
 
 
 def _curve(tp, ends, cfg):

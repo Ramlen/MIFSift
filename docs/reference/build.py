@@ -1,0 +1,244 @@
+"""Build the offline API reference from the imported MIFSift source tree."""
+
+import argparse
+import re
+from html import escape
+from pathlib import Path
+
+from catalog import DATA
+from pages import CONFIG, METHODS, build_pages
+
+import mifsift as ms
+
+HERE = Path(__file__).parent
+VERSION = ms.__version__
+ROUTES = [
+    (
+        "quick_select",
+        "Мне нужен список",
+        "Получить решение по Average Precision и проверить его статус.",
+    ),
+    (
+        "select",
+        "Мне нужен рейтинг",
+        "Сопоставить оценки, интервалы и причины отказа по каждому входу.",
+    ),
+    ("recommend", "У меня есть модель", "Сравнить наборы поверх базы на независимой части данных."),
+    ("MIFSiftSelector", "Я строю Pipeline", "Повторять отбор внутри каждой обучающей части."),
+    ("visualize", "Мне нужны графики", "Создать карточки признаков, HTML или фигуру для ноутбука."),
+    ("METHODS", "Я выбираю метод", "Сравнить критерии, область применения и ограничения."),
+]
+
+
+def inline(text):
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", escape(text))
+
+
+def code(value):
+    return f"<pre><code>{escape(value)}</code></pre>"
+
+
+def mdcode(value):
+    return f"```python\n{value}\n```"
+
+
+def render_page(p, names):
+    tag = escape(p.name)
+    subtitle = (
+        p.title
+        if p.key not in ("start",) and p.group not in ("Как читать результат", "Руководства")
+        else ""
+    )
+    title = p.title if p.key == "start" else p.name
+    html = [
+        f'<article id="{p.key}" data-group="{p.group}" data-name="{tag}"><div class="paper"><div class="crumb">{p.group}</div><h1>{escape(title)}</h1>'
+    ]
+    md = [f'<a id="{p.key}"></a>', f"## {title}", "[К оглавлению](#contents)"]
+    toc = []
+
+    def heading(text, anchor=None):
+        target = p.key + "--" + (anchor or str(len(toc) + 1))
+        toc.append(f'<a href="#{target}">{escape(text)}</a>')
+        html.append(f'<h2 id="{target}">{escape(text)}</h2>')
+        md.append("### " + text)
+
+    def table(headers, rows):
+        buf = [
+            '<div class="table"><table><thead><tr>',
+            *["<th>" + h + "</th>" for h in headers],
+            "</tr></thead><tbody>",
+        ]
+        lines = ["| " + " | ".join(headers) + " |", "|" + "---|" * len(headers)]
+        for i, row in enumerate(rows):
+            anchor = f"{p.key}--table-{len(toc)}-{i + 1}"
+            if p.params:
+                anchor = f"{p.key}--{row[0].strip('`*')}"
+            buf.append(
+                f'<tr id="{anchor}">' + "".join("<td>" + inline(c) + "</td>" for c in row) + "</tr>"
+            )
+            lines.append("| " + " | ".join(c.replace("|", r"\|") for c in row) + " |")
+        html.append("".join(buf) + "</tbody></table></div>")
+        md.append("\n".join(lines))
+
+    if subtitle:
+        html.append('<div class="subtitle">' + inline(subtitle) + "</div>")
+        md.append("**" + subtitle + "**")
+    html.append('<p class="lead">' + inline(p.intro) + "</p>")
+    md.append(p.intro)
+    if p.extra:
+        html.append(
+            '<div class="tags">' + "".join(f"<span>{item}</span>" for item in p.extra) + "</div>"
+        )
+        md.append(" · ".join(p.extra))
+    if p.key == "start":
+        html.append('<div class="routes">')
+        for key, label, desc in ROUTES:
+            html.append(
+                f'<a href="#{key}"><strong>{label}</strong><span>{desc}</span><b>{key} ↗</b></a>'
+            )
+            md.append(f"**[{key}](#{key})**. {desc}")
+        html.append("</div>")
+        heading("Установка")
+        setup = "Python 3.10+ · Базовая установка из каталога проекта командой `python -m pip install .`. Для всех дополнений — `python -m pip install '.[all]'`."
+        html.append("<p>" + inline(setup) + "</p>")
+        md.append(setup)
+    if p.key == "METHODS":
+        for group in dict.fromkeys(entry.group for entry in METHODS.values()):
+            heading(group)
+            for key, entry in METHODS.items():
+                if entry.group == group:
+                    modes = "2–128" if entry.multi else "2"
+                    if key in ("tree", "boost", "permutation"):
+                        modes += "*"
+                    html.append(
+                        f'<a class="method" href="#{key}"><b>{key}</b><span>{entry.title}</span><small>{modes} кл.</small></a>'
+                    )
+                    md.append(f"[`{key}`](#{key}) · {entry.title} · классов {modes}")
+            if group == METHODS["tree"].group:
+                note = "Для tree, boost и permutation при числе классов больше двух доступна только logloss."
+                html.append("<p>" + note + "</p>")
+                md.append(note)
+    if p.signature:
+        html.append('<div class="signature">' + code(p.signature) + "</div>")
+        md.append(mdcode(p.signature))
+    if p.key == "data":
+        heading("Подготовка примера")
+        html.append(code(DATA))
+        md.append(mdcode(DATA))
+    if p.params:
+        heading("Параметры")
+        rows = [
+            ("`" + n + "`", "`" + t + "`", "`" + v + "`" if v else "обязательный", desc)
+            for n, t, v, desc in p.params
+        ]
+        table(["Имя", "Тип", "По умолчанию", "Назначение"], rows)
+    if p.returns:
+        heading("Результат")
+        value = "`" + p.returns[0] + "` — " + p.returns[1]
+        html.append("<p>" + inline(value) + "</p>")
+        md.append(value)
+    for name, value in p.sections:
+        heading(name)
+        html.append("<p>" + inline(value) + "</p>")
+        md.append(value)
+    heading("Пример", "example")
+    if p.key != "data":
+        html.append(
+            "<details><summary>Подготовка данных для примера</summary>" + code(DATA) + "</details>"
+        )
+        md.append("Используется [таблица из примера](#data).")
+    html.append(code(p.example))
+    md.append(mdcode(p.example))
+    for title, items in p.tables:
+        heading(title)
+        rows = [(" ".join("`" + v + "`" for v in key.split()), val) for key, val in items.items()]
+        table(["Имя", "Интерпретация"], rows)
+    heading("См. также")
+    html.append(
+        '<div class="links">'
+        + "".join(f'<a href="#{k}">{escape(names[k])} ↗</a>' for k in p.links)
+        + "</div>"
+    )
+    md.append(" · ".join(f"[{names[k]}](#{k})" for k in p.links))
+    html.append("</div><aside><b>На странице</b>" + "".join(toc) + "</aside></article>")
+    return "".join(html), "\n\n".join(md)
+
+
+def build():
+    pages = build_pages()
+    names = {p.key: p.name for p in pages}
+    nav = []
+    menu = []
+    blocks = []
+    parts = []
+    last = None
+    for p in pages:
+        if p.group != last:
+            last = p.group
+            nav.append('<div class="group">' + last + "</div>")
+            menu.append("\n\n**" + last + "**\n\n")
+        else:
+            menu.append(" · ")
+        name = p.name.removeprefix(p.name.split(".")[0] + ".") if "." in p.name else p.name
+        nav.append(
+            f'<a href="#{p.key}" title="{escape(p.title)}" class="{"child" if "." in p.key else ""}">{escape(name)}</a>'
+        )
+        menu.append(f"[{p.name}](#{p.key})")
+        block, part = render_page(p, names)
+        parts.append(part)
+        blocks.append(block)
+    markdown = (
+        f'# MIFSift {VERSION} · Справочник API\n\n<a id="contents"></a>\n\n'
+        + "".join(menu)
+        + "\n\n"
+        + "\n\n".join(parts)
+        + "\n"
+    )
+    css = (HERE / "reference.css").read_text(encoding="utf-8")
+    js = (HERE / "reference.js").read_text(encoding="utf-8")
+    document = f"""<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIFSift {VERSION} · Справочник API</title><style>{css}</style></head>
+<body><a class="skip" href="#start">К началу</a>
+<header><button id="menu" aria-label="Оглавление" aria-expanded="false">☰</button>
+<a class="brand" href="#start"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true">
+<rect width="32" height="32" rx="8" fill="#087568"/><path d="M7 23V9l9 9 9-9v14" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>MIFSift <span>{VERSION}</span></a>
+<div class="find"><span aria-hidden="true">⌕</span><input id="query" type="search" aria-label="Поиск по справочнику" placeholder="Поиск по методам, аргументам и полям" autocomplete="off"><kbd>/</kbd><div id="results" hidden></div></div>
+<a class="catalog" href="#METHODS">{len(METHODS)} метода</a></header>
+<nav aria-label="Справочник">{"".join(nav)}</nav><main>{"".join(blocks)}</main><script>{js}</script></body></html>"""
+    ids = re.findall(' id="([^"]+)"', document)
+    internal = set(re.findall(r'href="#([^"]+)"', document))
+    if len(set(ids)) != len(ids) or internal - set(ids):
+        raise ValueError(f"Bad document IDs: {internal - set(ids)}")
+    if set(re.findall(r"\]\(#([^)]+)\)", markdown)) - set(names) - {"contents"}:
+        raise ValueError("Broken Markdown links")
+    print(
+        f"{len(pages)} pages, {len(METHODS)} methods, {len(CONFIG)} Config fields, {sum(len(p.params) for p in pages)} parameters."
+    )
+    return document, markdown
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, help="Path to self-contained HTML")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify Markdown and optional HTML without writing files",
+    )
+    args = parser.parse_args()
+    html, md = build()
+    targets = [(HERE / "API.md", md)]
+    if args.output is not None:
+        targets.append((args.output, html))
+    for path, text in targets:
+        if args.check:
+            if path.read_text(encoding="utf-8") != text:
+                raise ValueError(f"Rebuild {path}")
+        else:
+            path.write_text(text, encoding="utf-8")
+        print(path)
+
+
+if __name__ == "__main__":
+    main()
