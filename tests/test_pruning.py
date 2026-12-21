@@ -192,8 +192,11 @@ def test_auto_checks_tournament_only_and_keeps_audit_separate(effort):
     assert list(op.transform(df)) == op.selected_features_
     assert check.dropped.dtype == bool
     if effort == "light":
-        assert check.dropped.any()
-        assert "redundant" in set(op.report_.reason)
+        assert op.cleaning_.set_index("feature").loc["copy", "duplicate_of"] == "a"
+        assert "copy" not in set(check.feature)
+        legacy = ms.auto_select(df, "fraud", effort=effort, tabular=False)
+        assert legacy.redundancy_.dropped.any()
+        assert "redundant" in set(legacy.report_.reason)
     changed = df.copy()
     changed.iloc[2400:, -1] = 0
     with pytest.warns(ms.UnconfirmedSelectionWarning):

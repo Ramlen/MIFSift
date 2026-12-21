@@ -53,7 +53,12 @@ def main():
     )
     pipeline = make_pipeline(select, prepare, LogisticRegression(max_iter=300))
     pipeline.fit(x.iloc[:cut], y.iloc[:cut])
-    print(select.steps_[["stage", "method", "candidates", "retained"]].to_string(index=False))
+    print(select.funnel_.to_string(index=False))
+    print(
+        select.generated_cleaning_[["feature", "reason", "representative"]]
+        .head()
+        .to_string(index=False)
+    )
     print(select.conclusion_)
     print(select.transform(x.iloc[cut:]).head(3).to_string())
     prediction = pipeline.predict_proba(x.iloc[cut:])[:, 1]

@@ -1,4 +1,4 @@
-# MIFSift 0.10.3 · Справочник API
+# MIFSift 0.10.4 · Справочник API
 
 <a id="contents"></a>
 
@@ -1637,7 +1637,7 @@ print(gen.fit(train, y).selected_features_)
 Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках.
 
 ```python
-mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=False)
+mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True)
 ```
 
 ### Параметры
@@ -1647,12 +1647,16 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=False
 | `data` | `DataFrame \| array-like \| BatchSource` | обязательный | Таблица, массив или источник файла. Для `BatchSource` обучайте через `fit` и применяйте через `transform_batches`. Укажите имя цели среди читаемых полей или передайте согласованный вектор. |
 | `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
 | `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Внутри запуска кандидаты сравниваются на одном периоде. На больших таблицах усилие влияет на объём выборки и число горизонтов. |
-| `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table'}` выбирает табличную интерпретацию. |
-| `tabular` | `bool` | `False` | При True проверяет пустые, константные и совпадающие колонки на первом периоде и добавляет в турнир формулы из обычных полей. Решения по исходным полям доступны в `cleaning_`, формулы в `generation_`. Геометрию по классам рассчитывайте отдельно через `FeatureGenerator.fit_transform`. |
+| `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table', 'time':'at'}` задаёт таблицу с часами событий без клиентской истории. |
+| `tabular` | `bool` | `True` | С 0.10.4 по умолчанию True. Проверяет пустые, постоянные и совпадающие колонки на первом периоде и добавляет формулы. При наличии времени события `medium` и `heavy` проверяют расстояния до более ранних наблюдений с известной меткой. False отключает эти операции. Проверка предложений остальных генераторов и финалистов сохраняется. |
 
 ### Результат
 
-`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `report_`, `audit_` и `selected_features_`.
+`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_` и `selected_features_`.
+
+### Три этапа очистки
+
+`funnel_` показывает размеры списков. `cleaning_` при включённом `tabular` описывает входы, `input_groups_` показывает выбор источников. В `generated_cleaning_` есть причина, представитель группы и сила связи. Статус `selected` здесь относится к предварительной проверке. Итоговый набор хранится в `selected_features_`.
 
 ### Избыточность
 
@@ -1664,7 +1668,7 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=False
 
 ### Временной порядок
 
-Строки идут от прошлого к будущему. Массивы содержат только прошлые наблюдения в том же порядке. Для журнала могут сохраняться недавние исходные события без цели. Защищайте сериализованный объект так же, как входные данные.
+Строки идут от прошлого к будущему. Массивы содержат только прошлые наблюдения в том же порядке. Опоры геометрии и их метки доступны строго до начала блока. `geometry_` объясняет пропуски проверки. Объект может хранить опоры по классам и недавние исходные события. Защищайте его так же, как входные данные.
 
 ### Пример
 
@@ -1673,6 +1677,7 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=False
 ```python
 result = ms.auto_select(events, "fraud", effort="medium")
 print(result.conclusion_)
+print(result.funnel_)
 print(result.selected_features_)
 print(result.audit_)
 ```
@@ -1683,7 +1688,7 @@ print(result.audit_)
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[AutoSelector](#AutoSelector) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+[AutoSelector](#AutoSelector) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
 
 <a id="AutoSelector"></a>
 
@@ -1696,7 +1701,7 @@ print(result.audit_)
 Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках.
 
 ```python
-mifsift.AutoSelector(effort='medium', *, schema=None, tabular=False)
+mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True)
 ```
 
 ### Параметры
@@ -1704,12 +1709,16 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=False)
 | Имя | Тип | По умолчанию | Назначение |
 |---|---|---|---|
 | `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Внутри запуска кандидаты сравниваются на одном периоде. На больших таблицах усилие влияет на объём выборки и число горизонтов. |
-| `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table'}` выбирает табличную интерпретацию. |
-| `tabular` | `bool` | `False` | При True проверяет пустые, константные и совпадающие колонки на первом периоде и добавляет в турнир формулы из обычных полей. Решения по исходным полям доступны в `cleaning_`, формулы в `generation_`. Геометрию по классам рассчитывайте отдельно через `FeatureGenerator.fit_transform`. |
+| `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table', 'time':'at'}` задаёт таблицу с часами событий без клиентской истории. |
+| `tabular` | `bool` | `True` | С 0.10.4 по умолчанию True. Проверяет пустые, постоянные и совпадающие колонки на первом периоде и добавляет формулы. При наличии времени события `medium` и `heavy` проверяют расстояния до более ранних наблюдений с известной меткой. False отключает эти операции. Проверка предложений остальных генераторов и финалистов сохраняется. |
 
 ### Результат
 
-`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `report_`, `audit_` и `selected_features_`.
+`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_` и `selected_features_`.
+
+### Три этапа очистки
+
+`funnel_` показывает размеры списков. `cleaning_` при включённом `tabular` описывает входы, `input_groups_` показывает выбор источников. В `generated_cleaning_` есть причина, представитель группы и сила связи. Статус `selected` здесь относится к предварительной проверке. Итоговый набор хранится в `selected_features_`.
 
 ### Избыточность
 
@@ -1721,7 +1730,7 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=False)
 
 ### Временной порядок
 
-Строки идут от прошлого к будущему. Массивы содержат только прошлые наблюдения в том же порядке. Для журнала могут сохраняться недавние исходные события без цели. Защищайте сериализованный объект так же, как входные данные.
+Строки идут от прошлого к будущему. Массивы содержат только прошлые наблюдения в том же порядке. Опоры геометрии и их метки доступны строго до начала блока. `geometry_` объясняет пропуски проверки. Объект может хранить опоры по классам и недавние исходные события. Защищайте его так же, как входные данные.
 
 ### Пример
 
@@ -1739,7 +1748,7 @@ print(fs.transform(X.iloc[1600:]).head())
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status) · [auto_select](#auto_select) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status) · [auto_select](#auto_select) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
 
 <a id="AutoSelector.fit"></a>
 
@@ -1764,7 +1773,7 @@ AutoSelector.fit(X, y)
 
 ### Результат
 
-`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `report_`, `audit_` и `selected_features_`.
+`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_` и `selected_features_`.
 
 ### Пример
 
@@ -2029,7 +2038,7 @@ AutoSelector.get_params(deep=True)
 
 ### Результат
 
-`dict` — Усилие и схема.
+`dict` — Усилие, схема и переключатель табличной генерации.
 
 ### Пример
 

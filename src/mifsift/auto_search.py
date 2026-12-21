@@ -70,7 +70,7 @@ def _column(s, n):
 
 
 class _Probe:
-    """One fixed proxy model. Cache bounded training-only encodings, not predictions."""
+    """Fixed proxy with bounded encodings and a small cache of recent predictions."""
 
     def __init__(self, values, y, start, end, budget, time=None, weights=None):
         self.values = values
@@ -87,11 +87,16 @@ class _Probe:
             and np.array_equal(self.keys, np.unique(y[start:end]))
         )
         self.scored = {}
+        self.recent = {}
+        self.prediction_limit = min(6, (budget // 32) // max(1, 8 * (end - start) * len(self.keys)))
         self.time = time
         self.groups = _periods(end - start, time, 3) if end > start else []
 
     def predict(self, names, residual=None):
         s = self.start
+        key = tuple(names)
+        if residual is None and key in self.recent:
+            return self.recent[key]
         if not names and residual is None:
             prior = np.bincount(self.y[:s], weights=self.train_weight) / s
             return np.broadcast_to(prior, (len(self.y) - s, len(prior)))
@@ -121,7 +126,12 @@ class _Probe:
             random_state=42,
         )
         model.fit(x[:s], self.y[:s], sample_weight=self.train_weight)
-        return model.predict_proba(x[s:])
+        predictions = model.predict_proba(x[s:])
+        if residual is None and self.prediction_limit:
+            if len(self.recent) >= self.prediction_limit:
+                del self.recent[next(iter(self.recent))]
+            self.recent[key] = predictions
+        return predictions
 
     def score(self, names):
         # The order of inputs is fixed on the first evaluation of each set.
@@ -302,6 +312,122 @@ class Tournament:
         )
         if not passed:
             self.best = previous
+        elif stage != "light" and challenger["size"] >= 4:
+            # A large improvement over a weak incumbent may be explained
+            # entirely by a much smaller candidate from the very same round.
+            smaller = [
+                r
+                for r in self.trials[before:]
+                if 2 * r["size"] <= challenger["size"]
+                and r["tune_ap"] - previous["tune_ap"] > threshold
+            ]
+            if smaller:
+                short = max(smaller, key=lambda row: row["score"])
+                pred = self.probe.predict(short["features"])
+
+                def paired(other):
+                    return _paired_error(
+                        self.probe.y[self.probe.start :],
+                        pred,
+                        self.probe.predict(other["features"]),
+                        self.probe.time,
+                        self.probe.eval_weight,
+                    )
+
+                gap = challenger["tune_ap"] - short["tune_ap"]
+                # The smaller model must still deliver at least 90% of the
+                # observed gain and clear the same multiplicity-adjusted test.
+                if gap <= min(se, 0.1 * delta):
+                    increase = short["tune_ap"] - previous["tune_ap"]
+                    error = paired(previous)
+                    if increase > factor * error:
+                        self.best = short
+                        challenger["advanced"] = False
+                        short.update(
+                            advance_gain=increase,
+                            advance_se=error,
+                            advance_threshold=factor * error,
+                            advanced=True,
+                        )
+
+    def challenge(self, names, alternatives):
+        """Compare generated sets with the unchanged incumbent on tuning only."""
+        if not names and not alternatives:
+            return
+        previous = self.best
+        if previous is None or not self.probe.valid:
+            return
+        base = list(previous["features"])
+        before = len(self.trials)
+        limit = {"light": 1, "medium": 2, "heavy": 4}[self.stage]
+        if names:
+            self.offer(names[:1], "formula_single")
+            self.offer(base + names[:limit], "formula_join")
+            if limit > 1:
+                self.offer(names[:limit], "formula_compact")
+                self.offer(list(dict.fromkeys(names[:limit] + self.shortlist[:3])), "formula_mix")
+        # A monotone copy may be a useful replacement, but should never
+        # displace the next distinct signal in the shortlist.
+        used = set()
+        for c, rep in alternatives.items():
+            if rep in base and rep not in used and len(used) < limit:
+                self.offer([c if x == rep else x for x in base], "group_swap")
+                used.add(rep)
+        if self.best is previous:
+            return
+        challenger = self.best
+        gain = challenger["tune_ap"] - previous["tune_ap"]
+        pred, original = self.probe.predict(challenger["features"]), self.probe.predict(base)
+        y = self.probe.y[self.probe.start :]
+        w = self.probe.eval_weight
+        se = _paired_error(y, pred, original, self.probe.time, w)
+        threshold = max(1.0, np.sqrt(2 * np.log(max(1, len(self.trials) - before)))) * se
+
+        def stable(candidate):
+            changes = []
+            for part in self.probe.groups:
+                weights = w[part] if w is not None else None
+                changes.append(
+                    _metric(y[part], candidate[part], weights)
+                    - _metric(y[part], original[part], weights)
+                )
+            finite = [v for v in changes if np.isfinite(v)]
+            return len(finite) >= 2 and np.median(finite) > 0 and changes[-1] >= 0
+
+        passed = bool(
+            np.isfinite(threshold)
+            and gain > threshold
+            and challenger["tune_ap"] > self.probe.score(())[1]
+            and stable(pred)
+        )
+        challenger.update(
+            advance_gain=gain, advance_se=se, advance_threshold=threshold, advanced=passed
+        )
+        if not passed:
+            self.best = previous
+        elif challenger["method"] == "formula_join":
+            # A larger model can clear the paired threshold with a small SE
+            # even when an already evaluated subset dominates it on both
+            # tuning criteria. Allow simplification, never a new search here.
+            smaller = [
+                row
+                for row in self.trials[:before]
+                if row["tune_ap"] >= challenger["tune_ap"]
+                and row["score"] >= challenger["score"]
+                and set(row["features"]) < set(base)
+            ]
+            if smaller:
+                short = max(smaller, key=lambda row: (row["score"], -row["size"]))
+                simple = self.probe.predict(short["features"])
+                if stable(simple):
+                    self.best = short
+                    challenger["advanced"] = False
+                    short.update(
+                        advance_gain=short["tune_ap"] - previous["tune_ap"],
+                        advance_se=_paired_error(y, simple, original, self.probe.time, w),
+                        advance_threshold=0.0,
+                        advanced=True,
+                    )
 
     def _proposals(self, stage, new):
         self.stage = stage

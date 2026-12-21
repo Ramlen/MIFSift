@@ -38,7 +38,7 @@ def test_estimator_contract_and_pipeline():
     data = table()
     x = data.drop(columns="fraud")
     fresh = ms.AutoSelector()
-    assert fresh.get_params() == dict(effort="medium", schema=None, tabular=False)
+    assert fresh.get_params() == dict(effort="medium", schema=None, tabular=True)
     legacy = clone(fresh)
     del legacy.tabular
     assert clone(legacy).tabular is False
@@ -203,7 +203,8 @@ def test_multiclass_selection_does_not_call_binary_discovery():
         warnings.simplefilter("error")
         op = ms.AutoSelector("heavy").fit(df.drop(columns="fraud"), labels)
     assert op.audit_.iloc[0].metric == "macro_ap"
-    assert not op.generation_ and "signal" in op.selected_features_
+    assert set(op.generation_) == {"tabular_light", "tabular_medium", "tabular_heavy"}
+    assert "signal" in op.selected_features_
 
 
 def test_delayed_history_replayed_without_pending_labels():

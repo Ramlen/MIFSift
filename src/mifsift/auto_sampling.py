@@ -251,7 +251,8 @@ def _journal(df, shape, cap, memory, y):
     # per-entity counts and complete graph lookback from their original positions.
     width = 600 + sum(max(8, getattr(t, "itemsize", 8)) for t in df.dtypes)
     limit = max(cap, memory // (width + 900))
-    data = pd.DataFrame({c: df[c].array for c in [entity, time]}, copy=False)
+    if entity is not None:
+        data = pd.DataFrame({c: df[c].array for c in [entity, time]}, copy=False)
     intervals = []
     for low, part in zip(boundaries[::-1], (train, tune, audit)):
         high = int(part[-1]) + 1
@@ -263,7 +264,7 @@ def _journal(df, shape, cap, memory, y):
             intervals.append((low, high))
     chunks = []
     for low, high in intervals:
-        if low:
+        if low and entity is not None:
             prior = build_context(
                 data.iloc[:low],
                 [entity, time],

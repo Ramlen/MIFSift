@@ -11,6 +11,8 @@ from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.utils.validation import check_is_fitted
 from threadpoolctl import threadpool_limits
 
+from .auto_cleaning import CandidateScreen
+from .auto_formulas import formulas, retain_recipes
 from .auto_generators import fit_generator, narrow, proposals
 from .auto_history import _carry as _carry
 from .auto_history import build_context
@@ -29,7 +31,6 @@ from .discovery import target_proxy
 from .history import time_ns
 from .redundancy import _auto_prune
 from .resources import automatic_resources, worker_count
-from .sequences import _fingerprint
 from .sources import BatchSource, staged
 
 
@@ -151,13 +152,14 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     effort adds nested discovery and model comparison stages. A schema resolves
     ambiguous column roles. It never changes the ranking or validation settings.
     Inputs must be in time order. Store this estimator as securely as the data:
-    when event features win it retains limited, label-free past observations.
+    event features can retain past observations and class geometry retains
+    time-bounded, class-specific reference points.
     """
 
     # Estimators persisted before 0.10.3 have no instance attribute for this option.
     tabular = False
 
-    def __init__(self, effort="medium", *, schema=None, tabular=False):
+    def __init__(self, effort="medium", *, schema=None, tabular=True):
         self.effort = effort
         self.schema = schema
         self.tabular = tabular
@@ -254,7 +256,59 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         )
         operators = {}
         generation = {}
-        signatures = {}
+        screening = CandidateScreen(bank, y0, memory)
+        omitted = {}
+        selected_formulas = {}
+        self.geometry_ = {}
+
+        def process(gen, result, stage, new, *, tabular=False):
+            rep = gen.operator.report_
+            generation[gen.family] = rep
+            if set(result).intersection(bank) or set(result).intersection(full):
+                raise ValueError("Generated column collision. Rename conflicting input")
+            operators[gen.family] = gen
+            if tabular:
+                lookup = rep.set_index("feature")
+            count = 0
+            for c, s in result.items():
+                values = restrict(s)
+                keep, reason, rep_name = screening.inspect(
+                    stage, gen.family, c, values, _proxy(values.iloc[:a], y0, True)
+                )
+                if not keep and c not in screening.alternatives:
+                    reasons[c] = reason
+                    omitted[c] = gen.family
+                    # A rule may reproduce a previously proposed formula.
+                    # Give its existing representative a place in the joint
+                    # ranking without allocating or scoring the duplicate.
+                    if not tabular and reason.startswith("duplicate of "):
+                        if rep_name in selected_formulas and rep_name not in new:
+                            new.append(rep_name)
+                            del selected_formulas[rep_name]
+                    continue
+                bank[c] = values
+                origins[c] = gen.family
+                if not keep:
+                    reasons[c] = reason
+                    continue
+                count += 1
+                if tabular:
+                    row = lookup.loc[c[len(gen.family) + 2 :]]
+                    selected_formulas[c] = float(row.score)
+                    search.records.append(
+                        dict(
+                            stage=stage,
+                            method="mi",
+                            feature=c,
+                            score=float(row.score),
+                            rank=int(row["rank"]),
+                            reason="selected",
+                        )
+                    )
+                else:
+                    new.append(c)
+            return count
+
         with threadpool_limits(limits=thread_count):
             before = perf_counter()
             self.horizons_, self.drift_ = horizons(
@@ -276,47 +330,71 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 raw = list(
                     dict.fromkeys([c for c in search.shortlist if c in inputs] + list(inputs))
                 )
-                for gen in proposals(
-                    stage, schema, raw, len(classes) == 2, device=device, tabular=self.tabular
-                ):
+                old_alternatives = set(screening.swaps)
+                for gen in proposals(stage, schema, raw, len(classes) == 2, device=device):
                     before = perf_counter()
                     result = fit_generator(
                         gen, frame, train, y0, cutoff, schema["label_available_at"]
                     )
-                    op = gen.operator
-                    rep = op.report_
-                    generation[gen.family] = rep
-                    count = rep.attrs.get("n_evaluated", len(rep))
+                    retained = process(gen, result, stage, new)
+                    rep = gen.operator.report_
                     steps.append(
                         dict(
                             stage=stage,
                             method=gen.family,
-                            candidates=count,
-                            retained=len(result),
+                            candidates=rep.attrs.get("n_evaluated", len(rep)),
+                            retained=retained,
                             seconds=perf_counter() - before,
                             detail=gen.columns,
                         )
                     )
-                    if not result:
-                        continue
-                    if set(result).intersection(bank) or set(result).intersection(full):
-                        raise ValueError("Generated column collision. Rename conflicting input")
-                    operators[gen.family] = gen
-                    for c, s in result.items():
-                        if _proxy(s.iloc[train], y0, True):
-                            reasons[c] = "target_proxy"
+                if self.tabular and raw:
+                    before = perf_counter()
+                    for gen, result in formulas(
+                        stage,
+                        raw,
+                        screening,
+                        schema,
+                        frame,
+                        train,
+                        y0,
+                        classes,
+                        cutoff,
+                        memory,
+                        search.cfg,
+                    ):
+                        if gen is None:
+                            self.geometry_[stage] = result
                             continue
-                        code = _fingerprint(s.iloc[train].to_numpy(dtype=float, na_value=np.nan))
-                        if code in signatures:
-                            reasons[c] = "duplicate of " + signatures[code]
-                            continue
-                        signatures[code] = c
-                        bank[c] = restrict(s)
-                        origins[c] = gen.family
-                        new.append(c)
+                        if gen.family.startswith("geometry_"):
+                            self.geometry_[stage] = "evaluated"
+                        result = {f"{gen.family}__{name}": s for name, s in result.items()}
+                        retained = process(gen, result, stage, new, tabular=True)
+                        rep = gen.operator.report_
+                        steps.append(
+                            dict(
+                                stage=stage,
+                                method=gen.family,
+                                candidates=rep.attrs.get("n_evaluated", len(rep)),
+                                retained=retained,
+                                seconds=perf_counter() - before,
+                                detail=gen.columns,
+                            )
+                        )
+                        before = perf_counter()
                 before = perf_counter()
                 prev = len(search.trials)
                 search.stage_search(stage, new)
+                challengers = sorted(selected_formulas, key=selected_formulas.get, reverse=True)
+                swaps = {c: v for c, v in screening.swaps.items() if c not in old_alternatives}
+                search.challenge(
+                    [
+                        c
+                        for c in challengers
+                        if search.best is None or c not in search.best["features"]
+                    ],
+                    swaps,
+                )
                 steps.append(
                     dict(
                         stage=stage,
@@ -330,7 +408,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             winner = search.best
             proposed = list(winner["features"]) if winner else []
             before = perf_counter()
-            self.redundancy_ = _auto_prune(search, proposed, self.effort)
+            self.redundancy_ = _auto_prune(search, proposed, self.effort, generated=generation)
             chosen = self.redundancy_.loc[self.redundancy_.selected, "feature"].tolist()
             dropped = self.redundancy_.loc[self.redundancy_.dropped, "feature"].tolist()
             steps.append(
@@ -349,6 +427,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         )
         used = {origins[c] for c in chosen}
         generators = [v for k, v in operators.items() if k in used]
+        for gen in generators:
+            retain_recipes(gen, chosen)
         history = list(dict.fromkeys(c for gen in generators if gen.history for c in gen.columns))
         raw = [c for c in chosen if origins[c] == "input"]
         steps.append(
@@ -383,6 +463,43 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.confirmed_features_ = chosen.copy() if checked.iloc[0].confirmed else []
         self.report_ = _screen_table(search, origins, reasons, chosen, schema["ignored"])
         self.report_.loc[self.report_.feature.isin(dropped), "reason"] = "redundant"
+        self.input_groups_ = pd.DataFrame(
+            screening.planning,
+            columns=["stage", "feature", "representative", "method", "strength", "deferred"],
+        )
+        self.generated_cleaning_ = screening.report()
+        for c, family in omitted.items():
+            self.report_.loc[self.report_.feature == c, "source"] = family
+        for c in screening.alternatives:
+            if c not in proposed:
+                self.report_.loc[self.report_.feature == c, "reason"] = reasons[c]
+        self.funnel_ = pd.DataFrame(
+            [
+                ("input", len(schema["features"]), len(inputs)),
+                (
+                    "generation",
+                    sum(max(len(g), g.attrs.get("n_evaluated", 0)) for g in generation.values()),
+                    len(self.generated_cleaning_),
+                ),
+                (
+                    "post_generation",
+                    len(self.generated_cleaning_),
+                    int(self.generated_cleaning_.selected.sum()),
+                ),
+                (
+                    "tournament",
+                    len(bank) - len(screening.alternatives) + len(screening.swaps),
+                    len(proposed),
+                ),
+                ("redundancy", len(proposed), len(chosen)),
+            ],
+            columns=["stage", "candidates", "retained"],
+        )
+        self.funnel_["excluded"] = self.funnel_.candidates - self.funnel_.retained
+        discarded = self.generated_cleaning_.reason.isin(
+            ["duplicate", "constant", "empty", "target_proxy"]
+        )
+        self.funnel_.attrs["avoided_cells"] = int(discarded.sum()) * len(full)
         self.screening_ = pd.DataFrame(
             search.records, columns=["stage", "method", "feature", "score", "rank", "reason"]
         )
@@ -534,6 +651,6 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         return parts[0] if len(parts) == 1 else pd.concat(parts, axis=0)
 
 
-def auto_select(data, target, *, effort="medium", schema=None, tabular=False):
+def auto_select(data, target, *, effort="medium", schema=None, tabular=True):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
     return AutoSelector(effort=effort, schema=schema, tabular=tabular).fit(data, target)

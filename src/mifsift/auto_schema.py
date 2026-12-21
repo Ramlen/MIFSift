@@ -192,8 +192,10 @@ def roles(X, schema):
         ):
             raise ValueError(f"Invalid or unknown columns for schema[{field!r}]")
     table = opts.get("mode") == "table"
-    if table and set(opts) - {"mode", "ignore", "features"}:
-        raise ValueError("schema mode='table' only accepts features and ignore")
+    if table and set(opts) - {"mode", "ignore", "features", "time", "label_available_at"}:
+        raise ValueError(
+            "schema mode='table' accepts features, ignore, time and label_available_at"
+        )
     ignored = set(_names(opts.get("ignore")))
     if ignored.intersection(
         c for k, v in opts.items() if k not in ("ignore", "mode") for c in _names(v)
@@ -240,7 +242,7 @@ def roles(X, schema):
     times = [c for c in simple if _token(c) in _TIMES or pd.api.types.is_datetime64_any_dtype(X[c])]
     ids = [c for c in simple if _key(c) in _ENTITIES]
     links = [c for c in simple if _key(c) in _LINKS]
-    entity = time = None
+    entity, time = None, opts.get("time")
     if not table:
         time = opts["time"] if "time" in opts else _one(times, "time")
         entity = opts["entity"] if "entity" in opts else _one(ids, "entity")
@@ -251,7 +253,7 @@ def roles(X, schema):
             and sample["id"].duplicated().any()
         ):
             entity = "id"
-        if (time is None) != (entity is None) or (
+        if (time is None and entity is not None) or (
             entity is None and (links or any(opts.get(k) for k in ("links", "events", "values")))
         ):
             raise ValueError(

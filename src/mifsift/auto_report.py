@@ -39,11 +39,18 @@ _REASONS_AUTO = {
     "identifier": "Похож на идентификатор",
     "source_limit": "Лимит источников истории",
     "low_support": "Мало наблюдений",
+    "duplicate": "Совпадение на всех строках поиска",
+    "group_alternative": "Замена внутри группы",
+    "monotone_alternative": "Совпадает порядок значений",
+    "near_match": "Сходство требует проверки на модели",
+    "conditional_signal": "Есть условная информация",
 }
 _FAMILIES = {
     "tabular_light": "Базовые табличные формулы",
     "tabular_medium": "Сочетания и отношения полей",
     "tabular_heavy": "Расширенные табличные формулы",
+    "geometry_medium": "Соседи по классам",
+    "geometry_heavy": "Расширенная геометрия классов",
     "input": "Исходное поле",
     "arrays": "Числовые массивы",
     "windows": "Окна журнала",
@@ -242,7 +249,32 @@ def _summary(s, a, metric):
 
 
 def _comparison(s, metric):
-    parts = ["<article><h2>Новые предложения по этапам</h2>"]
+    parts = []
+    if hasattr(s, "funnel_"):
+        funnel = s.funnel_.copy()
+        funnel["stage"] = funnel.stage.map(
+            {
+                "input": "Исходные поля",
+                "generation": "Генераторы",
+                "post_generation": "Очистка после генерации",
+                "tournament": "Сравнение наборов",
+                "redundancy": "Финальная проверка",
+            }
+        )
+        parts.append("<article><h2>Путь признаков до модели</h2>")
+        parts.append(
+            _grid(
+                funnel,
+                dict(
+                    stage="Этап", candidates="Проверено", retained="Оставлено", excluded="Отсеяно"
+                ),
+            )
+        )
+        parts.append(
+            """<p class="small">Генераторы возвращают короткие списки. При совместной очистке копии удаляются, близкие варианты рассматриваются отдельно. Турнир включает исходные поля и доступные замены.</p>"""
+            f'<p class="small">Отброшенные копии, пустые поля, константы и копии цели заняли бы {funnel.attrs["avoided_cells"]:,} ячеек при расчёте на всей входной таблице.</p></article>'
+        )
+    parts.append("<article><h2>Новые предложения по этапам</h2>")
     leaders = []
     for stage, group in s.trials_.groupby("stage", sort=False):
         best = group.sort_values(["score", "size"], ascending=[False, True], kind="stable").iloc[0]
@@ -285,6 +317,8 @@ def _comparison(s, metric):
                     representative="С чем сравнили",
                     methods="Методы",
                     strength="Сила связи",
+                    unique_mi="Уникальная MI",
+                    monotonic="Монотонная формула",
                     vif="Исходный VIF",
                     step="Порядок",
                     before="AP до",
@@ -373,6 +407,50 @@ def _generation(s):
                 highlight="selected",
             )
         )
+    if hasattr(s, "generated_cleaning_") and len(s.generated_cleaning_):
+        if not s.input_groups_.empty:
+            parts.append("<details><summary>Выбор входов формул</summary>")
+            parts.append(
+                _grid(
+                    s.input_groups_,
+                    dict(
+                        stage="Этап",
+                        feature="Поле",
+                        representative="Представитель",
+                        method="Мера",
+                        strength="Сила",
+                        deferred="Отложено",
+                    ),
+                )
+            )
+            parts.append("</details>")
+        parts.append("</article><article><h2>Очистка после генерации</h2>")
+        parts.append(
+            _grid(
+                s.generated_cleaning_,
+                dict(
+                    stage="Этап",
+                    family="Генератор",
+                    feature="Поле",
+                    selected="В основной список",
+                    reason="Решение",
+                    representative="С чем сравнили",
+                    method="Мера",
+                    strength="Сила",
+                    conditional_mi="Условная MI, нат",
+                ),
+                highlight="selected",
+            )
+        )
+    if getattr(s, "geometry_", None):
+        notes = {
+            "no_time": "нет времени события",
+            "no_coordinates": "нет числовых полей",
+            "geometry_budget": "ограничение по памяти или числу классов",
+            "evaluated": "проверены соседи из предыдущих блоков",
+        }
+        for stage, reason in s.geometry_.items():
+            parts.append(f"<p>Геометрия · {_text(stage)} · {_text(notes.get(reason, reason))}</p>")
     parts.append("</article><article><h2>Проверенные генераторы</h2>")
     if not s.generation_:
         parts.append("<p>Генераторы на этом запуске не применялись.</p>")
@@ -394,6 +472,9 @@ def _generation(s):
                     description="Определение",
                     formula="Формула",
                     sources="Исходные поля",
+                    class_label="Класс",
+                    k="Соседей",
+                    coverage="Покрытие",
                     rank="Место",
                     method="Метод",
                     metric="Шкала",

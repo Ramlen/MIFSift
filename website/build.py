@@ -218,6 +218,7 @@ guides = [
             ("VISUALIZATION", "Визуализация", "chart"),
             ("PIPELINE", "Pipeline", "branch"),
             (latest_benchmark, "Сравнение версий", "list"),
+            ("SCALE_0104", "Нагрузочные проверки", "chart"),
             ("VALIDATION", "Проверки", "check"),
         ],
     ),

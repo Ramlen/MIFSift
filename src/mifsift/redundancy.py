@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from itertools import combinations
 
 import numpy as np
 import pandas as pd
+from scipy.stats import rankdata
 
-from .dependence import scan
+from .dependence import PARTIAL, Projection, _correlation, numeric_column, scan
 
-_LIGHT = ("pearson", "cramers_v", "eta")
-_DEFAULT = _LIGHT + ("spearman", "nmi", "vif")
+_LIGHT = ("pearson", "cramers_v", "eta", "spearman")
+_DEFAULT = _LIGHT + ("nmi", "vif")
 _ALL = _DEFAULT + ("kendall",)
 _LEVELS = {"light": (_LIGHT, 2048), "medium": (_DEFAULT, 4096), "heavy": (_ALL, 8192)}
 _COLUMNS = [
@@ -125,10 +127,55 @@ class _Check:
         return float(np.average(~known.to_numpy(), weights=p.eval_weight))
 
 
-def _reduce(frame, categorical, options, candidates, fixed, check, strategy, priority, max_loss):
+def _unary_sources(generated):
+    """Map known row-local transforms to their original coordinate."""
+    roots = {}
+    for family, report in (generated or {}).items():
+        if not family.startswith("tabular_") or "sources" not in report:
+            continue
+        for r in report.itertuples():
+            if r.operation in {"log", "sqrt", "abs", "square", "inverse"}:
+                roots[f"{family}__{r.feature}"] = r.sources[0]
+    return roots
+
+
+def _same_order(probe, roots, left, right):
+    """Skip a nonlinearity masquerading as an informative two-column contrast.
+
+    Equal observed ranks alone are insufficient. Two sensor readings can have
+    identical order yet encode the target in their difference.
+    """
+    if roots.get(left, left) != roots.get(right, right):
+        return False
+    x, y = (
+        probe.values[c].iloc[: len(probe.y)].to_numpy(dtype=float, na_value=np.nan)
+        for c in (left, right)
+    )
+    ok = np.isfinite(x)
+    if not np.array_equal(ok, np.isfinite(y)) or not ok.any():
+        return False
+    a, b = rankdata(x[ok]), rankdata(y[ok])
+    return np.array_equal(a, b) or np.array_equal(a, len(b) + 1 - b)
+
+
+def _reduce(
+    frame,
+    categorical,
+    options,
+    candidates,
+    fixed,
+    check,
+    strategy,
+    priority,
+    max_loss,
+    *,
+    partial=(),
+    unary=None,
+):
     """Keep higher priority nodes, comparing successive models on the same tuning rows."""
     names = list(frame)
     edges, vif = scan(frame, categorical=categorical, **options) if len(names) > 1 else ([], {})
+    edges.extend(partial)
     adj, groups = _groups(names, edges)
     cutoff = options["vif_threshold"]
     live = names.copy()
@@ -145,8 +192,10 @@ def _reduce(frame, categorical, options, candidates, fixed, check, strategy, pri
     # Stable tie-breaks prefer fixed columns, then earlier inputs.
     order = {c: i for i, c in enumerate(names)}
 
+    unary = unary or {}
+
     def key(c):
-        return (c in fixed, scores.get(c, 0.0), -order[c])
+        return (c in fixed, scores.get(c, 0.0), c not in unary, -order[c])
 
     methods = defaultdict(list)
     for edge in edges:
@@ -211,7 +260,9 @@ def _reduce(frame, categorical, options, candidates, fixed, check, strategy, pri
                 row.update(reason="block_loss")
                 continue
         if rep is not None and c not in categorical and rep not in categorical:
-            residual = _contrast(check.probe, c, rep)
+            monotonic = check.automatic and _same_order(check.probe, unary, c, rep)
+            row["monotonic"] = monotonic
+            residual = None if monotonic else _contrast(check.probe, c, rep)
             if residual is not None:
                 contrast = check.evaluate(smaller, residual)[1]
                 row.update(contrast=contrast)
@@ -228,6 +279,10 @@ def _reduce(frame, categorical, options, candidates, fixed, check, strategy, pri
                 frame[live], categorical=categorical, **{**options, "methods": ("vif",)}
             )
     report = pd.DataFrame(list(records.values()), columns=_COLUMNS)
+    if check.automatic:
+        report["monotonic"] = pd.Series(
+            [r.get("monotonic", False) for r in records.values()], dtype=bool
+        )
     report["representative"] = pd.Series(
         [r.get("representative") for r in records.values()], dtype=object
     )
@@ -247,9 +302,81 @@ def _reduce(frame, categorical, options, candidates, fixed, check, strategy, pri
     return report
 
 
-def _auto_prune(search, names, effort):
+def _partial_edges(frame, categorical, options):
+    """Condition each numeric pair on all other finalists, never the audit.
+
+    Project out a bounded categorical basis once. The triangular R of each
+    numeric design preserves inner products, so all pairwise residual fits
+    then operate on matrices no larger than the shortlist width.
+    """
+    names = [c for c in frame if c not in categorical]
+    if len(frame.columns) < 3 or len(names) < 2:
+        return [], 0
+    budget = options["memory_mb"] << 20
+    width = len(names) + 8 * len(categorical)
+    n = min(len(frame), 2048, budget // (32 * width + 256))
+    if n <= width + 2:
+        return [], 0
+    rows = np.linspace(0, len(frame) - 1, n, dtype=int)
+    controls = {c: frame[c] for c in frame if c in categorical}
+    basis = Projection(n, controls, categorical, 8, "partial_pearson", budget, rows)
+    result = []
+    for method in PARTIAL:
+        matrix = np.zeros((n, len(names)))
+        for j, c in enumerate(names):
+            x = numeric_column(frame[c], rows)
+            unit = basis.transform(rankdata(x) if method == "partial_spearman" else x)
+            if unit is not None:
+                matrix[:, j] = unit
+        r = np.linalg.qr(matrix, mode="r")
+        for i, j in combinations(range(len(names)), 2):
+            rest = np.delete(r, [i, j], axis=1)
+            pair = r[:, [i, j]]
+            tol = np.finfo(float).eps * n
+            if rest.shape[1]:
+                pair -= rest @ np.linalg.lstsq(rest, pair, rcond=tol)[0]
+            scale = np.linalg.norm(pair, axis=0)
+            if np.min(scale) <= tol:
+                continue
+            corr = float(_correlation(*(pair / scale).T))
+            if abs(corr) >= options["threshold"]:
+                result.append(
+                    dict(
+                        left=names[i], right=names[j], method=method, value=corr, strength=abs(corr)
+                    )
+                )
+        del matrix
+    return result, n
+
+
+def _unique(frame, y, categorical, n_classes):
+    """Chance-corrected contribution to the joint discrete information."""
+    from .api import select
+    from .data import Config
+
+    if len(frame.columns) < 2 or len(np.unique(y)) != n_classes or n_classes < 2:
+        return {}, None, None
+    bins = max(2, min(4, int((len(y) / 8) ** (1 / len(frame.columns)))))
+    report = select(
+        frame,
+        y,
+        method="unique_mi",
+        categorical=list(categorical),
+        config=Config(bins=bins, max_categories=bins),
+        device="cpu",
+    )
+    fraction = float(report.singleton_fraction.iloc[0])
+    if fraction > 0.1:
+        return {}, bins, fraction
+    return dict(zip(report.feature, report.score)), bins, fraction
+
+
+def _auto_prune(search, names, effort, *, generated=None):
     methods, limit = _LEVELS[effort]
     probe = search.probe
+    memory_mb = max(4, search.cfg.pair_memory_mb)
+    if effort == "heavy":
+        limit = min(limit, (memory_mb << 20) // (1024 + 128 * len(probe.keys) + 32 * len(names)))
     rows = np.linspace(0, probe.start - 1, min(limit, probe.start), dtype=int)
     frame = pd.DataFrame(
         {c: probe.values[c].iloc[rows].reset_index(drop=True) for c in names},
@@ -265,13 +392,22 @@ def _auto_prune(search, names, effort):
         methods=methods,
         threshold=0.95,
         vif_threshold=10.0,
-        memory_mb=max(4, search.cfg.pair_memory_mb),
+        memory_mb=memory_mb,
     )
     priority = {
         r["feature"]: r["score"]
         for r in search.records
         if r["method"] == "mi" and np.isfinite(r["score"])
     }
+    partial, partial_rows = (
+        _partial_edges(frame, categorical, options) if effort != "light" else ([], 0)
+    )
+    unique, bins, fraction = {}, None, None
+    if effort == "heavy":
+        unique, bins, fraction = _unique(frame, probe.y[rows], categorical, len(probe.keys))
+        for c, contribution in unique.items():
+            if np.isfinite(contribution):
+                priority[c] = priority.get(c, 0.0) + max(0.0, contribution)
     result = _reduce(
         frame,
         categorical,
@@ -282,6 +418,12 @@ def _auto_prune(search, names, effort):
         "relevance",
         lambda cols: {c: priority.get(c, 0) for c in cols},
         0.0,
+        partial=partial,
+        unary=_unary_sources(generated),
     )
+    result["unique_mi"] = result.feature.map(unique).astype(float)
+    result.attrs.update(partial_rows=partial_rows, unique_bins=bins, singleton_fraction=fraction)
+    if partial_rows:
+        result.attrs["methods"] += PARTIAL
     result.attrs["metric"] = "ap" if len(probe.keys) == 2 else "macro_ap"
     return result
