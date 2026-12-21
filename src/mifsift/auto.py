@@ -17,6 +17,7 @@ from .auto_generators import fit_generator, narrow, proposals
 from .auto_history import _carry as _carry
 from .auto_history import build_context
 from .auto_horizons import horizons
+from .auto_policy import GenerationPolicy, block_scores
 from .auto_sampling import plan
 from .auto_schema import (
     bounded_arrays,
@@ -158,11 +159,26 @@ class AutoSelector(TransformerMixin, BaseEstimator):
 
     # Estimators persisted before 0.10.3 have no instance attribute for this option.
     tabular = False
+    generation = "always"
+    on_unconfirmed = "warn"
 
-    def __init__(self, effort="medium", *, schema=None, tabular=True):
+    def __init__(
+        self,
+        effort="medium",
+        *,
+        schema=None,
+        tabular=True,
+        generation="auto",
+        on_unconfirmed="warn",
+    ):
         self.effort = effort
         self.schema = schema
         self.tabular = tabular
+        self.generation = generation
+        self.on_unconfirmed = on_unconfirmed
+
+    def __sklearn_is_fitted__(self):
+        return hasattr(self, "audit_")
 
     def fit(self, X, y):
         """Learn on an earlier period, tune, then audit one already locked set."""
@@ -173,6 +189,10 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             raise ValueError("effort must be light, medium or heavy")
         if not isinstance(self.tabular, (bool, np.bool_)):
             raise ValueError("tabular must be boolean")
+        if not isinstance(self.generation, str) or self.generation not in ("auto", "always", "off"):
+            raise ValueError("generation must be auto, always or off")
+        if not isinstance(self.on_unconfirmed, str) or self.on_unconfirmed not in ("warn", "raise"):
+            raise ValueError("on_unconfirmed must be warn or raise")
         if isinstance(X, BatchSource):
             with staged(X) as (frame, size):
                 self._fit_frame(frame, y)
@@ -260,6 +280,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         omitted = {}
         selected_formulas = {}
         self.geometry_ = {}
+        policy = GenerationPolicy(self.generation, bool(schema["events"] and schema["values"]))
 
         def process(gen, result, stage, new, *, tabular=False):
             rep = gen.operator.report_
@@ -332,6 +353,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 )
                 old_alternatives = set(screening.swaps)
                 for gen in proposals(stage, schema, raw, len(classes) == 2, device=device):
+                    if not policy.allow(stage, gen.family, search):
+                        continue
                     before = perf_counter()
                     result = fit_generator(
                         gen, frame, train, y0, cutoff, schema["label_available_at"]
@@ -348,7 +371,32 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                             detail=gen.columns,
                         )
                     )
+                before = perf_counter()
+                prev = len(search.trials)
+                search.stage_search(stage, new)
+                if stage == "light":
+                    available = schema["label_available_at"]
+                    release = (
+                        time_ns(frame[available].iloc[train]) if available is not None else None
+                    )
+                    policy.assess(
+                        search, inputs, None if clock is None else clock[:a], release, memory
+                    )
+                elapsed = perf_counter() - before
+                make_table = make_geometry = False
                 if self.tabular and raw:
+                    make_table = policy.allow(stage, "tabular_" + stage, search)
+                    if stage != "light":
+                        if clock is None:
+                            self.geometry_[stage] = "no_time"
+                            policy.actions.append([stage, "geometry_" + stage, "skip", "no_time"])
+                        else:
+                            make_geometry = policy.allow(stage, "geometry_" + stage, search)
+                            if not make_geometry:
+                                self.geometry_[stage] = policy.actions[-1][-1]
+                if make_table or make_geometry:
+                    if policy.kind == "interaction":
+                        raw = list(dict.fromkeys(policy.pair + raw))
                     before = perf_counter()
                     for gen, result in formulas(
                         stage,
@@ -362,9 +410,12 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                         cutoff,
                         memory,
                         search.cfg,
+                        tabular=make_table,
+                        geometry=make_geometry,
                     ):
                         if gen is None:
                             self.geometry_[stage] = result
+                            policy.actions[-1][2:] = ["skip", result]
                             continue
                         if gen.family.startswith("geometry_"):
                             self.geometry_[stage] = "evaluated"
@@ -383,8 +434,6 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                         )
                         before = perf_counter()
                 before = perf_counter()
-                prev = len(search.trials)
-                search.stage_search(stage, new)
                 challengers = sorted(selected_formulas, key=selected_formulas.get, reverse=True)
                 swaps = {c: v for c, v in screening.swaps.items() if c not in old_alternatives}
                 search.challenge(
@@ -395,13 +444,14 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                     ],
                     swaps,
                 )
+                policy.compact(search, origins)
                 steps.append(
                     dict(
                         stage=stage,
                         method="tournament",
                         candidates=len(search.trials) - prev,
                         retained=0 if search.best is None else search.best["size"],
-                        seconds=perf_counter() - before,
+                        seconds=elapsed + perf_counter() - before,
                         detail=() if search.best is None else search.best["features"],
                     )
                 )
@@ -410,6 +460,18 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             before = perf_counter()
             self.redundancy_ = _auto_prune(search, proposed, self.effort, generated=generation)
             chosen = self.redundancy_.loc[self.redundancy_.selected, "feature"].tolist()
+            probe = search.probe
+            scores = block_scores(probe, chosen)
+            priors = block_scores(probe, ())
+            self.validation_blocks_ = pd.DataFrame(
+                dict(
+                    block=np.arange(1, len(scores) + 1),
+                    rows=[len(i) for i in probe.groups],
+                    baseline=priors,
+                    score=scores,
+                    gain=scores - priors,
+                )
+            )
             dropped = self.redundancy_.loc[self.redundancy_.dropped, "feature"].tolist()
             steps.append(
                 dict(
@@ -423,7 +485,15 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             )
         audit_start = perf_counter()
         checked = audit(
-            bank, labels, b, chosen, memory, clock, weights=sample.weights, threads=thread_count
+            bank,
+            labels,
+            b,
+            chosen,
+            memory,
+            clock,
+            weights=sample.weights,
+            threads=thread_count,
+            on_unconfirmed=self.on_unconfirmed,
         )
         used = {origins[c] for c in chosen}
         generators = [v for k, v in operators.items() if k in used]
@@ -448,6 +518,15 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         )
         self._raw_ = raw
         self._history_fields_ = history
+        needed = set(raw)
+        for gen in generators:
+            if gen.family.startswith("tabular_"):
+                needed.update(c for spec in gen.operator._recipes_ for c in spec["sources"])
+            elif gen.family in ("hybrid", "beam_mdl"):
+                needed.update(atom.column for rule in gen.operator.rules_.values() for atom in rule)
+            else:
+                needed.update(gen.columns)
+        self.required_features_ = [c for c in full if c in needed]
         self._graph_days_ = 7 if "paths" in used else int("degrees" in used)
         self._counts_ = any(g.history and g.family not in {"paths", "degrees"} for g in generators)
         self._keys_ = (schema["entity"], schema["time"])
@@ -468,6 +547,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             columns=["stage", "feature", "representative", "method", "strength", "deferred"],
         )
         self.generated_cleaning_ = screening.report()
+        self.generation_plan_, self.selection_checks_ = policy.finish()
+        self.signal_report_ = policy.evidence
         for c, family in omitted.items():
             self.report_.loc[self.report_.feature == c, "source"] = family
         for c in screening.alternatives:
@@ -651,6 +732,21 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         return parts[0] if len(parts) == 1 else pd.concat(parts, axis=0)
 
 
-def auto_select(data, target, *, effort="medium", schema=None, tabular=True):
+def auto_select(
+    data,
+    target,
+    *,
+    effort="medium",
+    schema=None,
+    tabular=True,
+    generation="auto",
+    on_unconfirmed="warn",
+):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
-    return AutoSelector(effort=effort, schema=schema, tabular=tabular).fit(data, target)
+    return AutoSelector(
+        effort=effort,
+        schema=schema,
+        tabular=tabular,
+        generation=generation,
+        on_unconfirmed=on_unconfirmed,
+    ).fit(data, target)

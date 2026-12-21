@@ -16,7 +16,22 @@ from .tabular import FeatureGenerator
 _LIMITS = {"light": (8, 24, 4), "medium": (12, 72, 6), "heavy": (20, 160, 8)}
 
 
-def formulas(stage, raw, screen, schema, df, train, labels, classes, cutoff, memory, cfg):
+def formulas(
+    stage,
+    raw,
+    screen,
+    schema,
+    df,
+    train,
+    labels,
+    classes,
+    cutoff,
+    memory,
+    cfg,
+    *,
+    tabular=True,
+    geometry=True,
+):
     width, budget, top = _LIMITS[stage]
     cols = screen.sources(raw, stage, width)
     if not cols:
@@ -24,13 +39,14 @@ def formulas(stage, raw, screen, schema, df, train, labels, classes, cutoff, mem
     # Formula ranking runs on a much smaller sample than the general
     # tournament. Amortise the Data/MI setup over more columns when possible.
     batch = min(32, max(cfg.feature_batch_size, memory // (16 * 64 * min(len(train), 16384))))
-    op = FeatureGenerator(
-        effort=stage, budget=budget, top_k=top, config=replace(cfg, feature_batch_size=batch)
-    )
-    op.fit(narrow(df, cols).iloc[train], labels)
-    gen = Generator("tabular_" + stage, op, tuple(cols))
-    yield gen, gen.run(df)
-    if stage == "light":
+    if tabular:
+        op = FeatureGenerator(
+            effort=stage, budget=budget, top_k=top, config=replace(cfg, feature_batch_size=batch)
+        )
+        op.fit(narrow(df, cols).iloc[train], labels)
+        gen = Generator("tabular_" + stage, op, tuple(cols))
+        yield gen, gen.run(df)
+    if stage == "light" or not geometry:
         return
     clock = schema["time"]
     # Geometry is replayable on any slice only with an explicit event clock.
@@ -90,3 +106,6 @@ def retain_recipes(generator, chosen):
         op.selected_features_ = [item["feature"] for item in op._recipes_]
     if isinstance(op, PastNeighbors):
         op.restrict(names)
+    if generator.family in ("hybrid", "beam_mdl"):
+        op.rules_ = {c: rule for c, rule in op.rules_.items() if c in names}
+        op.selected_features_ = list(op.rules_)

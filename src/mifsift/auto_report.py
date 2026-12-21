@@ -16,6 +16,26 @@ _DECISIONS = {
 }
 _REASONS_AUTO = {
     **_REASONS,
+    "weak_signal": "Сигнал не повторился",
+    "multiple_signals": "Несколько информативных полей",
+    "single_signal": "Подтверждается одно поле",
+    "interaction": "Дополнительный сигнал в паре",
+    "geometry_probe": "Проверка многомерной структуры",
+    "history": "Доступна история или связи",
+    "mixed_history": "Сочетания полей с историей",
+    "limited_support": "Скрининг недоступен",
+    "rare_support": "Мало наблюдений редкого класса",
+    "saturated": "На подборе достигнут максимум",
+    "disabled": "Генерация отключена",
+    "forced": "Полный поиск задан явно",
+    "no_time": "Нет времени события",
+    "geometry_budget": "Недостаточно ресурсов для геометрии",
+    "no_coordinates": "Нет координат для геометрии",
+    "no_tuning": "Нет пригодного периода подбора",
+    "weak_extras": "Слабый вклад дополнительных полей",
+    "compact": "Компактный набор прошёл проверку",
+    "keep_incumbent": "Сохранён исходный набор",
+    "extra_signal": "Перемешивание ухудшает прогноз",
     "accepted": "Прирост выдержал проверку устойчивости на контрольном периоде.",
     "no_gain": "На контроле выбранный набор не улучшил базовый результат.",
     "unstable_gain": "Прирост положительный, но сопоставим с неопределённостью.",
@@ -250,6 +270,63 @@ def _summary(s, a, metric):
 
 def _comparison(s, metric):
     parts = []
+    if hasattr(s, "generation_plan_"):
+        plan = s.generation_plan_.copy()
+        plan["family"] = plan.family.map(lambda k: _FAMILIES.get(k, k))
+        plan["action"] = plan.action.map({"run": "Запуск", "skip": "Пропуск"})
+        parts.append("<article><h2>План генерации</h2>")
+        parts.append(
+            _grid(plan, dict(stage="Этап", family="Семейство", action="Действие", reason="Причина"))
+        )
+        if not s.signal_report_.empty:
+            parts.append(
+                "<h3>Сигнал на ранних данных</h3><p>Выигрыш в сумме логарифмов вероятностей. Это ориентир для поиска, а не проверка значимости.</p>"
+            )
+            parts.append(
+                _grid(
+                    s.signal_report_,
+                    dict(
+                        feature="Поле",
+                        log_gain="Выигрыш",
+                        partner="Партнёр",
+                        joint_gain="Вместе",
+                        extra_gain="Сверх одного",
+                        supported="Есть сигнал",
+                        trend="Устойчивый тренд",
+                    ),
+                )
+            )
+        if not s.selection_checks_.empty:
+            parts.append("<h3>Проверка компактного набора</h3>")
+            parts.append(
+                _grid(
+                    s.selection_checks_,
+                    dict(
+                        stage="Этап",
+                        previous="Было",
+                        candidate="Кандидат",
+                        delta="Изменение",
+                        block_se="Станд. ошибка",
+                        last_delta="Последний блок",
+                        permutation_wins="Побед до перемешивания",
+                        permutations="Перемешиваний",
+                        accepted="Принят",
+                        reason="Решение",
+                    ),
+                )
+            )
+        parts.append("<h3>Итоговый набор по блокам подбора</h3>")
+        parts.append(
+            _grid(
+                s.validation_blocks_,
+                dict(
+                    block="Блок", rows="Строк", baseline="Константа", score=metric, gain="Прирост"
+                ),
+            )
+        )
+        parts.append(
+            f"<p>Входные поля для transform с DataFrame · {_text(_value(tuple(s.required_features_)))}</p></article>"
+        )
     if hasattr(s, "funnel_"):
         funnel = s.funnel_.copy()
         funnel["stage"] = funnel.stage.map(
@@ -450,7 +527,9 @@ def _generation(s):
             "evaluated": "проверены соседи из предыдущих блоков",
         }
         for stage, reason in s.geometry_.items():
-            parts.append(f"<p>Геометрия · {_text(stage)} · {_text(notes.get(reason, reason))}</p>")
+            parts.append(
+                f"<p>Геометрия · {_text(stage)} · {_text(notes.get(reason, _REASONS_AUTO.get(reason, reason)))}</p>"
+            )
     parts.append("</article><article><h2>Проверенные генераторы</h2>")
     if not s.generation_:
         parts.append("<p>Генераторы на этом запуске не применялись.</p>")

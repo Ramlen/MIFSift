@@ -38,7 +38,9 @@ def test_estimator_contract_and_pipeline():
     data = table()
     x = data.drop(columns="fraud")
     fresh = ms.AutoSelector()
-    assert fresh.get_params() == dict(effort="medium", schema=None, tabular=True)
+    assert fresh.get_params() == dict(
+        effort="medium", schema=None, tabular=True, generation="auto", on_unconfirmed="warn"
+    )
     legacy = clone(fresh)
     del legacy.tabular
     assert clone(legacy).tabular is False
@@ -71,7 +73,10 @@ def test_levels_repeat_all_previous_proposals_and_audit_is_locked():
         assert result.trials_.winner.sum() == 1
         assert result.confirmed_features_ == result.selected_features_
     assert {"mrmr", "extra_trees", "pair_mi", "sklearn_mi", "jmi"} <= set(result.screening_.method)
-    assert "beam_mdl" in result.generation_
+    assert "beam_mdl" in set(result.generation_plan_.family)
+    assert (
+        "beam_mdl" in ms.auto_select(df, "fraud", effort="heavy", generation="always").generation_
+    )
     changed = df.copy()
     changed.loc[800:, "fraud"] = 0
     with pytest.warns(ms.UnconfirmedSelectionWarning):
@@ -116,6 +121,7 @@ def test_event_detection_history_and_batches():
     assert any("signal" in c and "__" in c for c in op.selected_features_)
     assert set(op._context_).isdisjoint({"fraud", "target"})
     out = op.transform(test)
+    pd.testing.assert_frame_equal(out, op.transform(test[op.required_features_]))
     pd.testing.assert_frame_equal(out, op.transform(test, context=train), check_exact=False)
     pd.testing.assert_frame_equal(
         out, pd.concat(op.transform_batches(test, batch_size=7)), check_exact=False
@@ -201,7 +207,7 @@ def test_multiclass_selection_does_not_call_binary_discovery():
     labels = np.digitize(df.signal, [-0.6, 0.55])
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        op = ms.AutoSelector("heavy").fit(df.drop(columns="fraud"), labels)
+        op = ms.AutoSelector("heavy", generation="always").fit(df.drop(columns="fraud"), labels)
     assert op.audit_.iloc[0].metric == "macro_ap"
     assert set(op.generation_) == {"tabular_light", "tabular_medium", "tabular_heavy"}
     assert "signal" in op.selected_features_

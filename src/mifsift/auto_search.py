@@ -100,6 +100,16 @@ class _Probe:
         if not names and residual is None:
             prior = np.bincount(self.y[:s], weights=self.train_weight) / s
             return np.broadcast_to(prior, (len(self.y) - s, len(prior)))
+        model, x = self._fit(names, residual)
+        predictions = model.predict_proba(x)
+        if residual is None and self.prediction_limit:
+            if len(self.recent) >= self.prediction_limit:
+                del self.recent[next(iter(self.recent))]
+            self.recent[key] = predictions
+        return predictions
+
+    def _fit(self, names, residual=None):
+        s = self.start
         cols = []
         cats = []
         for c in names:
@@ -126,12 +136,18 @@ class _Probe:
             random_state=42,
         )
         model.fit(x[:s], self.y[:s], sample_weight=self.train_weight)
-        predictions = model.predict_proba(x[s:])
-        if residual is None and self.prediction_limit:
-            if len(self.recent) >= self.prediction_limit:
-                del self.recent[next(iter(self.recent))]
-            self.recent[key] = predictions
-        return predictions
+        return model, x[s:]
+
+    def shuffled(self, names, extras, repeats=7):
+        """Break alignment only inside tuning blocks. Shuffle extra columns together."""
+        model, x = self._fit(names)
+        columns = [i for i, c in enumerate(names) if c in extras]
+        rng = np.random.default_rng(42)
+        shuffled = x.copy()
+        for _ in range(repeats):
+            for block in self.groups:
+                shuffled[np.ix_(block, columns)] = x[np.ix_(rng.permutation(block), columns)]
+            yield model.predict_proba(shuffled)
 
     def score(self, names):
         # The order of inputs is fixed on the first evaluation of each set.
@@ -498,7 +514,9 @@ class Tournament:
                     self.offer([v for v in self.best["features"] if v != c], "prune")
 
 
-def audit(values, y, b, chosen, budget, time=None, *, weights=None, threads=2):
+def audit(
+    values, y, b, chosen, budget, time=None, *, weights=None, threads=2, on_unconfirmed="warn"
+):
     """Audit a single locked proposal. Uncertainty uses a delete-block jackknife."""
     model = _Probe(values, y, b, len(y), budget, None if time is None else time[b:], weights)
     metric = "ap" if len(np.unique(y[:b])) == 2 else "macro_ap"
@@ -524,6 +542,8 @@ def audit(values, y, b, chosen, budget, time=None, *, weights=None, threads=2):
                     if actual <= baseline
                     else "unstable_gain"
                 )
+    if not confirmed and on_unconfirmed == "raise":
+        raise ValueError(f"Automatic proposal is unconfirmed ({reason}). Validate on new data.")
     if chosen and not confirmed:
         warnings.warn(
             f"Automatic proposal is unconfirmed ({reason}). Validate it on new data.",

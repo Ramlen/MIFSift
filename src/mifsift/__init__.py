@@ -21,7 +21,7 @@ from .tabular import FeatureGenerator, generate_features
 from .temporal import UnconfirmedSelectionWarning
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.10.4"
+__version__ = "0.10.5"
 __all__ = [
     "METHODS",
     "AutoSelector",

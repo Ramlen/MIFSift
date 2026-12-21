@@ -9,12 +9,12 @@ from mifsift import auto_search
 from mifsift.auto_cleaning import CandidateScreen, _information
 
 
-def test_default_screen_reports_representatives_and_distinguishes_monotonicity():
+def test_full_screen_reports_representatives_and_distinguishes_monotonicity():
     rng = np.random.default_rng(42)
     a = rng.lognormal(size=4000)
     y = rng.binomial(1, np.where(a > 4, 0.7, 0.01))
     x = pd.DataFrame(dict(amount=a, copy=a, empty=np.nan, one=1))
-    fs = ms.auto_select(x, y)
+    fs = ms.auto_select(x, y, generation="always")
     assert fs.selected_features_ == ["amount"]
     assert fs.geometry_ == {"medium": "no_time"}
     stages = fs.funnel_.set_index("stage")

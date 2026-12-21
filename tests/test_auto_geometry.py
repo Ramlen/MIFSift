@@ -118,6 +118,7 @@ def test_time_only_fit_transform_replays_selected_geometry_in_arbitrary_pieces()
     assert rep.selected.sum() <= 2
 
     restored = pickle.loads(pickle.dumps(op))
+    pd.testing.assert_frame_equal(restored.transform(df[restored.required_features_]), z)
     X = df.drop(columns="known")
     pd.testing.assert_frame_equal(restored.transform(X), z)
     pieces = [X.iloc[:133], X.iloc[133:737], X.iloc[737:]]
