@@ -23,12 +23,27 @@ _REASONS_AUTO = {
     "insufficient_blocks": "Недостаточно блоков для оценки устойчивости.",
     "no_candidates": "Нет набора для проверки.",
     "not_in_winner": "Вне лучшего набора",
+    "empty": "У всех строк пропуск",
+    "outside_top_k": "За пределами лимита отбора",
+    "below_threshold": "Нет связи выше порога",
+    "redundant": "Исключён после проверки",
+    "representative": "Сохранён как представитель группы",
+    "vif_resolved": "VIF снизился после другого исключения",
+    "insufficient_support": "Слишком мало примеров класса",
+    "quality_loss": "Без поля качество падает или недоступно",
+    "unstable_score": "Ухудшился критерий по временным блокам",
+    "block_loss": "AP снизилась в одном из временных блоков",
+    "unseen_levels": "У представителя много новых категорий",
+    "useful_contrast": "Разность с представителем улучшила AP",
     "ignored": "Исключён по схеме",
     "identifier": "Похож на идентификатор",
     "source_limit": "Лимит источников истории",
     "low_support": "Мало наблюдений",
 }
 _FAMILIES = {
+    "tabular_light": "Базовые табличные формулы",
+    "tabular_medium": "Сочетания и отношения полей",
+    "tabular_heavy": "Расширенные табличные формулы",
     "input": "Исходное поле",
     "arrays": "Числовые массивы",
     "windows": "Окна журнала",
@@ -72,6 +87,8 @@ def _value(x, key=""):
     if isinstance(x, (bool, np.bool_)):
         return "Да" if x else "Нет"
     if isinstance(x, (float, np.floating)):
+        if key == "vif" and np.isposinf(x):
+            return "∞"
         return f"{x:.5g}" if np.isfinite(x) else "—"
     if key == "reason":
         if str(x).startswith("duplicate of "):
@@ -121,7 +138,10 @@ def _selection(s):
         for row in table.itertuples():
             name = f"{family}__{row.feature}"
             if name in s.selected_features_:
-                lookup[name] = getattr(row, "description", row.feature)
+                definition = getattr(row, "description", row.feature)
+                if hasattr(row, "formula"):
+                    definition = f"{row.formula} · {definition}"
+                lookup[name] = definition
     output = []
     for feature in s.selected_features_:
         origin = s.report_.loc[s.report_.feature == feature, "source"].iloc[0]
@@ -239,7 +259,7 @@ def _comparison(s, metric):
         advance_se="Ошибка Δ",
         advance_threshold="Порог Δ",
         advanced="Сменил лидера",
-        winner="В контроле",
+        winner="Победитель турнира",
     )
     parts.append(_grid(pd.DataFrame(leaders), dict(trials="Наборов", **fields), highlight="winner"))
     parts.append("""<p class="small">Для каждого этапа с новыми наборами показано одно предложение
@@ -249,7 +269,39 @@ def _comparison(s, metric):
     ranked = s.trials_.sort_values(["winner", "score"], ascending=False, kind="stable")
     parts.append("<article><h2>Сравнение наборов</h2>")
     parts.append(_grid(ranked, dict(**fields, features="Состав"), highlight="winner"))
-    parts.append("</article><article><h2>Ход расчёта</h2>")
+    parts.append("</article>")
+    if hasattr(s, "redundancy_"):
+        checks = s.redundancy_
+        parts.append(f"""<article><h2>Проверка избыточности</h2>
+            <p>После турнира осталось {len(checks)} полей. На контроль передано
+            {len(s.selected_features_)}. В таблице показан результат проверки на периоде подбора.</p>""")
+        parts.append(
+            _grid(
+                checks,
+                dict(
+                    feature="Поле",
+                    selected="Оставлено",
+                    reason="Решение",
+                    representative="С чем сравнили",
+                    methods="Методы",
+                    strength="Сила связи",
+                    vif="Исходный VIF",
+                    step="Порядок",
+                    before="AP до",
+                    without="AP без поля",
+                    loss="Потеря AP",
+                    contrast="AP с остатком",
+                    unseen_share="Доля новых категорий",
+                    worst_block_loss="Худшая потеря по блокам",
+                ),
+                highlight="selected",
+            )
+        )
+        parts.append("""<p class="small">Положительная потеря означает, что после исключения
+            качество снизилось. Для близких чисел дополнительно проверяется остаток
+            линейной регрессии одного поля на другое. Для нескольких классов показана макро AP.
+            Прочерк означает, что оценка не проводилась или недоступна.</p></article>""")
+    parts.append("<article><h2>Ход расчёта</h2>")
     parts.append(
         _grid(
             s.steps_,
@@ -307,6 +359,20 @@ def _generation(s):
         if s.schema_.get(key)
     ]
     parts.append(_grid(pd.DataFrame(roles), {"role": "Роль", "columns": "Имена"}))
+    if hasattr(s, "cleaning_"):
+        parts.append("</article><article><h2>Очистка исходных полей на первом периоде</h2>")
+        parts.append(
+            _grid(
+                s.cleaning_,
+                dict(
+                    feature="Поле",
+                    selected="Прошло очистку",
+                    reason="Причина",
+                    duplicate_of="Копия поля",
+                ),
+                highlight="selected",
+            )
+        )
     parts.append("</article><article><h2>Проверенные генераторы</h2>")
     if not s.generation_:
         parts.append("<p>Генераторы на этом запуске не применялись.</p>")
@@ -326,6 +392,8 @@ def _generation(s):
                 dict(
                     feature="Поле",
                     description="Определение",
+                    formula="Формула",
+                    sources="Исходные поля",
                     rank="Место",
                     method="Метод",
                     metric="Шкала",

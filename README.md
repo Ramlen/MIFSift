@@ -50,6 +50,7 @@ import mifsift as ms
 train, future = data.iloc[:4800], data.iloc[4800:]
 fs = ms.auto_select(train, "fraud", effort="medium")
 print(fs.selected_features_, fs.conclusion_)
+print(fs.redundancy_[["feature", "selected", "reason", "loss"]])
 print(fs.audit_[["baseline", "score", "gain", "decision"]])
 X_future = fs.transform(future.drop(columns="fraud"))
 html = fs.to_html()  # или fs.to_html("selection.html")
@@ -61,7 +62,38 @@ html = fs.to_html()  # или fs.to_html("selection.html")
 
 Каждый уровень сохраняет более дешёвые предложения в сравнении. Выигрыш зависит от распределения и целевой модели. Если контроль не подтвердил набор, `transform` использует предложенные признаки, выдаётся предупреждение, а `confirmed_features_` остаётся пустым. При неоднозначной структуре данных задайте роли в `schema`. В `Pipeline` используйте `ms.AutoSelector(effort="medium")`. На выходе сохраняются индекс, типы и пропуски исходных полей.
 
-[Как читать отчёт и задавать схему](docs/AUTO.md) · [Пример с журналом и Pipeline](examples/automatic.py) · [Сравнение качества, времени и памяти](docs/BENCHMARK_0102.md)
+[Как читать отчёт и задавать схему](docs/AUTO.md) · [Пример с журналом и Pipeline](examples/automatic.py) · [Сравнение качества, времени и памяти](docs/BENCHMARK_0103.md)
+
+## Как создать признаки из обычных полей
+
+```python
+clean, reasons = ms.clean_features(train, features=["speed", "noise"], return_report=True)
+print(reasons[["feature", "reason", "duplicate_of"]])
+gen = ms.FeatureGenerator(features=["speed", "noise"], effort="medium", top_k=5)
+Z_train = gen.fit_transform(clean, "fraud")
+Z_future = gen.transform(future.drop(columns="fraud"))
+print(gen.report_.sort_values("rank")[["formula", "description", "score", "selected"]])
+```
+
+[Очистка](docs/CLEANING.md) убирает пустые поля, константы и полные копии. [Табличный генератор](docs/TABULAR.md) выполняет её сам. Он строит произведения, отношения, знаковые логарифмы и сочетания с категориями. Для одного вызова используйте `ms.generate_features(..., return_report=True)`. Для сравнения построчных формул с исходными полями в авторежиме включите `ms.auto_select(train, "fraud", tabular=True)`.
+
+В [примере с геометрией](examples/tabular.py) `feature_set="all"` добавляет расстояния до соседей разных классов, локальных центров и сравнение с ближайшим конкурирующим классом. Для обучения используйте `fit_transform`. Опоры берутся только из более ранних блоков, а при заданном `label_available_at` метка тоже должна быть известна до начала блока. Для применения к новым строкам укажите `time` уже при обучении. По умолчанию `feature_set="interpretable"` оставляет построчные формулы.
+
+## Как исключить дубли и сохранить полезные различия
+
+`select(method="pearson")` измеряет связь каждого признака с целью. Для поиска связей **между признаками** передайте таблицу без цели в `dependence_report`. Для принятия решения вызовите `prune_redundancy` с метками. Он проверит потерю качества на последующем периоде, переобучая модель без каждого кандидата на исключение.
+
+```python
+sample = train.assign(speed_copy=train.speed)
+pairs = ms.dependence_report(sample, ["speed", "speed_copy", "noise"])
+print(pairs, pairs.attrs["vif"])
+check = ms.prune_redundancy(sample, "fraud", conditional=["speed"])
+print(check[["feature", "representative", "selected", "loss", "reason"]])
+```
+
+Здесь `speed` защищён, а его копию можно исключить. При выборе представителя доступны информативность, устойчивость во времени, стоимость, вклад в модель и центральность в группе. Все три уровня `auto_select` проверяют победителя турнира до финального контроля. См. [девять мер зависимости и пять стратегий](docs/REDUNDANCY.md) и [пример, где разность почти одинаковых признаков предсказывает цель](examples/redundancy.py).
+
+Чтобы измерить связь после линейной поправки на известные поля, вызовите `ms.select(train, "fraud", features=["noise"], conditional=["speed"], method="partial_pearson")`. Частная корреляция сопоставляет остатки признака и цели после регрессии на `speed`. `partial_spearman` сначала переводит числа в ранги. Оба метода доступны также для пар столбцов в `dependence_report` и при проверке избыточности в `prune_redundancy`.
 
 ## Потоковая обработка
 
@@ -92,7 +124,7 @@ MI и ANOVA используют один проход по всем 4 800 ст�
 | Подобрать и проверить набор на модели | `fs = ms.auto_select(source, "fraud")` | На время обучения нужны локальный диск для полей фиксированной ширины и память для строковых и составных полей. |
 | Применить формулы к новым строкам | `for part in fs.transform_batches(next_source): ...` | Обрабатывайте результат по частям. Для продолжения доступна локальная контрольная точка. |
 
-[Пошаговый пример с условной MI, mRMR и продолжением](docs/STREAMING.md) · [Чтение нескольких файлов](docs/SOURCES.md#несколько-файлов) · [Измерения до 300 млн строк × 384 столбца](docs/BENCHMARK_0102.md)
+[Пошаговый пример с условной MI, mRMR и продолжением](docs/STREAMING.md) · [Чтение нескольких файлов](docs/SOURCES.md#несколько-файлов) · [Измерения до 300 млн строк × 384 столбца](docs/BENCHMARK_0103.md)
 
 ## Подключение и авторизация в S3
 
@@ -121,11 +153,14 @@ scores = ms.select_stream(source, "fraud", method="mi", categorical=["channel"])
 | Читать CSV, CSV.gz или Parquet с диска или из S3 | [`BatchSource`](docs/SOURCES.md) и [авторизация в S3](docs/S3.md) | Повторно открываемый источник DataFrame |
 | Продолжить применение после остановки | [`transform_batches` и `checkpoint_status`](docs/CHECKPOINTS.md) | Готовый префикс и состояние истории |
 | Автоматически выбрать методы и построить признаки | [`auto_select` и `AutoSelector`](docs/AUTO.md) | Отчёт, решение и обученный трансформер |
+| Найти избыточные поля и проверить их исключение | [`dependence_report` и `prune_redundancy`](docs/REDUNDANCY.md) | Сильные связи, VIF и потери качества |
 | Учесть стоимость, лимит и общие вычисления | [`recommend`](docs/COST_SEARCH.md) | Допустимые наборы и их качество |
 | Оценить переходы, скрытые состояния и фрагменты рядов | [`discover_states`](docs/STATES.md) | Признаки Маркова, HMM и shapelets |
 | Исследовать связи объектов во времени | [`discover_graphs`](docs/GRAPHS.md) | Степени, пути, повторные контакты и доступный риск |
 | Быстро выбрать столбцы для бинарной цели | [`quick_select`](docs/QUICK.md) | Список признаков или подробное решение |
-| Сравнить 37 табличных методов, в том числе MI, ANOVA и mRMR | [`select`](docs/METHODS.md) | Ранги и метрики каждого метода, общий ранг для нескольких методов |
+| Убрать пустые, постоянные и совпадающие колонки | [`clean_features`](docs/CLEANING.md) | Таблица и причины исключения |
+| Создать взаимодействия и расстояния до классов | [`generate_features` и `FeatureGenerator`](docs/TABULAR.md) | Новые колонки, источники, формулы и рейтинг |
+| Сравнить 39 табличных методов, в том числе MI, ANOVA и mRMR | [`select`](docs/METHODS.md) | Ранги и метрики каждого метода, общий ранг для нескольких методов |
 | Проверить добавку к прогнозу модели | [`recommend`](docs/RECOMMEND.md) | Предложения, выбранный набор и результат проверки на отдельной выборке |
 | Найти правила и выгрузить их в SQL | [`discover_rules`](docs/RULES.md) | Фиксированные индикаторы и рейтинг сочетаний |
 | Найти цепочки событий и подобрать обе границы интервала | [`discover_sequences`](docs/PATTERNS.md) | Генератор признаков для нового журнала |
@@ -328,7 +363,7 @@ print(result.audit[["metric_name", "baseline", "score", "gain", "decision"]])
 
 [Кодирование и критерии](docs/CATEGORIES.md) · [Графики](docs/VISUALIZATION.md) · [Интерактивный отчёт](examples/gallery/overview.html) · [Пример отчёта](examples/report.html) · [Статистические проверки](docs/INFERENCE.md) · [Сравнение на открытых данных](docs/BENCHMARK_083.md) · [Пример антифрода](examples/antifraud.py) · [Пример XOR](examples/xor.py)
 
-- [Справочник](docs/reference/API.md) описывает все 37 методов, их параметры, выходные поля, статистические проверки и ограничения. [Автономная версия с поиском](docs/reference/index.html) работает без сети. Откройте `docs/reference/index.html` из архива исходников в браузере. [Как собрать справочник](docs/reference/README.md).
+- [Справочник](docs/reference/API.md) описывает все 39 методов, их параметры, выходные поля, статистические проверки и ограничения. [Автономная версия с поиском](docs/reference/index.html) работает без сети. Откройте `docs/reference/index.html` из архива исходников в браузере. [Как собрать справочник](docs/reference/README.md).
 - [`quick_select`](docs/QUICK.md) в режиме `strategy="auto"` сравнивает до семи наборов. В их числе ANOVA, Extra Trees и MI scikit-learn. На временных данных для смены прежнего победителя требуется устойчивость на нескольких окнах. Для алгоритма 0.7.0 укажите `strategy="tournament"`, для 0.6.0 — `strategy="search"`.
 - [`recommend`](docs/RECOMMEND.md) в обычном поиске также использует все три классических метода. `Config(classic_max_rows=8192)` ограничивает объём двух самых дорогих из них. В быстром режиме это значение уже установлено.
 - [`pair_mi`](docs/INTERACTIONS.md) ищет пары со слабым индивидуальным сигналом. [`ks` и `permutation`](docs/SCREENING.md) измеряют различие распределений и падение качества при перемешивании столбца в общей модели соответственно.

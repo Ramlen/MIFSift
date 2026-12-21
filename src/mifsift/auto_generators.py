@@ -12,6 +12,7 @@ from .patterns import PatternSelector
 from .rules import RuleSelector
 from .sequences import SequenceSelector
 from .states import StateSelector
+from .tabular import FeatureGenerator
 
 
 @dataclass
@@ -27,7 +28,7 @@ class Generator:
         return self.operator.transform(frame)
 
 
-def proposals(stage, schema, raw, binary, device="cpu"):
+def proposals(stage, schema, raw, binary, device="cpu", *, tabular=False):
     keys = [schema["entity"], schema["time"]]
     journal = keys[0] is not None
     opts = dict(entity=keys[0], time=keys[1]) if journal else {}
@@ -37,6 +38,18 @@ def proposals(stage, schema, raw, binary, device="cpu"):
     arrays = schema["sequences"][:4]
     symbols = schema["symbols"][:3]
     links = schema["links"][:3]
+
+    if tabular and raw:
+        # Only row-local formulas can be replayed on the original training
+        # frame. Class geometry requires the separate chronological fit_transform.
+        width, budget, top_k = {"light": (8, 24, 4), "medium": (12, 72, 6), "heavy": (20, 160, 8)}[
+            stage
+        ]
+        yield Generator(
+            "tabular_" + stage,
+            FeatureGenerator(effort=stage, budget=budget, top_k=top_k),
+            tuple(raw[:width]),
+        )
 
     if stage == "light":
         for fields, mode in ((arrays, "arrays"), (values, "windows")):

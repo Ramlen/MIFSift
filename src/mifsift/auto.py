@@ -24,8 +24,10 @@ from .auto_schema import (
     numeric,
 )
 from .auto_search import LEVELS, Tournament, audit
+from .cleaning import screen_columns
 from .discovery import target_proxy
 from .history import time_ns
+from .redundancy import _auto_prune
 from .resources import automatic_resources, worker_count
 from .sequences import _fingerprint
 from .sources import BatchSource, staged
@@ -152,9 +154,13 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     when event features win it retains limited, label-free past observations.
     """
 
-    def __init__(self, effort="medium", *, schema=None):
+    # Estimators persisted before 0.10.3 have no instance attribute for this option.
+    tabular = False
+
+    def __init__(self, effort="medium", *, schema=None, tabular=False):
         self.effort = effort
         self.schema = schema
+        self.tabular = tabular
 
     def fit(self, X, y):
         """Learn on an earlier period, tune, then audit one already locked set."""
@@ -163,6 +169,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 delattr(self, key)
         if not isinstance(self.effort, str) or self.effort not in LEVELS:
             raise ValueError("effort must be light, medium or heavy")
+        if not isinstance(self.tabular, (bool, np.bool_)):
+            raise ValueError("tabular must be boolean")
         if isinstance(X, BatchSource):
             with staged(X) as (frame, size):
                 self._fit_frame(frame, y)
@@ -201,6 +209,19 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         schema["limited"] = limited
         frame = bounded_arrays(frame, schema)
         inputs, reasons = _sources(frame, schema, train, y0)
+        if self.tabular:
+            self.cleaning_ = screen_columns(frame, schema["features"], rows=train)
+            for row in self.cleaning_.itertuples():
+                if row.selected or reasons.get(row.feature) in ("target_proxy", "identifier"):
+                    continue
+                inputs.pop(row.feature, None)
+                reasons[row.feature] = (
+                    "duplicate of " + str(row.duplicate_of)
+                    if row.reason == "duplicate"
+                    else row.reason
+                )
+            # Keep the event roles: equal current values on labelled training
+            # rows do not imply identical histories on every observed event.
         reasons.update({c: "source_limit" for c in limited if c not in inputs and c not in reasons})
         frame = clean_values(frame, schema["values"])
 
@@ -255,7 +276,9 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 raw = list(
                     dict.fromkeys([c for c in search.shortlist if c in inputs] + list(inputs))
                 )
-                for gen in proposals(stage, schema, raw, len(classes) == 2, device=device):
+                for gen in proposals(
+                    stage, schema, raw, len(classes) == 2, device=device, tabular=self.tabular
+                ):
                     before = perf_counter()
                     result = fit_generator(
                         gen, frame, train, y0, cutoff, schema["label_available_at"]
@@ -304,8 +327,22 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                         detail=() if search.best is None else search.best["features"],
                     )
                 )
-        winner = search.best
-        chosen = list(winner["features"]) if winner else []
+            winner = search.best
+            proposed = list(winner["features"]) if winner else []
+            before = perf_counter()
+            self.redundancy_ = _auto_prune(search, proposed, self.effort)
+            chosen = self.redundancy_.loc[self.redundancy_.selected, "feature"].tolist()
+            dropped = self.redundancy_.loc[self.redundancy_.dropped, "feature"].tolist()
+            steps.append(
+                dict(
+                    stage=self.effort,
+                    method="redundancy",
+                    candidates=len(proposed),
+                    retained=len(chosen),
+                    seconds=perf_counter() - before,
+                    detail=tuple(dropped),
+                )
+            )
         audit_start = perf_counter()
         checked = audit(
             bank, labels, b, chosen, memory, clock, weights=sample.weights, threads=thread_count
@@ -345,6 +382,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.selected_features_ = chosen
         self.confirmed_features_ = chosen.copy() if checked.iloc[0].confirmed else []
         self.report_ = _screen_table(search, origins, reasons, chosen, schema["ignored"])
+        self.report_.loc[self.report_.feature.isin(dropped), "reason"] = "redundant"
         self.screening_ = pd.DataFrame(
             search.records, columns=["stage", "method", "feature", "score", "rank", "reason"]
         )
@@ -496,6 +534,6 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         return parts[0] if len(parts) == 1 else pd.concat(parts, axis=0)
 
 
-def auto_select(data, target, *, effort="medium", schema=None):
+def auto_select(data, target, *, effort="medium", schema=None, tabular=False):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
-    return AutoSelector(effort=effort, schema=schema).fit(data, target)
+    return AutoSelector(effort=effort, schema=schema, tabular=tabular).fit(data, target)

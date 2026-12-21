@@ -38,7 +38,10 @@ def test_estimator_contract_and_pipeline():
     data = table()
     x = data.drop(columns="fraud")
     fresh = ms.AutoSelector()
-    assert fresh.get_params() == dict(effort="medium", schema=None)
+    assert fresh.get_params() == dict(effort="medium", schema=None, tabular=False)
+    legacy = clone(fresh)
+    del legacy.tabular
+    assert clone(legacy).tabular is False
     with pytest.raises(NotFittedError):
         fresh.transform(x)
     clf = make_pipeline(fresh.set_params(effort="light"), StandardScaler(), LogisticRegression())

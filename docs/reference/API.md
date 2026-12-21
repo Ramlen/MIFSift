@@ -1,4 +1,4 @@
-# MIFSift 0.10.2 · Справочник API
+# MIFSift 0.10.3 · Справочник API
 
 <a id="contents"></a>
 
@@ -14,7 +14,11 @@
 
 **Функции**
 
-[quick_select](#quick_select) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [device_info](#device_info)
+[quick_select](#quick_select) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [device_info](#device_info) · [dependence_report](#dependence_report) · [prune_redundancy](#prune_redundancy)
+
+**Табличные признаки**
+
+[clean_features](#clean_features) · [generate_features](#generate_features) · [FeatureGenerator](#FeatureGenerator) · [FeatureGenerator.fit](#FeatureGenerator.fit) · [FeatureGenerator.fit_transform](#FeatureGenerator.fit_transform) · [FeatureGenerator.transform](#FeatureGenerator.transform) · [FeatureGenerator.transform_batches](#FeatureGenerator.transform_batches) · [FeatureGenerator.get_feature_names_out](#FeatureGenerator.get_feature_names_out) · [FeatureGenerator.get_metadata_routing](#FeatureGenerator.get_metadata_routing) · [FeatureGenerator.get_params](#FeatureGenerator.get_params) · [FeatureGenerator.set_output](#FeatureGenerator.set_output) · [FeatureGenerator.set_params](#FeatureGenerator.set_params)
 
 **Авторежим**
 
@@ -42,7 +46,7 @@
 
 **Распределения и связи**
 
-[pearson](#pearson) · [spearman](#spearman) · [kendall](#kendall) · [chi2](#chi2) · [g_test](#g_test) · [hellinger](#hellinger) · [anova](#anova) · [ks](#ks)
+[pearson](#pearson) · [spearman](#spearman) · [kendall](#kendall) · [chi2](#chi2) · [g_test](#g_test) · [hellinger](#hellinger) · [anova](#anova) · [ks](#ks) · [partial_pearson](#partial_pearson) · [partial_spearman](#partial_spearman)
 
 **Прямое ранжирование**
 
@@ -82,7 +86,11 @@
 
 [К оглавлению](#contents)
 
-Выберите, с чего начать. Для готовых колонок подойдёт `select`. Для расчёта признаков по прошлым операциям используйте `select_sequences`.
+Очищайте входные столбцы через `clean_features`, создавайте новые через `generate_features` и оценивайте готовые признаки через `select`. Для истории операций используйте `select_sequences`.
+
+**[generate_features](#generate_features)**. Получить формулы и расстояния до более ранних примеров разных классов.
+
+**[prune_redundancy](#prune_redundancy)**. Найти связанные поля и проверить, как их исключение влияет на модель.
 
 **[auto_select](#auto_select)**. Распознать данные, выбрать набор и получить отчёт по одному уровню усилий.
 
@@ -132,7 +140,7 @@ print(r.audit[["decision", "baseline", "score", "gain"]])
 
 ### См. также
 
-[Таблица и цель](#data) · [METHODS](#METHODS) · [Два формата истории](#sequence_data) · [Сегменты истории по категориям](#segments) · [Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
+[Таблица и цель](#data) · [clean_features](#clean_features) · [generate_features](#generate_features) · [METHODS](#METHODS) · [Два формата истории](#sequence_data) · [Сегменты истории по категориям](#segments) · [Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
 
 <a id="streaming"></a>
 
@@ -535,7 +543,7 @@ print(result.audit[["decision", "baseline", "score", "gain"]])
 
 ### См. также
 
-[Пользовательские метрики](#custom_metrics) · [recommend](#recommend) · [Recommendation](#Recommendation) · [UnconfirmedSelectionWarning](#UnconfirmedSelectionWarning) · [audit](#audit) · [Порядок и разбиения](#time) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
+[Пользовательские метрики](#custom_metrics) · [recommend](#recommend) · [Recommendation](#Recommendation) · [UnconfirmedSelectionWarning](#UnconfirmedSelectionWarning) · [audit](#audit) · [Порядок и разбиения](#time) · [clean_features](#clean_features) · [generate_features](#generate_features) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
 <a id="select"></a>
 
@@ -566,7 +574,7 @@ mifsift.select(data, target, features=None, conditional=None, *, method='mi',
 | `data` | `DataFrame \| array-like` | обязательный | Непустая двумерная таблица с уникальными именами столбцов, массив или объект с `to_pandas()`. Для массива используйте целочисленные позиции от нуля. |
 | `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
 | `features` | `Sequence[Hashable] \| None` | `None` | Кандидаты без повторов и пересечения с `conditional`. При `None` берутся все допустимые признаки, за исключением цели и служебных колонок, переданных по имени. |
-| `conditional` | `Sequence[Hashable] \| None` | `None` | Зафиксированные входы уже используемой модели. Их не добавляют в ответ как новые. Способ учёта зависит от метода. |
+| `conditional` | `str \| int \| Sequence[Hashable] \| None` | `None` | Уже используемые признаки, исключённые из кандидатов. В `partial_pearson` и `partial_spearman` по ним строятся линейные прогнозы каждого числового кандидата и бинарной метки. Корреляция измеряется между остатками. В `pearson`, `spearman` и `kendall` используются группы наблюдений. |
 | `method` | `str \| Sequence[str]` | `'mi'` | Имя из `METHODS` или непустая последовательность разных методов. Псевдонимы приводятся к основному имени до проверки повторов. |
 | `categorical` | `Sequence[Hashable] \| None` | `None` | Дополнительно объявляет номинальные признаки, например целочисленные коды. Строки, pandas category и логические значения распознаются автоматически. |
 | `positive_label` | `Hashable \| None` | `None` | Метка события при двух классах. По умолчанию второй класс в порядке кодирования. Указывайте явно, если событие обозначено нулём или строкой. |
@@ -637,7 +645,7 @@ print(table[["method", "feature", "score", "selected", "reason"]])
 
 ### См. также
 
-[Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [METHODS](#METHODS) · [Config](#Config) · [report](#report) · [ranking](#ranking) · [Значимость и интервалы](#inference) · [recommend](#recommend) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
+[Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [METHODS](#METHODS) · [Config](#Config) · [report](#report) · [ranking](#ranking) · [Значимость и интервалы](#inference) · [recommend](#recommend) · [clean_features](#clean_features) · [generate_features](#generate_features) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
 <a id="recommend"></a>
 
@@ -754,7 +762,7 @@ print(choice.confirmed_features)
 
 [Цена набора и поиск Парето](../COST_SEARCH.md)
 
-[Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Recommendation](#Recommendation) · [Порядок и разбиения](#time) · [Условный отбор](#baseline) · [audit](#audit) · [search](#search) · [overview](#overview) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
+[Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Recommendation](#Recommendation) · [Порядок и разбиения](#time) · [Условный отбор](#baseline) · [audit](#audit) · [search](#search) · [overview](#overview) · [clean_features](#clean_features) · [generate_features](#generate_features) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
 <a id="visualize"></a>
 
@@ -860,6 +868,764 @@ print(plans["sklearn"], plans["torch"], plans["catboost"])
 
 [Устройства и ограничения](#compute) · [select](#select) · [Config](#Config)
 
+<a id="dependence_report"></a>
+
+## dependence_report
+
+[К оглавлению](#contents)
+
+**Зависимости между признаками**
+
+Передайте только признаки или перечислите их в `features`. Метод сравнивает пары без меток. В `select` одноимённые корреляции оценивают связь с целью.
+
+```python
+mifsift.dependence_report(data, features=None, *, conditional=None,
+    method='auto', categorical=None, threshold=0.95, vif_threshold=10.0,
+    max_rows=32768, random_state=42, config=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame \| array-like` | обязательный | Непустая двумерная таблица с уникальными именами столбцов, массив или объект с `to_pandas()`. Для массива используйте целочисленные позиции от нуля. |
+| `features` | `Sequence[Hashable] \| None` | `None` | Кандидаты без повторов и пересечения с `conditional`. При `None` берутся все допустимые признаки, за исключением цели и служебных колонок, переданных по имени. |
+| `conditional` | `str \| int \| Sequence[Hashable] \| None` | `None` | Столбцы для поправки в обеих регрессиях частной корреляции. Из самих пар и VIF они исключены. При заданных условиях выберите `auto` или укажите хотя бы один из `partial_pearson` и `partial_spearman`. Остальные меры вычисляются без поправки. |
+| `method` | `str \| list[str] \| tuple[str, ...]` | `'auto'` | `auto` объединяет Pearson, Spearman, NMI, V Крамера, η и VIF. В `dependence_report` с заданными условиями добавляет обе частные корреляции. В `prune_redundancy` частные корреляции включаются только явно. Допустимые имена — `pearson`, `spearman`, `partial_pearson`, `partial_spearman`, `kendall`, `nmi`, `cramers_v`, `eta` и `vif`. |
+| `categorical` | `Sequence[Hashable] \| None` | `None` | Дополнительно объявляет номинальные признаки, например целочисленные коды. Строки, pandas category и логические значения распознаются автоматически. |
+| `threshold` | `float` | `0.95` | Минимум силы парной связи от 0 до 1 включительно. У корреляций сравнивается модуль. |
+| `vif_threshold` | `float` | `10.0` | Порог VIF больше единицы. Включает значение на границе. |
+| `max_rows` | `int \| None` | `32768` | Предел случайной выборки без возвращения. Порядок строк восстанавливается. `None` сохраняет все наблюдения. При очень редком событии увеличьте лимит. |
+| `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
+| `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
+
+### Результат
+
+`pandas.DataFrame` — Строка на каждую пару и меру выше порога, включая равенство. `value` сохраняет знак, `strength` означает силу связи. `cluster` объединяет связанные компоненты. `attrs['vif']` и `attrs['high_vif']` содержат многомерные результаты даже при пустой таблице пар.
+
+### Шкалы
+
+Pearson, Spearman и Kendall τ-b применяются к числам. V Крамера с поправкой на смещение сравнивает категории. Для смешанных пар η измеряет предсказуемость числа по категории. NMI использует квантильные интервалы и геометрическое среднее двух энтропий в знаменателе.
+
+### Границы
+
+VIF сравнивает каждый числовой столбец со всеми остальными числовыми полями. Для линейной зависимости он может быть бесконечным. При большом числе столбцов учитывайте квадратичное число пар и размер матрицы VIF. Размер блоков зависит от `Config.pair_memory_mb`.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+x = df[["amount", "velocity", "channel"]].assign(copy=df.amount)
+pairs = ms.dependence_report(x, method=["pearson", "spearman", "vif"])
+print(pairs)
+print(pairs.attrs["high_vif"])
+```
+
+### См. также
+
+[prune_redundancy](#prune_redundancy) · [auto_select](#auto_select) · [select](#select) · [mrmr](#mrmr)
+
+<a id="prune_redundancy"></a>
+
+## prune_redundancy
+
+[К оглавлению](#contents)
+
+**Проверка избыточности с переобучением**
+
+На ранней части найдите связи между полями. Затем на более позднем периоде сравните прогнозы модели с каждым кандидатом на исключение и без него. Поля `conditional` защищены от удаления.
+
+```python
+mifsift.prune_redundancy(data, target, features=None, conditional=None, *,
+    method='auto', strategy='relevance', categorical=None, positive_label=None,
+    threshold=0.95, vif_threshold=10.0, costs=None, time=None,
+    validation_fraction=0.25, metric='ap', metric_data=None,
+    greater_is_better=True, max_loss=0.0, max_rows=32768, random_state=42,
+    selected_only=False, config=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame \| array-like` | обязательный | Непустая двумерная таблица с уникальными именами столбцов, массив или объект с `to_pandas()`. Для массива используйте целочисленные позиции от нуля. |
+| `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
+| `features` | `Sequence[Hashable] \| None` | `None` | Кандидаты без повторов и пересечения с `conditional`. При `None` берутся все допустимые признаки, за исключением цели и служебных колонок, переданных по имени. |
+| `conditional` | `str \| int \| Sequence[Hashable] \| None` | `None` | Защищённые столбцы остаются во всех моделях. В обычной диагностике участвуют в сравнении с кандидатами, для частных корреляций входят в регрессии как контролируемые переменные. |
+| `method` | `str \| list[str] \| tuple[str, ...]` | `'auto'` | `auto` объединяет Pearson, Spearman, NMI, V Крамера, η и VIF. В `dependence_report` с заданными условиями добавляет обе частные корреляции. В `prune_redundancy` частные корреляции включаются только явно. Допустимые имена — `pearson`, `spearman`, `partial_pearson`, `partial_spearman`, `kendall`, `nmi`, `cramers_v`, `eta` и `vif`. |
+| `strategy` | `str` | `'relevance'` | `relevance` оставляет более информативный по MI вход, `stability` учитывает разброс MI по времени, `model` оценивает потерю метрики модели, `cost` предпочитает дешёвые поля, `cluster` ищет центр группы связей. |
+| `categorical` | `Sequence[Hashable] \| None` | `None` | Дополнительно объявляет номинальные признаки, например целочисленные коды. Строки, pandas category и логические значения распознаются автоматически. |
+| `positive_label` | `Hashable \| None` | `None` | Метка события при двух классах. По умолчанию второй класс в порядке кодирования. Указывайте явно, если событие обозначено нулём или строкой. |
+| `threshold` | `float` | `0.95` | Минимум силы парной связи от 0 до 1 включительно. У корреляций сравнивается модуль. |
+| `vif_threshold` | `float` | `10.0` | Порог VIF больше единицы. Включает значение на границе. |
+| `costs` | `mapping \| None` | `None` | Для `strategy='cost'` задайте неотрицательную стоимость каждого кандидата. |
+| `time` | `str \| int \| None` | `None` | Колонка упорядоченных дат или меток времени ISO. Одновременные события остаются вместе на границе поиска и проверки. По умолчанию используется порядок строк. |
+| `validation_fraction` | `float` | `0.25` | Доля поздних строк для сравнения моделей, строго между 0 и 1. Для внешней проверки оставьте следующий период вне вызова. |
+| `metric` | `str \| Callable` | `'ap'` | Критерий сравнения до и после исключения. Для нескольких классов доступны макро AP через `ap`, `logloss` и своя функция. Для двух классов можно передать свою функцию или имя. Допустимы `logloss`, `ap`, `pr_auc`, `roc_auc`, `precision_at_k` и `recall_at_fpr`. |
+| `metric_data` | `Mapping[str, str \| int \| array-like] \| None` | `None` | Именованные аргументы функции метрики. Например, `{'amount': 'transaction_sum'}` передаёт значения столбца как `amount=...`. Можно указать имя столбца, целочисленную позицию в NumPy, одномерный вектор или Series с тем же индексом. При `features=None` служебные столбцы исключаются из кандидатов. Чтобы также оценить их как признаки, включите их явно. |
+| `greater_is_better` | `bool` | `True` | Направление пользовательских метрик в этом запуске, включая `Config.cat_metric`. `True` означает максимизацию, `False` — минимизацию. Для встроенных имён направление фиксировано. Прирост всегда положителен при улучшении. |
+| `max_loss` | `float` | `0.0` | Допустимая абсолютная потеря метрики относительно начального набора и предыдущего шага. При нуле ухудшение запрещено. |
+| `max_rows` | `int \| None` | `32768` | Предел случайной выборки без возвращения. Порядок строк восстанавливается. `None` сохраняет все наблюдения. При очень редком событии увеличьте лимит. |
+| `random_state` | `int` | `42` | Начальное состояние генераторов для подвыборок, разбиений и стохастических методов. Один и тот же seed не гарантирует идентичности между устройствами. |
+| `selected_only` | `bool` | `False` | Показать только кандидатов, которые остались после проверки избыточности. |
+| `config` | `Config \| None` | `None` | Общие настройки дискретизации, категорий, вычислений и моделей. `None` создаёт `Config()`. |
+
+### Результат
+
+`pandas.DataFrame` — Строка на кандидата. `selected` означает сохранение. `representative` показывает прямого соседа. `before` и `without` дают метрику до и после исключения, положительная `loss` означает ухудшение. `attrs['edges']` содержит найденные связи.
+
+### Защита сигнала
+
+Для числовой пары `contrast` показывает качество при замене кандидата остатком линейной регрессии по представителю. Если остаток улучшает метрику сверх допуска, сохраняются исходные входы. При доле новых значений категориального представителя выше 5% замена отклоняется.
+
+### Интерпретация
+
+`redundant` означает принятое исключение. Один высокий коэффициент не гарантирует удаление. Метрика подбора относится к неглубокому гистограммному бустингу, для проверки качества своей модели отложите ещё один период.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+data = df.assign(amount_copy=df.amount)
+check = ms.prune_redundancy(
+    data, "fraud", ["amount_copy", "channel"], conditional=["amount"]
+)
+print(check[["feature", "selected", "reason", "loss"]])
+```
+
+### См. также
+
+[dependence_report](#dependence_report) · [auto_select](#auto_select) · [Пользовательские метрики](#custom_metrics) · [loco](#loco)
+
+<a id="clean_features"></a>
+
+## clean_features
+
+[К оглавлению](#contents)
+
+**Очистка входных столбцов**
+
+Убирает полностью пустые колонки, константы и точные копии. Передайте только предикторы или перечислите кандидатов в `features`.
+
+```python
+mifsift.clean_features(data, features=None, conditional=None, *,
+    return_report=False)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame \| array-like` | обязательный | Непустая двумерная таблица с уникальными именами столбцов, массив или объект с `to_pandas()`. Для массива используйте целочисленные позиции от нуля. |
+| `features` | `str \| int \| sequence \| None` | `None` | Проверяемые столбцы в порядке приоритета. Остальные сохраняются без проверки. По умолчанию проверяются все поля, кроме `conditional`. |
+| `conditional` | `str \| int \| sequence \| None` | `None` | Защищённые поля вне списка кандидатов. При совпадении с ними удаляется кандидат. Сами защищённые поля всегда сохраняются. |
+| `return_report` | `bool` | `False` | Вернуть также таблицу решений по кандидатам. |
+
+### Результат
+
+`DataFrame | tuple[DataFrame, DataFrame]` — Таблица с сохранением индекса, типов и исходного порядка столбцов. При `return_report=True` второй элемент содержит по строке на кандидата.
+
+### Основание решения
+
+`reason` принимает значения `empty`, `constant`, `duplicate` или `selected`. Для копии `duplicate_of` указывает сохранённое поле. Значения должны совпадать во всех строках, включая позиции пропусков. Поле с одним наблюдаемым значением и пропусками сохраняется, поскольку само наличие пропуска может быть информативно.
+
+### Применение схемы
+
+Выберите столбцы на обучении и перенесите список в следующие периоды. Внутри кросс-валидации повторяйте очистку на обучающих строках каждого разбиения. Для проверки близких по смыслу полей используйте `dependence_report` и `prune_redundancy`.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df.drop(columns="fraud").assign(copy=df.amount, empty=np.nan, flag=1)
+train, report = ms.clean_features(
+    X.iloc[:1800], conditional=["amount"], return_report=True,
+)
+print(report[["feature", "selected", "reason", "duplicate_of"]])
+future = X.iloc[1800:].loc[:, train.columns]
+assert train.columns.equals(future.columns)
+```
+
+### См. также
+
+[generate_features](#generate_features) · [FeatureGenerator](#FeatureGenerator) · [dependence_report](#dependence_report) · [prune_redundancy](#prune_redundancy)
+
+<a id="generate_features"></a>
+
+## generate_features
+
+[К оглавлению](#contents)
+
+**Формулы и оценка новых признаков**
+
+За один вызов очищает входы, строит признаки и при наличии цели оценивает их по MI. Для применения тех же формул в будущем используйте `FeatureGenerator`.
+
+```python
+mifsift.generate_features(data, target=None, features=None, conditional=None, *,
+    categorical=None, effort='medium', feature_set='interpretable',
+    operations=None, top_k=None, keep_original=False, time=None,
+    label_available_at=None, n_blocks=16, max_per_class=None, budget=None,
+    batch_size=4096, random_state=42, config=None, return_report=False)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame \| array-like` | обязательный | Непустая двумерная таблица с уникальными именами столбцов, массив или объект с `to_pandas()`. Для массива используйте целочисленные позиции от нуля. |
+| `target` | `str \| int \| array-like \| None` | `None` | Имя столбца, позиция в массиве или вектор меток. Индекс Series должен совпадать с индексом таблицы. Среди доступных меток нужно от 2 до 128 классов. Без цели доступны формулы по строкам без рейтинга и ограничения `top_k`. |
+| `features` | `str \| int \| sequence \| None` | `None` | Источники формул. По умолчанию все поля, кроме указанной цели, столбцов времени и `conditional`. Укажите список явно, чтобы исключить идентификаторы и другие служебные поля. Порядок влияет на перебор пар и выбор среди копий. |
+| `conditional` | `str \| int \| sequence \| None` | `None` | Защищённые входы базовой модели. Их учитывает условная MI при оценке формул. Не включайте их в `features`. Генератор не строит по ним формулы. |
+| `categorical` | `str \| int \| sequence \| None` | `None` | Поля, которые нужно считать категориями, например числовые коды. Строки, логические значения и тип category распознаются автоматически. |
+| `effort` | `str` | `'medium'` | `light`, `medium` и `heavy` задают набор операций и три лимита. На формулы отводится 48, 160 или 512 мест, на каждую категориальную колонку берутся 3, 6 или 12 частых значений по равномерной сетке до 65 536 строк, для MI выбираются до 4096, 8192 или 16384 строк. Для недостающих классов добавляются примеры. |
+| `feature_set` | `str` | `'interpretable'` | `interpretable` оставляет построчные формулы. `all` также разрешает геометрию по классам при наличии числовых входов и меток в `medium` или `heavy`. |
+| `operations` | `str \| sequence[str] \| None` | `None` | Явный список операций без повторов заменяет стандартный набор. Например, `['product', 'log', 'gate']`. Семейство `geometry` включается целиком и требует `feature_set='all'`, меток и уровня от `medium`. |
+| `top_k` | `int \| None` | `None` | Положительный предел числа новых колонок по рейтингу MI. Нужна цель. Сохраняются только конечные положительные оценки при ненулевом покрытии. `None` возвращает все построенные формулы, в том числе с нулевой оценкой. |
+| `keep_original` | `bool` | `False` | Добавить перед новыми полями сначала `conditional`, затем прошедшие очистку входы `features`. Эти поля не расходуют `top_k`. |
+| `time` | `str \| int \| None` | `None` | Колонка времени событий без пропусков в неубывающем порядке. События с одинаковой меткой времени остаются в одном блоке. Без `time` в `fit_transform` геометрия рассчитывается по порядку строк. Для применения к новым данным укажите `time` уже при обучении. |
+| `label_available_at` | `str \| int \| None` | `None` | Время появления метки, не раньше события. Требует `time` и цель. Для соседей метка должна стать известна строго до начала блока. В рейтинг MI и итоговый набор опор входят метки, известные к концу обучения включительно. `NaT` означает неизвестную метку. Без столбца метка доступна сразу. |
+| `n_blocks` | `int` | `16` | Число последовательных блоков для геометрии на обучении, от 2. При короткой истории или совпадающем времени блоков может быть меньше. Чем больше блоков, тем чаще обновляются опоры и масштабирование. |
+| `max_per_class` | `int \| None` | `None` | Положительный предел числа опор в каждом классе. По умолчанию 256 для `medium` и 1024 для `heavy`. Выборка равномерная без возвращения. |
+| `budget` | `int \| None` | `None` | Положительный лимит кандидатов до ранжирования вместо лимита `effort`. Сначала резервируются места под всю запрошенную геометрию. Если их не хватает, возникнет ошибка. Остальные операции чередуются. |
+| `batch_size` | `int` | `4096` | Число строк в порции `transform_batches` и верхний предел размера запроса при расчёте расстояний. Должно быть положительным. |
+| `random_state` | `int` | `42` | Неотрицательное начальное значение генератора для выборки строк под MI и выбора опор каждого класса. |
+| `config` | `Config \| None` | `None` | Настройки оценки MI на CPU, включая нормировку. `feature_batch_size` управляет числом формул в порции, `threads` ограничивает число потоков, `pair_memory_mb` ограничивает рабочую память для расстояний в пределах 64 МБ. |
+| `return_report` | `bool` | `False` | Вернуть также таблицу всех проверенных формул. |
+
+### Результат
+
+`DataFrame | tuple[DataFrame, DataFrame]` — Обучающая матрица с исходным индексом. При `return_report=True` второй элемент описывает все рассмотренные формулы, включая исключённые.
+
+### Базовые операции
+
+`light` строит произведение `product`, разность `difference`, квадрат `square`, знаковый логарифм `log` по формуле `sign(x) × ln(1 + |x|)`, индикатор пропуска `missing` и индикаторы частых категорий `indicator`.
+
+### Дополнительные операции
+
+`medium` добавляет отношение в обе стороны `ratio`, сумму `sum`, модуль `abs`, знаковый корень `sqrt` по формуле `sign(x) × √|x|`, модуль разности `absdiff` и значение числового поля внутри категории `gate`. Вне категории `gate` даёт ноль. Для незнакомого уровня все соответствующие индикаторы равны нулю.
+
+### Расширенный набор
+
+`heavy` добавляет обратную величину `inverse`, минимум `minimum`, максимум `maximum`, относительную разность `contrast` по формуле `(x − y) / (|x| + |y|)` и длину вектора `hypot` по формуле `√(x² + y²)`. При делении на ноль или неконечном результате числовой формулы возвращается `NaN`.
+
+### Что считается соседом
+
+Для `geometry` каждая опора принадлежит уже размеченному событию из более раннего блока. На доступных к началу блока строках повторяется очистка числовых координат. Если все они исключены, значения геометрии равны `NaN`. Евклидово расстояние измеряется по оставшимся входам после вычитания медианы и деления на межквартильный размах опор. При нулевом размахе используется стандартное отклонение. Константы и пропуски получают нулевую координату.
+
+### Расстояния и граница классов
+
+В `medium` для каждого класса рассчитываются расстояние до ближайшей опоры `nearest` и среднее по трём ближайшим `mean_distance`. Обозначим это среднее через D. `log_margin` равен `ln(1 + D ближайшего другого класса) − ln(1 + D данного класса)`. Положительное значение означает, что данный класс ближе. Без опор класса или без соперника для сравнения получится `NaN`.
+
+### Локальное окружение
+
+`heavy` добавляет `log_distance`, логарифм единицы плюс среднее расстояние до 10 ближайших опор класса, `local_center`, расстояние до центра его 32 ближайших опор, и `neighbor_share`, долю класса среди 16 ближайших опор всех классов. Из-за лимита опор доля может отличаться от вероятности события. Если опор меньше, берутся доступные. Для двух классов `log_margin` и `neighbor_share` рассчитываются только для второго класса в порядке сортировки.
+
+### Как читать отчёт
+
+`feature` даёт имя колонки, `operation` и `sources` указывают операцию и входы. `formula` показывает расчёт, `description` поясняет смысл. Для построчных формул `interpretable=True` и `reference='row'`. Для соседей `reference='past_only'`, `class_label` и `k` указывают класс и запрошенное число соседей.
+
+### Как выбираются колонки
+
+При наличии цели `metric` и `score` показывают меру и оценку MI, `coverage` даёт долю конечных значений на проверенных строках, `rank` начинается с 1. При равенстве выше стоит первая формула. `selected` и `reason` показывают решение. Выход сохраняет порядок генерации. Для оценки выигрыша модели оставьте отдельный период вне обучения генератора.
+
+### Объём поиска
+
+В атрибутах таблицы отчёта (`attrs`) записаны число кандидатов `n_evaluated` и число строк для рейтинга `n_scored`. При `truncated=True` часть формул не поместилась в `budget`. Чтобы проверить конкретную гипотезу, сузьте `features` и `operations`.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+Z, report = ms.generate_features(
+    df, "fraud", features=["amount", "velocity", "channel"],
+    operations=["product", "log", "ratio", "gate"],
+    top_k=4, return_report=True,
+)
+fields = ["feature", "formula", "score", "selected"]
+print(report.sort_values("rank")[fields].to_string(index=False))
+print(Z.head(3))
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [FeatureGenerator.fit_transform](#FeatureGenerator.fit_transform) · [clean_features](#clean_features) · [mi](#mi) · [Config](#Config)
+
+<a id="FeatureGenerator"></a>
+
+## FeatureGenerator
+
+[К оглавлению](#contents)
+
+**Генератор для scikit-learn**
+
+Обучается на одной части данных и воспроизводит выбранные формулы на новых строках. Для обучения модели используйте `fit_transform`. Для следующих периодов вызывайте `transform`.
+
+```python
+mifsift.FeatureGenerator(features=None, *, conditional=None, categorical=None,
+    effort='medium', feature_set='interpretable', operations=None, top_k=None,
+    keep_original=False, time=None, label_available_at=None, n_blocks=16,
+    max_per_class=None, budget=None, batch_size=4096, random_state=42,
+    config=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `features` | `str \| int \| sequence \| None` | `None` | Источники формул. По умолчанию все поля, кроме указанной цели, столбцов времени и `conditional`. Укажите список явно, чтобы исключить идентификаторы и другие служебные поля. Порядок влияет на перебор пар и выбор среди копий. |
+| `conditional` | `str \| int \| sequence \| None` | `None` | Защищённые входы базовой модели. Их учитывает условная MI при оценке формул. Не включайте их в `features`. Генератор не строит по ним формулы. |
+| `categorical` | `str \| int \| sequence \| None` | `None` | Поля, которые нужно считать категориями, например числовые коды. Строки, логические значения и тип category распознаются автоматически. |
+| `effort` | `str` | `'medium'` | `light`, `medium` и `heavy` задают набор операций и три лимита. На формулы отводится 48, 160 или 512 мест, на каждую категориальную колонку берутся 3, 6 или 12 частых значений по равномерной сетке до 65 536 строк, для MI выбираются до 4096, 8192 или 16384 строк. Для недостающих классов добавляются примеры. |
+| `feature_set` | `str` | `'interpretable'` | `interpretable` оставляет построчные формулы. `all` также разрешает геометрию по классам при наличии числовых входов и меток в `medium` или `heavy`. |
+| `operations` | `str \| sequence[str] \| None` | `None` | Явный список операций без повторов заменяет стандартный набор. Например, `['product', 'log', 'gate']`. Семейство `geometry` включается целиком и требует `feature_set='all'`, меток и уровня от `medium`. |
+| `top_k` | `int \| None` | `None` | Положительный предел числа новых колонок по рейтингу MI. Нужна цель. Сохраняются только конечные положительные оценки при ненулевом покрытии. `None` возвращает все построенные формулы, в том числе с нулевой оценкой. |
+| `keep_original` | `bool` | `False` | Добавить перед новыми полями сначала `conditional`, затем прошедшие очистку входы `features`. Эти поля не расходуют `top_k`. |
+| `time` | `str \| int \| None` | `None` | Колонка времени событий без пропусков в неубывающем порядке. События с одинаковой меткой времени остаются в одном блоке. Без `time` в `fit_transform` геометрия рассчитывается по порядку строк. Для применения к новым данным укажите `time` уже при обучении. |
+| `label_available_at` | `str \| int \| None` | `None` | Время появления метки, не раньше события. Требует `time` и цель. Для соседей метка должна стать известна строго до начала блока. В рейтинг MI и итоговый набор опор входят метки, известные к концу обучения включительно. `NaT` означает неизвестную метку. Без столбца метка доступна сразу. |
+| `n_blocks` | `int` | `16` | Число последовательных блоков для геометрии на обучении, от 2. При короткой истории или совпадающем времени блоков может быть меньше. Чем больше блоков, тем чаще обновляются опоры и масштабирование. |
+| `max_per_class` | `int \| None` | `None` | Положительный предел числа опор в каждом классе. По умолчанию 256 для `medium` и 1024 для `heavy`. Выборка равномерная без возвращения. |
+| `budget` | `int \| None` | `None` | Положительный лимит кандидатов до ранжирования вместо лимита `effort`. Сначала резервируются места под всю запрошенную геометрию. Если их не хватает, возникнет ошибка. Остальные операции чередуются. |
+| `batch_size` | `int` | `4096` | Число строк в порции `transform_batches` и верхний предел размера запроса при расчёте расстояний. Должно быть положительным. |
+| `random_state` | `int` | `42` | Неотрицательное начальное значение генератора для выборки строк под MI и выбора опор каждого класса. |
+| `config` | `Config \| None` | `None` | Настройки оценки MI на CPU, включая нормировку. `feature_batch_size` управляет числом формул в порции, `threads` ограничивает число потоков, `pair_memory_mb` ограничивает рабочую память для расстояний в пределах 64 МБ. |
+
+### Результат
+
+`FeatureGenerator` — Необученный трансформер. В Pipeline он повторяет обучение на каждом разбиении.
+
+### Состояние после обучения
+
+`cleaning_` содержит решения по исходным полям, `report_` описывает формулы. В `selected_features_` входят только новые колонки. `get_feature_names_out()` перечисляет весь результат. `feature_names_in_` и `n_features_in_` хранят имена и число входов.
+
+### Базовые операции
+
+`light` строит произведение `product`, разность `difference`, квадрат `square`, знаковый логарифм `log` по формуле `sign(x) × ln(1 + |x|)`, индикатор пропуска `missing` и индикаторы частых категорий `indicator`.
+
+### Дополнительные операции
+
+`medium` добавляет отношение в обе стороны `ratio`, сумму `sum`, модуль `abs`, знаковый корень `sqrt` по формуле `sign(x) × √|x|`, модуль разности `absdiff` и значение числового поля внутри категории `gate`. Вне категории `gate` даёт ноль. Для незнакомого уровня все соответствующие индикаторы равны нулю.
+
+### Расширенный набор
+
+`heavy` добавляет обратную величину `inverse`, минимум `minimum`, максимум `maximum`, относительную разность `contrast` по формуле `(x − y) / (|x| + |y|)` и длину вектора `hypot` по формуле `√(x² + y²)`. При делении на ноль или неконечном результате числовой формулы возвращается `NaN`.
+
+### Что считается соседом
+
+Для `geometry` каждая опора принадлежит уже размеченному событию из более раннего блока. На доступных к началу блока строках повторяется очистка числовых координат. Если все они исключены, значения геометрии равны `NaN`. Евклидово расстояние измеряется по оставшимся входам после вычитания медианы и деления на межквартильный размах опор. При нулевом размахе используется стандартное отклонение. Константы и пропуски получают нулевую координату.
+
+### Расстояния и граница классов
+
+В `medium` для каждого класса рассчитываются расстояние до ближайшей опоры `nearest` и среднее по трём ближайшим `mean_distance`. Обозначим это среднее через D. `log_margin` равен `ln(1 + D ближайшего другого класса) − ln(1 + D данного класса)`. Положительное значение означает, что данный класс ближе. Без опор класса или без соперника для сравнения получится `NaN`.
+
+### Локальное окружение
+
+`heavy` добавляет `log_distance`, логарифм единицы плюс среднее расстояние до 10 ближайших опор класса, `local_center`, расстояние до центра его 32 ближайших опор, и `neighbor_share`, долю класса среди 16 ближайших опор всех классов. Из-за лимита опор доля может отличаться от вероятности события. Если опор меньше, берутся доступные. Для двух классов `log_margin` и `neighbor_share` рассчитываются только для второго класса в порядке сортировки.
+
+### Как читать отчёт
+
+`feature` даёт имя колонки, `operation` и `sources` указывают операцию и входы. `formula` показывает расчёт, `description` поясняет смысл. Для построчных формул `interpretable=True` и `reference='row'`. Для соседей `reference='past_only'`, `class_label` и `k` указывают класс и запрошенное число соседей.
+
+### Как выбираются колонки
+
+При наличии цели `metric` и `score` показывают меру и оценку MI, `coverage` даёт долю конечных значений на проверенных строках, `rank` начинается с 1. При равенстве выше стоит первая формула. `selected` и `reason` показывают решение. Выход сохраняет порядок генерации. Для оценки выигрыша модели оставьте отдельный период вне обучения генератора.
+
+### Объём поиска
+
+В атрибутах таблицы отчёта (`attrs`) записаны число кандидатов `n_evaluated` и число строк для рейтинга `n_scored`. При `truncated=True` часть формул не поместилась в `budget`. Чтобы проверить конкретную гипотезу, сузьте `features` и `operations`.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.pipeline import make_pipeline
+
+X = df[["amount", "velocity", "noise"]].assign(
+    t=pd.date_range("2025-01-01", periods=len(df), freq="h")
+)
+y = df["fraud"]
+pipe = make_pipeline(
+    ms.FeatureGenerator(time="t", feature_set="all", keep_original=True, top_k=8),
+    HistGradientBoostingClassifier(max_iter=30, random_state=42),
+)
+pipe.fit(X.iloc[:1800], y.iloc[:1800])
+chosen = pipe[0].report_.query("selected")
+print(chosen[["feature", "formula", "score"]].to_string(index=False))
+print(pipe.predict_proba(X.iloc[1800:])[:3, 1])
+```
+
+### См. также
+
+[FeatureGenerator.fit](#FeatureGenerator.fit) · [FeatureGenerator.fit_transform](#FeatureGenerator.fit_transform) · [FeatureGenerator.transform](#FeatureGenerator.transform) · [FeatureGenerator.transform_batches](#FeatureGenerator.transform_batches) · [FeatureGenerator.get_feature_names_out](#FeatureGenerator.get_feature_names_out) · [FeatureGenerator.get_metadata_routing](#FeatureGenerator.get_metadata_routing) · [FeatureGenerator.get_params](#FeatureGenerator.get_params) · [FeatureGenerator.set_output](#FeatureGenerator.set_output) · [FeatureGenerator.set_params](#FeatureGenerator.set_params) · [generate_features](#generate_features) · [clean_features](#clean_features) · [Config](#Config) · [MIFSiftSelector](#MIFSiftSelector)
+
+<a id="FeatureGenerator.fit"></a>
+
+## FeatureGenerator.fit
+
+[К оглавлению](#contents)
+
+**Определить формулы и опоры**
+
+Очищает источники, выбирает уровни категорий, оценивает формулы при наличии меток и сохраняет опоры выбранных геометрических признаков для будущих строк.
+
+```python
+FeatureGenerator.fit(X, y=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Непустая обучающая таблица. При передаче отдельного вектора меток исключите цель из входов. Для геометрии расположите строки от старых событий к новым. |
+| `y` | `str \| int \| array-like \| None` | `None` | Имя столбца, позиция в массиве или вектор меток. Индекс Series должен совпадать с индексом таблицы. Среди доступных меток нужно от 2 до 128 классов. Без цели доступны формулы по строкам без рейтинга и ограничения `top_k`. |
+
+### Результат
+
+`FeatureGenerator` — Тот же объект после обучения. Если нужна обучающая матрица, вызовите `fit_transform` вместо повторного применения опор к своим же строкам.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df.drop(columns="fraud")
+train, future = X.iloc[:1800], X.iloc[1800:]
+y = df["fraud"].iloc[:1800]
+gen = ms.FeatureGenerator(conditional=["velocity"], top_k=5)
+gen.fit(train, y)
+print(gen.cleaning_)
+print(gen.report_.sort_values("rank")[["formula", "score"]].head())
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
+
+<a id="FeatureGenerator.fit_transform"></a>
+
+## FeatureGenerator.fit_transform
+
+[К оглавлению](#contents)
+
+**Построить обучающую матрицу**
+
+Геометрия каждого блока использует только опоры из более ранних блоков с доступными метками. В первом блоке все расстояния пропущены. Очистка, список категорий и выбор формул относятся ко всей обучающей части. Повторяйте обучение внутри каждого временного разбиения.
+
+```python
+FeatureGenerator.fit_transform(X, y=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Непустая обучающая таблица. При передаче отдельного вектора меток исключите цель из входов. Для геометрии расположите строки от старых событий к новым. |
+| `y` | `str \| int \| array-like \| None` | `None` | Имя столбца, позиция в массиве или вектор меток. Индекс Series должен совпадать с индексом таблицы. Среди доступных меток нужно от 2 до 128 классов. Без цели доступны формулы по строкам без рейтинга и ограничения `top_k`. |
+
+### Результат
+
+`pandas.DataFrame` — Обучающие строки в исходном порядке. Сохраните этот результат для обучения модели. Повторный `transform` с итоговыми опорами предназначен для будущих строк.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df.drop(columns="fraud")
+train, future = X.iloc[:1800], X.iloc[1800:]
+y = df["fraud"].iloc[:1800]
+events = train.assign(t=pd.date_range("2025-01-01", periods=len(train), freq="h"))
+events["known"] = events["t"] + pd.Timedelta("24h")
+gen = ms.FeatureGenerator(
+    feature_set="all", operations="geometry", effort="heavy",
+    time="t", label_available_at="known", n_blocks=6, max_per_class=128,
+)
+Z = gen.fit_transform(events, y)
+print(gen.report_[["operation", "class_label", "k", "coverage"]])
+print(Z.iloc[[0, -1]])
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
+
+<a id="FeatureGenerator.transform"></a>
+
+## FeatureGenerator.transform
+
+[К оглавлению](#contents)
+
+**Применить формулы к новому периоду**
+
+Список формул и опоры зафиксированы. Новые строки не пополняют набор соседей. Для геометрии задайте `time` при обучении. Время каждой новой строки должно быть строго позже конца обучения.
+
+```python
+FeatureGenerator.transform(X)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Новые строки с источниками выбранных формул и сохраняемыми полями. Для массива сохраните число и порядок входов. При геометрии обязателен заданный при обучении столбец `time` со временем строго после конца обучения. Метки не требуются. |
+
+### Результат
+
+`pandas.DataFrame` — Поля из `get_feature_names_out()` с индексом новых строк.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df.drop(columns="fraud")
+train, future = X.iloc[:1800], X.iloc[1800:]
+y = df["fraud"].iloc[:1800]
+events = X.assign(t=pd.date_range("2025-01-01", periods=len(X), freq="h"))
+gen = ms.FeatureGenerator(time="t", feature_set="all", operations="geometry")
+Z_train = gen.fit_transform(events.iloc[:1800], y)
+Z_future = gen.transform(events.iloc[1800:])
+assert Z_train.columns.equals(Z_future.columns)
+print(Z_future.head(3))
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
+
+<a id="FeatureGenerator.transform_batches"></a>
+
+## FeatureGenerator.transform_batches
+
+[К оглавлению](#contents)
+
+**Рассчитать новые признаки порциями**
+
+Принимает таблицу будущих строк и ограничивает размер каждой выходной порции через `batch_size`. Для потока входных данных вызывайте метод отдельно на каждой поступающей таблице.
+
+```python
+FeatureGenerator.transform_batches(X)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Новые строки с источниками выбранных формул и сохраняемыми полями. Для массива сохраните число и порядок входов. При геометрии обязателен заданный при обучении столбец `time` со временем строго после конца обучения. Метки не требуются. |
+
+### Результат
+
+`Iterator[pandas.DataFrame]` — Последовательность порций в исходном порядке. Для экономии памяти обрабатывайте каждую порцию сразу.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df.drop(columns="fraud")
+train, future = X.iloc[:1800], X.iloc[1800:]
+y = df["fraud"].iloc[:1800]
+gen = ms.FeatureGenerator(operations=["gate", "log"], batch_size=128).fit(train)
+for batch in gen.transform_batches(future):
+    print(batch.index[0], batch.shape)
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
+
+<a id="FeatureGenerator.get_feature_names_out"></a>
+
+## FeatureGenerator.get_feature_names_out
+
+[К оглавлению](#contents)
+
+**Получить имена выходов**
+
+Показывает порядок колонок с учётом `keep_original`. Для расшифровки автоматических имён соедините их с полем `feature` в `report_`.
+
+```python
+FeatureGenerator.get_feature_names_out(input_features=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `input_features` | `array-like \| None` | `None` | Если переданы, имена и порядок входов должны совпадать с `feature_names_in_`. |
+
+### Результат
+
+`numpy.ndarray` — Одномерный массив имён выходных полей.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df.drop(columns="fraud")
+train, future = X.iloc[:1800], X.iloc[1800:]
+y = df["fraud"].iloc[:1800]
+gen = ms.FeatureGenerator(operations="product", keep_original=True).fit(train)
+print(gen.get_feature_names_out(train.columns))
+print(gen.report_[["feature", "formula"]])
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
+
+<a id="FeatureGenerator.get_metadata_routing"></a>
+
+## FeatureGenerator.get_metadata_routing
+
+[К оглавлению](#contents)
+
+**Запросить правила передачи метаданных**
+
+Показывает, какие дополнительные параметры scikit-learn может направить трансформеру. Столбцы времени передаются внутри данных.
+
+```python
+FeatureGenerator.get_metadata_routing()
+```
+
+### Результат
+
+`MetadataRequest` — Правила передачи метаданных scikit-learn.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+print(ms.FeatureGenerator().get_metadata_routing())
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
+
+<a id="FeatureGenerator.get_params"></a>
+
+## FeatureGenerator.get_params
+
+[К оглавлению](#contents)
+
+**Получить настройки генератора**
+
+Позволяет проверить параметры перед клонированием или настройкой Pipeline.
+
+```python
+FeatureGenerator.get_params(deep=True)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `deep` | `bool` | `True` | Включить также параметры вложенных оценщиков, если они присутствуют. |
+
+### Результат
+
+`dict` — Словарь параметров конструктора без обученных формул и опор.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+print(ms.FeatureGenerator(effort="light").get_params(deep=False))
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
+
+<a id="FeatureGenerator.set_output"></a>
+
+## FeatureGenerator.set_output
+
+[К оглавлению](#contents)
+
+**Настроить формат результата**
+
+Управляет контейнером `fit_transform` и `transform` через scikit-learn. Метод `transform_batches` всегда выдаёт порции pandas.
+
+```python
+FeatureGenerator.set_output(*, transform=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `transform` | `str \| None` | `None` | `default` сохраняет стандартный вывод, `pandas` запрашивает DataFrame. `None` оставляет прежнюю настройку. Для `polars` нужна поддержка соответствующей версии scikit-learn и установленный Polars. |
+
+### Результат
+
+`FeatureGenerator` — Тот же объект с выбранным форматом вывода.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df.drop(columns="fraud")
+train, future = X.iloc[:1800], X.iloc[1800:]
+y = df["fraud"].iloc[:1800]
+gen = ms.FeatureGenerator(operations="log").set_output(transform="pandas")
+print(gen.fit_transform(train).head(3))
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
+
+<a id="FeatureGenerator.set_params"></a>
+
+## FeatureGenerator.set_params
+
+[К оглавлению](#contents)
+
+**Изменить настройки генератора**
+
+Задаёт параметры конструктора для следующего обучения.
+
+```python
+FeatureGenerator.set_params(**params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `**params` | `keyword arguments` | `—` | Имена и новые значения параметров конструктора. Изменения учитываются при следующем обучении. |
+
+### Результат
+
+`FeatureGenerator` — Тот же объект с обновлёнными параметрами. Обучите его заново.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df.drop(columns="fraud")
+train, future = X.iloc[:1800], X.iloc[1800:]
+y = df["fraud"].iloc[:1800]
+gen = ms.FeatureGenerator().set_params(effort="light", top_k=3)
+print(gen.fit(train, y).selected_features_)
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
+
 <a id="auto_select"></a>
 
 ## auto_select
@@ -871,7 +1637,7 @@ print(plans["sklearn"], plans["torch"], plans["catboost"])
 Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках.
 
 ```python
-mifsift.auto_select(data, target, *, effort='medium', schema=None)
+mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=False)
 ```
 
 ### Параметры
@@ -882,10 +1648,15 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None)
 | `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
 | `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Внутри запуска кандидаты сравниваются на одном периоде. На больших таблицах усилие влияет на объём выборки и число горизонтов. |
 | `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table'}` выбирает табличную интерпретацию. |
+| `tabular` | `bool` | `False` | При True проверяет пустые, константные и совпадающие колонки на первом периоде и добавляет в турнир формулы из обычных полей. Решения по исходным полям доступны в `cleaning_`, формулы в `generation_`. Геометрию по классам рассчитывайте отдельно через `FeatureGenerator.fit_transform`. |
 
 ### Результат
 
 `AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `report_`, `audit_` и `selected_features_`.
+
+### Избыточность
+
+`trials_.winner` указывает победителя турнира. До финального контроля `redundancy_` проверяет его признаки на взаимозаменяемость. `dropped` отмечает исключение, `loss` показывает потерю AP, `worst_block_loss` показывает худшую потерю по временным блокам. Ручной интерфейс — `prune_redundancy`.
 
 ### Результат
 
@@ -912,7 +1683,7 @@ print(result.audit_)
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[AutoSelector](#AutoSelector) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+[AutoSelector](#AutoSelector) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
 
 <a id="AutoSelector"></a>
 
@@ -925,7 +1696,7 @@ print(result.audit_)
 Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках.
 
 ```python
-mifsift.AutoSelector(effort='medium', *, schema=None)
+mifsift.AutoSelector(effort='medium', *, schema=None, tabular=False)
 ```
 
 ### Параметры
@@ -934,10 +1705,15 @@ mifsift.AutoSelector(effort='medium', *, schema=None)
 |---|---|---|---|
 | `effort` | `str` | `'medium'` | `light` сравнивает MI и ANOVA, простые окна и частоты. `medium` добавляет mRMR, Extra Trees и генерацию взаимодействий. `heavy` расширяет поиск до пар, состояний, фрагментов и двух методов оптимизации набора. Внутри запуска кандидаты сравниваются на одном периоде. На больших таблицах усилие влияет на объём выборки и число горизонтов. |
 | `schema` | `mapping \| None` | `None` | Роли полей. При неоднозначности задайте `entity` и `time`, `links` для связей, `events` и `values` для колонок журнала. `sequences` и `symbols` задают массивы прошлых чисел и категорий. `label_available_at` задаёт время разметки. `features` перечисляет исходные кандидаты, `ignore` исключает поля. `{'mode':'table'}` выбирает табличную интерпретацию. |
+| `tabular` | `bool` | `False` | При True проверяет пустые, константные и совпадающие колонки на первом периоде и добавляет в турнир формулы из обычных полей. Решения по исходным полям доступны в `cleaning_`, формулы в `generation_`. Геометрию по классам рассчитывайте отдельно через `FeatureGenerator.fit_transform`. |
 
 ### Результат
 
 `AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `report_`, `audit_` и `selected_features_`.
+
+### Избыточность
+
+`trials_.winner` указывает победителя турнира. До финального контроля `redundancy_` проверяет его признаки на взаимозаменяемость. `dropped` отмечает исключение, `loss` показывает потерю AP, `worst_block_loss` показывает худшую потерю по временным блокам. Ручной интерфейс — `prune_redundancy`.
 
 ### Результат
 
@@ -963,7 +1739,7 @@ print(fs.transform(X.iloc[1600:]).head())
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status) · [auto_select](#auto_select) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status) · [auto_select](#auto_select) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
 
 <a id="AutoSelector.fit"></a>
 
@@ -5116,6 +5892,10 @@ with config_context(enable_metadata_routing=True):
 
 [`kendall`](#kendall) · Кендалл · классов 2
 
+[`partial_pearson`](#partial_pearson) · Частная корреляция Пирсона · классов 2
+
+[`partial_spearman`](#partial_spearman) · Частная ранговая корреляция Спирмена · классов 2
+
 ### Прямое ранжирование
 
 [`raw_roc_auc`](#raw_roc_auc) · Прямой ROC-AUC · классов 2
@@ -6160,6 +6940,108 @@ print(table[['feature', 'score', 'selected', 'reason']])
 ### См. также
 
 [select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [raw_roc_auc](#raw_roc_auc) · [hellinger](#hellinger) · [chi2](#chi2) · [Config](#Config)
+
+<a id="partial_pearson"></a>
+
+## partial_pearson
+
+[К оглавлению](#contents)
+
+**Частная корреляция Пирсона**
+
+Оценить связь числа с бинарной целью после линейной поправки на существующие поля. Числа остаются в исходной шкале.
+
+2 класса · CPU · correlation
+
+### Как вычисляется score
+
+Модуль корреляции остатков X и Y после отдельных регрессий на одну матрицу контролей с константой. Поле `partial_pearson` хранит знак. При пустом `conditional` контролем служит логит внешних скоров, если они переданы. Без контролей получаем обычную корреляцию в выбранной шкале.
+
+### Роль условных признаков
+
+Числовые пропуски заменяются медианой. Номинальные контроли входят через индикаторы ограниченного числа уровней с отдельным уровнем для пропусков. Столбцы без собственного направления исключаются из базиса QR с перестановками. `partial_rank` показывает ранг контролей без константы.
+
+### Что проверяет p-value
+
+При наличии контролей используется двусторонняя t-проверка с `partial_df` степенями свободы. Для точного теста нужна линейная модель X по контролям и метке с независимыми нормальными ошибками одинаковой дисперсии. Интервал строится бутстрепом внутри классов с повторной подгонкой проекций. При пустой базе используется проверка соответствующей обычной корреляции.
+
+### Как интерпретировать
+
+Нулевой результат допускает нелинейные зависимости. У категориального кандидата, при отсутствии остаточной вариации и при нехватке степеней свободы условный коэффициент не определён. Если нужен коэффициент для булева признака, передайте его как числовой индикатор 0/1.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="partial_pearson", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `threads` | Положительный лимит потоков для вычислителей, принимающих эту настройку. Не задаёт количество устройств. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [partial_spearman](#partial_spearman) · [spearman](#spearman) · [pearson](#pearson) · [Config](#Config)
+
+<a id="partial_spearman"></a>
+
+## partial_spearman
+
+[К оглавлению](#contents)
+
+**Частная ранговая корреляция Спирмена**
+
+Оценить связь числа с бинарной целью после линейной поправки на существующие поля. Перед регрессией числовые поля, в том числе контролируемые, заменяются их средними рангами по всей выборке.
+
+2 класса · CPU · correlation
+
+### Как вычисляется score
+
+Модуль корреляции остатков X и Y после отдельных регрессий на одну матрицу контролей с константой. Поле `partial_spearman` хранит знак. При пустом `conditional` контролем служит логит внешних скоров, если они переданы. Без контролей получаем обычную корреляцию в выбранной шкале.
+
+### Роль условных признаков
+
+Числовые пропуски заменяются медианой. Номинальные контроли входят через индикаторы ограниченного числа уровней с отдельным уровнем для пропусков. Столбцы без собственного направления исключаются из базиса QR с перестановками. `partial_rank` показывает ранг контролей без константы.
+
+### Что проверяет p-value
+
+При наличии контролей нулевой коэффициент проверяется двусторонним центрированным бутстрепом с пересчётом рангов. Интервал строится бутстрепом внутри классов с повторной подгонкой проекций. При пустой базе используется проверка соответствующей обычной корреляции.
+
+### Как интерпретировать
+
+Нулевой результат допускает нелинейные зависимости. У категориального кандидата, при отсутствии остаточной вариации и при нехватке степеней свободы условный коэффициент не определён. Если нужен коэффициент для булева признака, передайте его как числовой индикатор 0/1.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="partial_spearman", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `threads` | Положительный лимит потоков для вычислителей, принимающих эту настройку. Не задаёт количество устройств. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [partial_pearson](#partial_pearson) · [pearson](#pearson) · [spearman](#spearman) · [Config](#Config)
 
 <a id="raw_roc_auc"></a>
 
@@ -7814,7 +8696,7 @@ print(pipe.predict_proba(X.iloc[1900:])[:3, 1])
 
 ### См. также
 
-[Пользовательские метрики](#custom_metrics) · [MIFSiftSelector.fit](#MIFSiftSelector.fit) · [MIFSiftSelector.fit_transform](#MIFSiftSelector.fit_transform) · [MIFSiftSelector.transform](#MIFSiftSelector.transform) · [MIFSiftSelector.get_support](#MIFSiftSelector.get_support) · [MIFSiftSelector.get_feature_names_out](#MIFSiftSelector.get_feature_names_out) · [MIFSiftSelector.inverse_transform](#MIFSiftSelector.inverse_transform) · [MIFSiftSelector.get_params](#MIFSiftSelector.get_params) · [MIFSiftSelector.set_params](#MIFSiftSelector.set_params) · [MIFSiftSelector.set_output](#MIFSiftSelector.set_output) · [MIFSiftSelector.get_metadata_routing](#MIFSiftSelector.get_metadata_routing) · [MIFSiftSelector.set_fit_request](#MIFSiftSelector.set_fit_request) · [select](#select) · [recommend](#recommend) · [quick_select](#quick_select) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
+[Пользовательские метрики](#custom_metrics) · [MIFSiftSelector.fit](#MIFSiftSelector.fit) · [MIFSiftSelector.fit_transform](#MIFSiftSelector.fit_transform) · [MIFSiftSelector.transform](#MIFSiftSelector.transform) · [MIFSiftSelector.get_support](#MIFSiftSelector.get_support) · [MIFSiftSelector.get_feature_names_out](#MIFSiftSelector.get_feature_names_out) · [MIFSiftSelector.inverse_transform](#MIFSiftSelector.inverse_transform) · [MIFSiftSelector.get_params](#MIFSiftSelector.get_params) · [MIFSiftSelector.set_params](#MIFSiftSelector.set_params) · [MIFSiftSelector.set_output](#MIFSiftSelector.set_output) · [MIFSiftSelector.get_metadata_routing](#MIFSiftSelector.get_metadata_routing) · [MIFSiftSelector.set_fit_request](#MIFSiftSelector.set_fit_request) · [select](#select) · [recommend](#recommend) · [quick_select](#quick_select) · [clean_features](#clean_features) · [generate_features](#generate_features) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
 <a id="MIFSiftSelector.fit"></a>
 
@@ -8347,6 +9229,8 @@ print(r.attrs["mifsift"])
 | Имя | Интерпретация |
 |---|---|
 | `pearson` `spearman` `kendall` | Коэффициенты со знаком для чисел. Балл отдельных методов использует модуль. |
+| `partial_pearson` `partial_spearman` | Коэффициенты со знаком для остатков двух регрессий на общий набор контролей. `linear_projection` означает исходные числовые значения, `rank_projection` — их ранги. |
+| `partial_rank` `partial_df` | Ранг контролей после центрирования и число степеней свободы `n_scored − partial_rank − 2`. |
 | `eta` | Корреляционное отношение для категориального входа. Не зависит от произвольной нумерации уровней. |
 | `signed_ci_low` `signed_ci_high` | Интервал коэффициента до перехода к модулю. |
 | `statistic` `degrees_of_freedom` | Статистика проверки таблицы и число степеней свободы. |
@@ -8417,6 +9301,7 @@ print(r.attrs["mifsift"])
 | `no_test` `fdr` | Нет подходящей проверки или q-value выше `alpha` при включённом фильтре. |
 | `unstable` `outside_top_k` | Мало положительных частей или достигнут лимит принятия. |
 | `unordered_category` `no_mixed_strata` | Нет осмысленного порядка категории или отсутствуют страты с обоими классами. |
+| `insufficient_df` `no_residual_target` | Для частной корреляции не осталось степеней свободы или контролирующие поля полностью объясняют цель в выбранной шкале. |
 | `target_proxy` | Возможная копия цели. Обнаружена на этапе формирования предложений. Проверьте происхождение колонки. |
 
 ### См. также
@@ -8464,7 +9349,7 @@ print(r.ranking[['feature', 'combined_rank', 'family_support', 'recommended']])
 |---|---|
 | `association` | `chi2` · `hellinger` · `ks` |
 | `catboost` | `catboost` · `catboost_batch` |
-| `correlation` | `pearson` · `spearman` · `kendall` · `anova` |
+| `correlation` | `pearson` · `spearman` · `kendall` · `anova` · `partial_pearson` · `partial_spearman` |
 | `direct` | `raw_roc_auc` · `raw_ap` · `raw_pr_auc` |
 | `information` | `mi` · `stats` · `g_test` · `sklearn_mi` |
 | `interaction` | `pair_mi` · `unique_mi` · `shapley_mi` |

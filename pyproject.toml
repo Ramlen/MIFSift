@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "mifsift"
 authors = [{name = "Ramlen"}]
 dynamic = ["version"]
-description = "Automatic feature selection for tables and event histories with mutual information, rules and temporal graphs"
+description = "Feature generation and selection for tables and event histories with mutual information, class geometry and temporal graphs"
 readme = "PYPI.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -31,6 +31,7 @@ Changelog = "https://github.com/Ramlen/MIFSift/blob/main/CHANGELOG.md"
 Examples = "https://github.com/Ramlen/MIFSift/tree/main/examples"
 "Rule discovery" = "https://github.com/Ramlen/MIFSift/blob/main/docs/RULES.md"
 "Automatic selection" = "https://github.com/Ramlen/MIFSift/blob/main/docs/AUTO.md"
+"Tabular generation" = "https://ramlen.github.io/MIFSift/guides/tabular/"
 "Event histories" = "https://github.com/Ramlen/MIFSift/blob/main/docs/SEGMENTS.md"
 
 [project.optional-dependencies]

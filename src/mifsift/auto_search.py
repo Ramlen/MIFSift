@@ -90,9 +90,9 @@ class _Probe:
         self.time = time
         self.groups = _periods(end - start, time, 3) if end > start else []
 
-    def predict(self, names):
+    def predict(self, names, residual=None):
         s = self.start
-        if not names:
+        if not names and residual is None:
             prior = np.bincount(self.y[:s], weights=self.train_weight) / s
             return np.broadcast_to(prior, (len(self.y) - s, len(prior)))
         cols = []
@@ -106,6 +106,9 @@ class _Probe:
                     self.limit -= item[0].nbytes
             cols.append(item[0])
             cats.append(item[1])
+        if residual is not None:
+            cols.append(residual)
+            cats.append(False)
         x = np.column_stack(cols)
         model = HistGradientBoostingClassifier(
             max_iter=28,
@@ -124,26 +127,30 @@ class _Probe:
         # The order of inputs is fixed on the first evaluation of each set.
         key = frozenset(names)
         if key not in self.scored:
-            if not self.valid:
-                self.scored[key] = (np.nan, np.nan)
-            else:
-                y = self.y[self.start :]
-                p = self.predict(names)
-                metric = _metric(y, p, self.eval_weight)
-                # Penalize reliance on a single lucky section of tuning data.
-                blocks = [
-                    _metric(y[b], p[b], None if self.eval_weight is None else self.eval_weight[b])
-                    for b in self.groups
-                ]
-                robust = (
-                    metric
-                    if not np.isfinite(blocks).all()
-                    else 0.7 * metric + 0.3 * float(np.median(blocks))
-                )
-                # Small multiplicative complexity penalty. Score the whole set,
-                # including incumbent proposals, by the same fixed criterion.
-                self.scored[key] = (robust / (1 + 0.02 * np.log(max(1, len(names)))), metric)
+            self.scored[key] = self.evaluate(names)
         return self.scored[key]
+
+    def evaluate(self, names, residual=None, *, include_blocks=False):
+        """Refit in exact column order, outside the tournament cache."""
+        if not self.valid:
+            return np.nan, np.nan
+        y = self.y[self.start :]
+        p = self.predict(names) if residual is None else self.predict(names, residual)
+        metric = _metric(y, p, self.eval_weight)
+        # Penalize reliance on a single lucky section of tuning data.
+        blocks = [
+            _metric(y[b], p[b], None if self.eval_weight is None else self.eval_weight[b])
+            for b in self.groups
+        ]
+        robust = (
+            metric
+            if not np.isfinite(blocks).all()
+            else 0.7 * metric + 0.3 * float(np.median(blocks))
+        )
+        # Small multiplicative complexity penalty. Score the whole set,
+        # including incumbent proposals, by the same fixed criterion.
+        result = (robust / (1 + 0.02 * np.log(max(1, len(names)))), metric)
+        return (*result, np.asarray(blocks)) if include_blocks else result
 
 
 def _mix(lists, limit):

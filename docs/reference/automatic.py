@@ -20,7 +20,13 @@ FILE_INPUT = (
     "DataFrame | array-like | BatchSource",
     "Таблица, массив или источник файла. Для `BatchSource` обучайте через `fit` и применяйте через `transform_batches`. Укажите имя цели среди читаемых полей или передайте согласованный вектор.",
 )
+TABULAR = (
+    "bool",
+    "При True проверяет пустые, константные и совпадающие колонки на первом периоде и добавляет в турнир формулы из обычных полей. Решения по исходным полям доступны в `cleaning_`, формулы в `generation_`. Геометрию по классам рассчитывайте отдельно через `FeatureGenerator.fit_transform`.",
+)
 PARAMS = {
+    "AutoSelector.tabular": TABULAR,
+    "auto_select.tabular": TABULAR,
     "AutoSelector.fit.X": FILE_INPUT,
     "auto_select.data": FILE_INPUT,
     "AutoSelector.transform_batches.X": (
@@ -70,6 +76,10 @@ fs = ms.AutoSelector(effort="light")
 FIT = SETUP + "fs.fit(X.iloc[:1600], y.iloc[:1600])\n"
 INFO = [
     (
+        "Избыточность",
+        "`trials_.winner` указывает победителя турнира. До финального контроля `redundancy_` проверяет его признаки на взаимозаменяемость. `dropped` отмечает исключение, `loss` показывает потерю AP, `worst_block_loss` показывает худшую потерю по временным блокам. Ручной интерфейс — `prune_redundancy`.",
+    ),
+    (
         "Результат",
         "`report_` содержит ранжирование, `trials_` сравнивает наборы, `steps_` отражает работу по этапам, `generation_` хранит отчёты генераторов. `selected_features_` — замороженное предложение. При слабой проверке оно сохраняется с предупреждением, а `confirmed_features_` пуст. См. `audit_` и `conclusion_`.",
     ),
@@ -79,6 +89,7 @@ INFO = [
     ),
 ]
 LINKS = [
+    "prune_redundancy",
     "streaming",
     "quick_select",
     "recommend",

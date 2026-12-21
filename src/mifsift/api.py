@@ -11,6 +11,7 @@ from .association import ASSOCIATION, association
 from .classical import CLASSICAL, classical
 from .consensus import aggregate, annotate
 from .data import Config, Data
+from .dependence import PARTIAL
 from .devices import describe, resolve, row_workers, torch_module
 from .direct import DIRECT, direct
 from .discovery_input import replay
@@ -43,6 +44,7 @@ METHODS = (
     + PROBES
     + NEURAL
     + VECTOR
+    + PARTIAL
 )
 
 
@@ -193,6 +195,8 @@ def select(
     method: selector name or ordered sequence. Each method has its own ranking and cutoff.
     chi2/g_test/hellinger: rank by bias-corrected Cramer's V, normalized G or Hellinger distance.
     sklearn_mi/anova: CPU estimates of MI over residual target entropy or partial eta-squared.
+    partial_pearson/partial_spearman: correlation of numeric and target residuals
+        after projecting out the given controls on the original or rank scale.
     extra_trees: joint CPU impurity importance. Its permutation test uses the global null.
     ks: weighted within-stratum two-sample CDF distance for an ordered feature and binary target.
     pair_mi: best corrected joint information gain over the two individual signals.
@@ -349,6 +353,7 @@ def select(
         and requested.intersection(
             (
                 *FILTERS,
+                *PARTIAL,
                 *ASSOCIATION,
                 *CLASSICAL,
                 "extra_trees",
@@ -391,6 +396,10 @@ def select(
             )
         if name == "extra_trees":
             rows = extra_trees(d)
+        elif name in PARTIAL:
+            from .partial import partial_scores
+
+            rows = partial_scores(d, name)
         elif name == "ks":
             rows = kolmogorov(screen)
         elif name == "pair_mi":
@@ -505,6 +514,9 @@ def _display(df, selected_only, columns, infer):
             "score_down",
             "direction",
             "pair_partner",
+            *PARTIAL,
+            "partial_rank",
+            "partial_df",
             "mi_normalization",
             "joint_mi",
             "joint_score",

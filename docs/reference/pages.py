@@ -11,6 +11,7 @@ import generation
 import history
 import intelligence
 import pipeline
+import tabular
 from guides import GUIDES, PAGES
 from methods import METHODS
 from parameters import PARAMS
@@ -26,6 +27,7 @@ from mifsift.sequence_plan import CHANGES
 API = {
     **catalog.API,
     **pipeline.API,
+    **tabular.API,
     **history.API,
     **generation.API,
     **intelligence.API,
@@ -34,6 +36,7 @@ API = {
 ARGS = {
     **PARAMS,
     **pipeline.PARAMS,
+    **tabular.PARAMS,
     **history.PARAMS,
     **generation.PARAMS,
     **intelligence.PARAMS,
@@ -79,6 +82,7 @@ def object_names():
         "Config",
         "Recommendation",
         "FeatureReport",
+        "FeatureGenerator",
         "MIFSiftSelector",
         "SequenceSelector",
         "RuleSelector",
@@ -155,6 +159,8 @@ def make_api(key, used):
     group = (
         file_io.GROUP
         if key in file_io.API_KEYS
+        else tabular.GROUP
+        if key in tabular.API
         else automatic.GROUP
         if key in automatic.API
         else intelligence.GROUP
@@ -176,7 +182,14 @@ def make_api(key, used):
     if key in {"select", "recommend", "Config"}:
         links = ["normalization", "vector_mi", "wide_mi", *links]
     if key in {"select", "quick_select", "recommend", "MIFSiftSelector"}:
-        links = [*links, "select_sequences", "discover_rules", "discover_sequences"]
+        links = [
+            *links,
+            "clean_features",
+            "generate_features",
+            "select_sequences",
+            "discover_rules",
+            "discover_sequences",
+        ]
     if key == "select_sequences":
         links = [*links, "select", "METHODS"]
     return Page(
@@ -274,10 +287,12 @@ def build_pages():
             ENTRY,
             "С чего начать",
             "Справочник MIFSift",
-            "Выберите, с чего начать. Для готовых колонок подойдёт `select`. Для расчёта признаков по прошлым операциям используйте `select_sequences`.",
+            "Очищайте входные столбцы через `clean_features`, создавайте новые через `generate_features` и оценивайте готовые признаки через `select`. Для истории операций используйте `select_sequences`.",
             'r = ms.quick_select(df, "fraud", return_report=True)\nprint(r.confirmed_features)\nprint(r.audit[["decision", "baseline", "score", "gain"]])',
             [
                 "data",
+                "clean_features",
+                "generate_features",
                 "METHODS",
                 "sequence_data",
                 "segments",
@@ -389,6 +404,7 @@ def build_pages():
         ENTRY,
         file_io.GROUP,
         CALLS,
+        tabular.GROUP,
         automatic.GROUP,
         history.GROUP,
         generation.GROUP,
