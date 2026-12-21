@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title|e }} · MIFSift {{ version }}</title>
+<meta name="description" content="{{ desc|e }}">
+<meta name="theme-color" content="#008477">
+<meta property="og:title" content="{{ title|e }} · MIFSift {{ version }}">
+<meta property="og:description" content="{{ desc|e }}">
+<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
+<script defer src="/assets/site.js"></script>
+</head>
+<body>
+<a href="#content" class="skip">Перейти к содержанию</a>
+<header><div class="top">
+<button class="round mobile" aria-label="Меню" aria-expanded="false" aria-controls="nav" id="toggle">{{icon('menu')}}</button>
+<a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="34" height="34">MIFSift<span>v{{ version }}</span></a>
+{% macro primary() %}{% for path,name in main %}<a href="{{path}}" {{'aria-current="page"' if path==section else ''}}>{{name}}</a>{% endfor %}{% endmacro %}
+<nav class="primary" aria-label="Основное меню">{{primary()}}</nav>
+<div class="tools">
+<button id="search" aria-label="Поиск по документации" aria-haspopup="dialog">{{icon('search')}}<span>Поиск</span><kbd>Ctrl K</kbd></button>
+<a class="round github" href="{{github}}" title="GitHub" aria-label="MIFSift на GitHub">{{icon('git')}}</a>
+<button class="round" id="theme" aria-label="Переключить тему" title="Переключить тему">{{icon('moon')}}{{icon('sun')}}</button>
+</div></div></header>
+<div id="shade" hidden></div>
+<div class="frame">
+<nav class="sidebar" id="nav" aria-label="Навигация по разделу">
+<div class="narrow">{{primary()}}</div>
+{% for group,entries in nav %}
+<section>
+<div class="group">{{group}}</div>
+{% for path,name,ico in entries %}
+<a href="{{path}}" {% if path==url %}aria-current="page"{% endif %} class="{{'sub' if not ico else ''}}">{{icon(ico) if ico else ''}}<span>{{name}}</span></a>
+{% endfor %}
+</section>
+{% endfor %}
+</nav>
+<main id="content">
+<div class="crumbs"><div>{% if url!="/" %}<a href="{{section}}">{{section_name}}</a><span>/</span>{% endif %}{{crumb}}</div><button class="share" aria-label="Скопировать ссылку" title="Скопировать ссылку">{{icon('link')}}</button></div>
+<article>{{ body }}</article>
+<footer>
+<p>MIFSift {{ version }} · <a href="/license.txt">MIT</a></p>
+<a href="https://pypi.org/project/mifsift/">PyPI</a>
+<a href="{{github}}">GitHub</a>
+<a href="{{github}}/issues">Сообщить об ошибке</a>
+</footer>
+</main>
+<aside aria-label="Оглавление">
+{% if toc %}
+<div class="toc-title">На этой странице</div>
+<nav id="toc" aria-label="На этой странице">{% for anchor,name in toc %}<a href="#{{anchor}}" {% if loop.first %}aria-current="location"{% endif %}>{{name|e}}</a>{% endfor %}</nav>
+{% endif %}
+<div class="extras">
+<button class="share">{{icon('link')}}Скопировать ссылку</button>
+<a href="{{source}}">{{icon('git')}}Исходный код</a>
+<a href="https://pypi.org/project/mifsift/">{{icon('box')}}Пакет на PyPI</a>
+</div>
+</aside>
+</div>
+<dialog id="finder" aria-labelledby="finder-title">
+<form method="dialog"><label id="finder-title" for="query">{{icon('search')}}<span class="sr">Поиск по документации</span></label>
+<input id="query" placeholder="Метод, параметр или раздел" autocomplete="off" type="search" role="combobox" aria-controls="results" aria-expanded="true" autofocus>
+<button class="round" aria-label="Закрыть">{{icon('x')}}</button></form>
+<div id="results" role="listbox" aria-label="Результаты поиска"></div>
+<div class="help"><kbd>↑</kbd><kbd>↓</kbd> Выбрать <kbd>Enter</kbd> Открыть <kbd>Esc</kbd> Закрыть</div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<template id="copy"><button class="round copy" aria-label="Скопировать код" title="Скопировать код">{{icon('copy')}}</button></template>
+</body></html>

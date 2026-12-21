@@ -2,7 +2,7 @@
 
 MIFSift помогает выбрать признаки для классификации и проверить, улучшают ли они уже работающую модель. Библиотека принимает готовую таблицу, журнал событий или массивы истории. Для редких событий она по умолчанию сравнивает наборы по Average Precision (AP) на более поздних данных.
 
-**[PyPI](https://pypi.org/project/mifsift/) · [Справочник API](docs/reference/API.md) · [Справочник с поиском (HTML)](docs/reference/index.html) · [История изменений](CHANGELOG.md) · [Проверки](docs/VALIDATION.md)**
+**[Документация](https://ramlen.github.io/MIFSift/) · [Справочник API](https://ramlen.github.io/MIFSift/api/) · [Методы](https://ramlen.github.io/MIFSift/methods/) · [Примеры](https://ramlen.github.io/MIFSift/examples/) · [PyPI](https://pypi.org/project/mifsift/) · [История изменений](CHANGELOG.md) · [Проверки](docs/VALIDATION.md)**
 
 ## Установка
 

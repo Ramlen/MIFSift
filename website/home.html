@@ -1,0 +1,51 @@
+<div class="hero">
+<div>
+<h1>MIFSift</h1>
+<p>Библиотека Python для отбора и генерации признаков из таблиц, последовательностей и графов событий.</p>
+</div>
+{{ layers }}
+</div>
+<h2 id="install">Установка</h2>
+<p>Для работы нужен Python 3.10 или новее.</p>
+<div class="install">
+<div class="tabs" role="tablist" aria-label="Варианты установки">
+{% for name,extra in [('Базовая',''),('S3 и Parquet','io'),('Графики','viz'),('Все дополнения','all')] %}
+<button id="tab-{{ loop.index }}" type="button" class="tab" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" aria-controls="cmd-{{loop.index}}" tabindex="{{ 0 if loop.first else -1 }}">{{name}}</button>
+{% endfor %}
+</div>
+{% for extra in ['','io','viz','all'] %}
+<div id="cmd-{{loop.index}}" role="tabpanel" aria-labelledby="tab-{{loop.index}}" {% if not loop.first %}hidden{% endif %}><pre><code class="language-bash">pip install {% if extra %}"mifsift[{{ extra }}]"{% else %}mifsift{% endif %}</code></pre></div>
+{% endfor %}
+</div>
+<h2 id="quickstart">Быстрый старт</h2>
+<p>Передайте таблицу и имя целевого столбца в <a href="/api/quick_select/"><code>quick_select</code></a>. В этом примере риск зависит только от <code>speed</code>. Проверим, какой признак выберет библиотека.</p>
+<pre><code class="language-python">import numpy as np
+import pandas as pd
+from mifsift import quick_select
+
+rng = np.random.default_rng(42)
+df = pd.DataFrame(rng.normal(size=(6000, 2)), columns=["speed", "noise"])
+df["fraud"] = rng.binomial(1, np.where(df.speed &gt; 1.5, 0.30, 0.005))
+
+print(quick_select(df, "fraud", top_k=1))  # ['speed']</code></pre>
+<p>Параметр <code>top_k=1</code> ограничивает выбор одним признаком. Для проверки на своих данных заранее отложите последний период и запустите отбор только на предыдущих строках.</p>
+<h2 id="choose">Как выбрать функцию</h2>
+<p>Для разовой проверки подойдёт <code>select</code>. Если нужно сгенерировать признаки и применять их к новым данным, начните с <code>auto_select</code>.</p>
+<table><thead><tr><th>Задача</th><th>Функция</th></tr></thead><tbody>
+{% for key,desc in tasks %}
+<tr><td>{{desc}}</td><td><a href="/api/{{key}}/"><code>{{key}}</code></a></td></tr>
+{% endfor %}
+</tbody></table>
+<h2 id="report">Как читать результат</h2>
+<p>Укажите <code>return_report=True</code>, чтобы увидеть, прошёл ли выбранный набор внутреннюю проверку.</p>
+<pre><code class="language-python">result = quick_select(df, "fraud", top_k=1, return_report=True)
+print(result.features_to_add)
+print(result.audit[["baseline", "score", "gain", "decision"]])</code></pre>
+<p>В <a href="/api/audit/"><code>audit</code></a> сравните качество исходного прогноза <code>baseline</code> с качеством нового набора <code>score</code>. По умолчанию это Average Precision. Значение <code>gain</code> показывает прирост. Решение <code>confirmed</code> означает, что набор прошёл внутренний контроль.</p>
+<p>При отборе с нуля библиотека может вернуть предварительный набор с предупреждением. Если нужны только подтверждённые признаки, используйте <a href="/api/Recommendation.confirmed_features/"><code>result.confirmed_features</code></a>.</p>
+<h2 id="next">Что дальше</h2>
+<ul>
+<li><a href="/methods/">Сравните методы отбора ({{ method_count }})</a> по смыслу оценки и ограничениям.</li>
+<li><a href="/guides/streaming/">Настройте обработку по частям</a>, если таблица не помещается в память.</li>
+<li><a href="/examples/">Откройте демонстрационный ноутбук</a> с оценкой модели на будущем периоде.</li>
+</ul>

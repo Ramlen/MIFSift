@@ -1,0 +1,24 @@
+<h1>Примеры</h1>
+<p class="lead">Запустите готовый ноутбук или выберите короткий сценарий для своей задачи.</p>
+<h2 id="notebook">Ноутбук по антифроду</h2>
+<p>Код и результаты проверены на MIFSift <strong>{{ demo_version }}</strong>. В первой ячейке закреплена эта версия.</p>
+<p>На открытых данных о платежах сравните три уровня усилия, проверьте добавку к готовому прогнозу и подберите агрегаты по истории. В конце сравниваются Average Precision и число найденных случаев при лимите проверок.</p>
+<div class="links"><a href="/demo/">Читать с результатами</a><a href="/demo.ipynb" download="MIFSift-{{demo_version}}-demo.ipynb">Скачать .ipynb</a></div>
+<p>Для просмотра достаточно браузера. При первом запуске кода ноутбук загружает 144 МиБ с OpenML. Пример S3 по умолчанию выполняется без подключения к хранилищу.</p>
+<h2 id="reports">Интерактивные отчёты</h2>
+<p>Эти отчёты построены на демонстрационных данных. В них можно переключать методы и открывать карточки отдельных признаков.</p>
+<ul>
+<li><a href="/gallery/overview/">Обзор нескольких методов</a></li>
+<li><a href="/gallery/quick/">Быстрый отбор и контроль набора</a></li>
+<li><a href="/gallery/conditional/">Отбор при наличии базовой модели</a></li>
+<li><a href="/gallery/tournament/">Турнир селекторов</a></li>
+</ul>
+<h2 id="scripts">Сценарии на Python</h2>
+<p>Скрипты находятся в каталоге <a href="{{github}}/tree/main/examples">examples</a> репозитория MIFSift. Команды выполняются из его корня.</p>
+<pre><code class="language-bash">python -m pip install ".[all]"
+python examples/automatic.py --effort light --output selection.html</code></pre>
+<table><thead><tr><th>Задача</th><th>Код на GitHub</th></tr></thead><tbody>
+{% for name,desc in scripts %}
+<tr><td>{{desc}}</td><td><a href="{{github}}/blob/main/examples/{{name}}.py"><code>{{name}}.py</code></a></td></tr>
+{% endfor %}
+</tbody></table>
