@@ -27,10 +27,18 @@ _CHECK = [
 ]
 
 
+def _numeric_values(s):
+    """Keep the early numeric interpretation when later rows introduce text."""
+    try:
+        return s.to_numpy(dtype=float, na_value=np.nan)
+    except (TypeError, ValueError):
+        return pd.to_numeric(s, errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+
+
 def _codes(series, fit, rows):
     """Learn a small alphabet on the earlier rows, including a missing/other bucket."""
     if numeric(series.iloc[rows[:fit]]):
-        x = series.iloc[rows].to_numpy(dtype=float, na_value=np.nan)
+        x = _numeric_values(series.iloc[rows])
         known = x[:fit]
         known = known[np.isfinite(known)]
         if not len(known):
@@ -59,7 +67,7 @@ def _trend(s, rows, labels, cut, threshold):
     """Conservative protection for a weak numeric trend in both time slices."""
     if labels.max() != 1 or not numeric(s.iloc[rows[:cut]]):
         return False
-    x = s.iloc[rows].to_numpy(dtype=float, na_value=np.nan)
+    x = _numeric_values(s.iloc[rows])
     stats = []
     for segment in (slice(None, cut), slice(cut, None)):
         a = x[segment]

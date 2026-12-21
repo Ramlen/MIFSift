@@ -23,6 +23,25 @@ def data():
     return x, y
 
 
+def test_numeric_object_prefix_can_be_followed_by_unknown_levels():
+    rng = np.random.default_rng(42)
+    x = pd.DataFrame(
+        dict(cat=rng.integers(0, 4, 1200).astype(object), amount=rng.normal(size=1200))
+    )
+    x.loc[340:359, "cat"] = "unknown"
+    x.loc[360, "cat"] = pd.NA
+    before = x.copy()
+    y = rng.binomial(1, 0.2, size=len(x))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ms.UnconfirmedSelectionWarning)
+        fs = ms.auto_select(x, y)
+    assert "cat" in fs.signal_report_.feature.tolist()
+    pd.testing.assert_frame_equal(x, before)
+    actual = auto_policy._numeric_values(x.cat)
+    assert np.isnan(actual[340:361]).all()
+    np.testing.assert_array_equal(actual[:340], x.cat.to_numpy()[:340])
+
+
 def test_single_stable_signal_skips_and_reports():
     x, y = data()
     fit = ms.auto_select(x, y)

@@ -22,9 +22,21 @@ FILE_INPUT = (
 )
 TABULAR = (
     "bool",
-    "С 0.10.4 по умолчанию True. Проверяет пустые, постоянные и совпадающие колонки на первом периоде и добавляет формулы. При наличии времени события `medium` и `heavy` проверяют расстояния до более ранних наблюдений с известной меткой. False отключает эти операции. Проверка предложений остальных генераторов и финалистов сохраняется.",
+    "Включает очистку пустых, постоянных и совпадающих входов. Разрешает формулы и при наличии времени события расстояния до более ранних наблюдений с известной меткой в `medium` и `heavy`. False отключает эти операции. Для работы только с исходными полями с сохранением очистки используйте `generation='off'`.",
+)
+GENERATION = (
+    "str",
+    "`'auto'` выбирает семейства по доступным данным и повторяемости сигнала на ранних строках. `'always'` разрешает все подходящие для схемы и усилия семейства, как в 0.10.4. `'off'` оставляет только исходные столбцы, включая отказ от истории и правил. Два явных режима отключают дополнительный подбор компактного набора. Общие проверки времени и памяти сохраняются.",
+)
+ON_UNCONFIRMED = (
+    "str",
+    "`'warn'` оставляет неподтверждённое непустое предложение с предупреждением. `'raise'` прерывает обучение с ValueError, если нет набора или подтверждённого выигрыша над константой. В обоих случаях окончательная проверка выполняется один раз, после выбора.",
 )
 PARAMS = {
+    "AutoSelector.generation": GENERATION,
+    "auto_select.generation": GENERATION,
+    "AutoSelector.on_unconfirmed": ON_UNCONFIRMED,
+    "auto_select.on_unconfirmed": ON_UNCONFIRMED,
     "AutoSelector.tabular": TABULAR,
     "auto_select.tabular": TABULAR,
     "AutoSelector.fit.X": FILE_INPUT,
@@ -76,6 +88,10 @@ fs = ms.AutoSelector(effort="light")
 FIT = SETUP + "fs.fit(X.iloc[:1600], y.iloc[:1600])\n"
 INFO = [
     (
+        "Как принято решение",
+        "`generation_plan_` показывает запуски и пропуски с причинами. `signal_report_` сравнивает одиночные поля и пары на второй части поиска, `selection_checks_` объясняет дополнительные сравнения с компактным набором. Это эвристики подбора. `validation_blocks_` содержит оценки по блокам подбора, `audit_` относится к следующему периоду. Для применения к DataFrame достаточно `required_features_`, массивы сохраняют исходную схему.",
+    ),
+    (
         "Три этапа очистки",
         "`funnel_` показывает размеры списков. `cleaning_` при включённом `tabular` описывает входы, `input_groups_` показывает выбор источников. В `generated_cleaning_` есть причина, представитель группы и сила связи. Статус `selected` здесь относится к предварительной проверке. Итоговый набор хранится в `selected_features_`.",
     ),
@@ -105,7 +121,7 @@ LINKS = [
     "discover_graphs",
 ]
 INTRO = "Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках."
-OUT = "Обученный трансформер с полями `schema_`, `sample_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_` и `selected_features_`."
+OUT = "Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`."
 API = {
     "auto_select": (
         "Автоматический отбор",
@@ -114,6 +130,8 @@ API = {
         OUT,
         """result = ms.auto_select(events, "fraud", effort="medium")
 print(result.conclusion_)
+print(result.generation_plan_)
+print(result.required_features_)
 print(result.funnel_)
 print(result.selected_features_)
 print(result.audit_)""",
@@ -178,7 +196,7 @@ MEMBERS = {
         "Настройки",
         "Возвращает параметры конструктора.",
         "dict",
-        "Усилие, схема и переключатель табличной генерации.",
+        "Усилие, схема, режимы генерации и реакция на неподтверждённый итог.",
         SETUP + "print(fs.get_params())",
     ),
 }

@@ -53,6 +53,9 @@ def main():
     )
     pipeline = make_pipeline(select, prepare, LogisticRegression(max_iter=300))
     pipeline.fit(x.iloc[:cut], y.iloc[:cut])
+    print(select.generation_plan_.to_string(index=False))
+    print("Required inputs", select.required_features_)
+    print(select.validation_blocks_.to_string(index=False))
     print(select.funnel_.to_string(index=False))
     print(
         select.generated_cleaning_[["feature", "reason", "representative"]]

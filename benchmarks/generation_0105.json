@@ -1,0 +1,1752 @@
+{
+  "python": "3.12.13",
+  "platform": "Darwin",
+  "architecture": "arm64",
+  "catboost": "1.2.10",
+  "pandas": "3.0.3",
+  "sklearn": "1.8.0",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "model": {
+    "iterations": 80,
+    "depth": 4,
+    "learning_rate": 0.1,
+    "has_time": true,
+    "task_type": "CPU",
+    "random_seed": 42,
+    "thread_count": 2,
+    "verbose": false,
+    "allow_writing_files": false
+  },
+  "source_sha256": {
+    "0.10.4": "53ba440d6f931fa58dcae36211a48730c141b932f994c1da415ae9cb4c101dbb",
+    "0.10.5": "6f8398ffe4d897e6461a2f1c5315e347d395fda97ff8c881b028dd44b2622aab"
+  },
+  "jobs": 3,
+  "repeats": 1,
+  "trials": [
+    {
+      "dataset": "product",
+      "seed": 107,
+      "train": 6000,
+      "test": 2000,
+      "columns": 4,
+      "positives": 94,
+      "csv_sha256": "2049dc0ee439db781af371db436fe2560c634c217610a62a8b0b55124747ebeb",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.8891747224716885,
+              "seconds": 0.13147,
+              "peak_mib": 184.3,
+              "features": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.8952918380107142,
+              "seconds": 0.16096,
+              "peak_mib": 183.6,
+              "features": [
+                "a",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.8891747224716885,
+              "seconds": 0.39644,
+              "peak_mib": 193.6,
+              "features": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.8952918380107142,
+              "seconds": 0.43767,
+              "peak_mib": 193.0,
+              "features": [
+                "a",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.9034405224933134,
+              "seconds": 1.02597,
+              "peak_mib": 207.5,
+              "features": [
+                "a",
+                "b",
+                "d"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.8952918380107142,
+              "seconds": 1.04073,
+              "peak_mib": 207.0,
+              "features": [
+                "a",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "parity",
+      "seed": 107,
+      "train": 6000,
+      "test": 2000,
+      "columns": 7,
+      "positives": 1028,
+      "csv_sha256": "0144c9ec1b19a5826bdba49156539f19defd5d66c07f0373f95a301766b9ab9a",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.5083326952861418,
+              "seconds": 0.32931,
+              "peak_mib": 199.2,
+              "features": [
+                "windows__d__mean__10",
+                "windows__d__mean__5",
+                "windows__d__std__10",
+                "c",
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 2,
+              "families": [
+                "windows",
+                "tabular_light"
+              ],
+              "generated": 3
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.5083326952861418,
+              "seconds": 0.26378,
+              "peak_mib": 184.5,
+              "features": [
+                "windows__d__mean__10",
+                "windows__d__mean__5",
+                "windows__d__std__10",
+                "c",
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "windows"
+              ],
+              "generated": 3,
+              "scheduled": 2,
+              "skipped": 1,
+              "skip_reasons": {
+                "weak_signal": 1
+              },
+              "skipped_families": [
+                "tabular_light"
+              ]
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.8980018208180672,
+              "seconds": 0.78256,
+              "peak_mib": 205.6,
+              "features": [
+                "geometry_medium__mean_distance__c1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 6,
+              "families": [
+                "windows",
+                "tabular_light",
+                "intervals_and_patterns",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium"
+              ],
+              "generated": 1
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.8980018208180672,
+              "seconds": 0.57258,
+              "peak_mib": 206.0,
+              "features": [
+                "geometry_medium__mean_distance__c1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "windows",
+                "intervals_and_patterns",
+                "geometry_medium"
+              ],
+              "generated": 1,
+              "scheduled": 6,
+              "skipped": 3,
+              "skip_reasons": {
+                "weak_signal": 3
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.9191475053612158,
+              "seconds": 1.67238,
+              "peak_mib": 194.5,
+              "features": [
+                "geometry_heavy__local_center__c1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 10,
+              "families": [
+                "windows",
+                "tabular_light",
+                "intervals_and_patterns",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium",
+                "beam_mdl",
+                "states",
+                "tabular_heavy",
+                "geometry_heavy"
+              ],
+              "generated": 1
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.9191475053612158,
+              "seconds": 1.34847,
+              "peak_mib": 200.0,
+              "features": [
+                "geometry_heavy__local_center__c1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "windows",
+                "intervals_and_patterns",
+                "geometry_medium",
+                "states",
+                "geometry_heavy"
+              ],
+              "generated": 1,
+              "scheduled": 10,
+              "skipped": 5,
+              "skip_reasons": {
+                "weak_signal": 5
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "univariate",
+      "seed": 107,
+      "train": 6000,
+      "test": 2000,
+      "columns": 4,
+      "positives": 96,
+      "csv_sha256": "4785fc8d2fcebf588749ff2b3775b34f5a637c9879f30f0353201105c99275c6",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.822092184099662,
+              "seconds": 0.11495,
+              "peak_mib": 184.8,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.822092184099662,
+              "seconds": 0.07213,
+              "peak_mib": 182.3,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 0,
+              "families": [],
+              "generated": 0,
+              "scheduled": 1,
+              "skipped": 1,
+              "skip_reasons": {
+                "single_signal": 1
+              },
+              "skipped_families": [
+                "tabular_light"
+              ]
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.822092184099662,
+              "seconds": 0.36192,
+              "peak_mib": 199.2,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.822092184099662,
+              "seconds": 0.15892,
+              "peak_mib": 190.1,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 0,
+              "families": [],
+              "generated": 0,
+              "scheduled": 4,
+              "skipped": 4,
+              "skip_reasons": {
+                "single_signal": 3,
+                "no_time": 1
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.822092184099662,
+              "seconds": 0.8342,
+              "peak_mib": 204.9,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.822092184099662,
+              "seconds": 0.34975,
+              "peak_mib": 199.3,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 0,
+              "families": [],
+              "generated": 0,
+              "scheduled": 7,
+              "skipped": 7,
+              "skip_reasons": {
+                "single_signal": 5,
+                "no_time": 2
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium",
+                "beam_mdl",
+                "tabular_heavy",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "product",
+      "seed": 227,
+      "train": 6000,
+      "test": 2000,
+      "columns": 4,
+      "positives": 98,
+      "csv_sha256": "e77b068124ea6f0ca979585198860e7ac91000ae6983f3c152d7e28c37aff3f4",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.9360099972965625,
+              "seconds": 0.12723,
+              "peak_mib": 193.9,
+              "features": [
+                "a",
+                "b",
+                "d",
+                "c"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.9380512146902487,
+              "seconds": 0.16135,
+              "peak_mib": 184.7,
+              "features": [
+                "a",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.9360099972965625,
+              "seconds": 0.39249,
+              "peak_mib": 197.6,
+              "features": [
+                "a",
+                "b",
+                "d",
+                "c"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.9380512146902487,
+              "seconds": 0.4219,
+              "peak_mib": 198.4,
+              "features": [
+                "a",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.9346858224992908,
+              "seconds": 0.99944,
+              "peak_mib": 201.2,
+              "features": [
+                "a",
+                "b",
+                "c"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.9380512146902487,
+              "seconds": 0.94055,
+              "peak_mib": 206.1,
+              "features": [
+                "a",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "parity",
+      "seed": 227,
+      "train": 6000,
+      "test": 2000,
+      "columns": 7,
+      "positives": 1000,
+      "csv_sha256": "35dbfdfff7a187f666e28d7a102ad5abe35640bfbd9fd93beb167f522208616f",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.5092330327409303,
+              "seconds": 0.33101,
+              "peak_mib": 203.0,
+              "features": [
+                "windows__c__max__10",
+                "windows__c__max__5",
+                "c",
+                "windows__a__std__10",
+                "b",
+                "windows__d__mean__5",
+                "d"
+              ],
+              "provisional": true,
+              "decision": "provisional",
+              "used_rows": 6000,
+              "generators": 2,
+              "families": [
+                "windows",
+                "tabular_light"
+              ],
+              "generated": 4
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.5092330327409303,
+              "seconds": 0.27729,
+              "peak_mib": 206.1,
+              "features": [
+                "windows__c__max__10",
+                "windows__c__max__5",
+                "c",
+                "windows__a__std__10",
+                "b",
+                "windows__d__mean__5",
+                "d"
+              ],
+              "provisional": true,
+              "decision": "provisional",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "windows"
+              ],
+              "generated": 4,
+              "scheduled": 2,
+              "skipped": 1,
+              "skip_reasons": {
+                "weak_signal": 1
+              },
+              "skipped_families": [
+                "tabular_light"
+              ]
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.8759722387529563,
+              "seconds": 0.75915,
+              "peak_mib": 213.9,
+              "features": [
+                "geometry_medium__mean_distance__c1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 6,
+              "families": [
+                "windows",
+                "tabular_light",
+                "intervals_and_patterns",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium"
+              ],
+              "generated": 1
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.8759722387529563,
+              "seconds": 0.58826,
+              "peak_mib": 204.7,
+              "features": [
+                "geometry_medium__mean_distance__c1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "windows",
+                "intervals_and_patterns",
+                "geometry_medium"
+              ],
+              "generated": 1,
+              "scheduled": 6,
+              "skipped": 3,
+              "skip_reasons": {
+                "weak_signal": 3
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.8759722387529563,
+              "seconds": 1.66457,
+              "peak_mib": 203.8,
+              "features": [
+                "geometry_medium__mean_distance__c1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 10,
+              "families": [
+                "windows",
+                "tabular_light",
+                "intervals_and_patterns",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium",
+                "beam_mdl",
+                "states",
+                "tabular_heavy",
+                "geometry_heavy"
+              ],
+              "generated": 1
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.8759722387529563,
+              "seconds": 1.32883,
+              "peak_mib": 203.4,
+              "features": [
+                "geometry_medium__mean_distance__c1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "windows",
+                "intervals_and_patterns",
+                "geometry_medium",
+                "states",
+                "geometry_heavy"
+              ],
+              "generated": 1,
+              "scheduled": 10,
+              "skipped": 5,
+              "skip_reasons": {
+                "weak_signal": 5
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "univariate",
+      "seed": 227,
+      "train": 6000,
+      "test": 2000,
+      "columns": 4,
+      "positives": 105,
+      "csv_sha256": "40baf1ff6abaee2bab98798b6a76377186ea93da06ea2b8d154daf7819eef5c8",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.8544076451959358,
+              "seconds": 0.12354,
+              "peak_mib": 196.1,
+              "features": [
+                "a",
+                "d",
+                "b",
+                "c"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.83690036138656,
+              "seconds": 0.09661,
+              "peak_mib": 201.1,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 0,
+              "families": [],
+              "generated": 0,
+              "scheduled": 1,
+              "skipped": 1,
+              "skip_reasons": {
+                "single_signal": 1
+              },
+              "skipped_families": [
+                "tabular_light"
+              ]
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.8544076451959358,
+              "seconds": 0.39283,
+              "peak_mib": 201.0,
+              "features": [
+                "a",
+                "d",
+                "b",
+                "c"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.83690036138656,
+              "seconds": 0.19003,
+              "peak_mib": 199.2,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 0,
+              "families": [],
+              "generated": 0,
+              "scheduled": 4,
+              "skipped": 4,
+              "skip_reasons": {
+                "single_signal": 3,
+                "no_time": 1
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.8544076451959358,
+              "seconds": 0.98895,
+              "peak_mib": 193.4,
+              "features": [
+                "a",
+                "d",
+                "b",
+                "c"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.83690036138656,
+              "seconds": 0.38485,
+              "peak_mib": 200.8,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 0,
+              "families": [],
+              "generated": 0,
+              "scheduled": 7,
+              "skipped": 7,
+              "skip_reasons": {
+                "single_signal": 5,
+                "no_time": 2
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium",
+                "beam_mdl",
+                "tabular_heavy",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "product",
+      "seed": 347,
+      "train": 6000,
+      "test": 2000,
+      "columns": 4,
+      "positives": 100,
+      "csv_sha256": "c9952402a8b74e7f48bee121ff6382ea7e3d70f44e463d7f6f04a6ed0b8abe12",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.9222940612065883,
+              "seconds": 0.12615,
+              "peak_mib": 197.2,
+              "features": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.9275928543224022,
+              "seconds": 0.1486,
+              "peak_mib": 203.8,
+              "features": [
+                "a",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.9222940612065883,
+              "seconds": 0.35846,
+              "peak_mib": 193.7,
+              "features": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.9275928543224022,
+              "seconds": 0.38218,
+              "peak_mib": 195.7,
+              "features": [
+                "a",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.9222940612065883,
+              "seconds": 0.91722,
+              "peak_mib": 202.2,
+              "features": [
+                "a",
+                "b",
+                "c",
+                "d"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.9275928543224022,
+              "seconds": 0.89159,
+              "peak_mib": 196.9,
+              "features": [
+                "a",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "parity",
+      "seed": 347,
+      "train": 6000,
+      "test": 2000,
+      "columns": 7,
+      "positives": 1014,
+      "csv_sha256": "579f0cb80fc03b9c6dde2777d5b961e9ea5375690ea06a32519c9a9823c139ad",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.5278730131694542,
+              "seconds": 0.24334,
+              "peak_mib": 197.4,
+              "features": [
+                "windows__d__max__10",
+                "windows__d__mean__5",
+                "windows__d__max__5",
+                "windows__d__mean__10"
+              ],
+              "provisional": true,
+              "decision": "provisional",
+              "used_rows": 6000,
+              "generators": 2,
+              "families": [
+                "windows",
+                "tabular_light"
+              ],
+              "generated": 4
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.5278730131694542,
+              "seconds": 0.21139,
+              "peak_mib": 213.5,
+              "features": [
+                "windows__d__max__10",
+                "windows__d__mean__5",
+                "windows__d__max__5",
+                "windows__d__mean__10"
+              ],
+              "provisional": true,
+              "decision": "provisional",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "windows"
+              ],
+              "generated": 4,
+              "scheduled": 2,
+              "skipped": 1,
+              "skip_reasons": {
+                "weak_signal": 1
+              },
+              "skipped_families": [
+                "tabular_light"
+              ]
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.904893901857734,
+              "seconds": 0.67029,
+              "peak_mib": 200.7,
+              "features": [
+                "geometry_medium__mean_distance__c0"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 6,
+              "families": [
+                "windows",
+                "tabular_light",
+                "intervals_and_patterns",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium"
+              ],
+              "generated": 1
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.904893901857734,
+              "seconds": 0.51585,
+              "peak_mib": 197.9,
+              "features": [
+                "geometry_medium__mean_distance__c0"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "windows",
+                "intervals_and_patterns",
+                "geometry_medium"
+              ],
+              "generated": 1,
+              "scheduled": 6,
+              "skipped": 3,
+              "skip_reasons": {
+                "weak_signal": 3
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.904893901857734,
+              "seconds": 1.3011,
+              "peak_mib": 191.1,
+              "features": [
+                "geometry_medium__mean_distance__c0"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 10,
+              "families": [
+                "windows",
+                "tabular_light",
+                "intervals_and_patterns",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium",
+                "beam_mdl",
+                "states",
+                "tabular_heavy",
+                "geometry_heavy"
+              ],
+              "generated": 1
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.904893901857734,
+              "seconds": 1.15822,
+              "peak_mib": 201.0,
+              "features": [
+                "geometry_medium__mean_distance__c0"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "windows",
+                "intervals_and_patterns",
+                "geometry_medium",
+                "states",
+                "geometry_heavy"
+              ],
+              "generated": 1,
+              "scheduled": 10,
+              "skipped": 5,
+              "skip_reasons": {
+                "weak_signal": 5
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "univariate",
+      "seed": 347,
+      "train": 6000,
+      "test": 2000,
+      "columns": 4,
+      "positives": 118,
+      "csv_sha256": "77b03d8854efc91b7839bc8a93e2d459d75982a59182d0a850e87a773942927a",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.8553967242294782,
+              "seconds": 0.11333,
+              "peak_mib": 195.2,
+              "features": [
+                "a",
+                "c",
+                "d",
+                "b"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.8584861708623532,
+              "seconds": 0.07655,
+              "peak_mib": 193.5,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 0,
+              "families": [],
+              "generated": 0,
+              "scheduled": 1,
+              "skipped": 1,
+              "skip_reasons": {
+                "single_signal": 1
+              },
+              "skipped_families": [
+                "tabular_light"
+              ]
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.856151929679517,
+              "seconds": 0.36115,
+              "peak_mib": 195.5,
+              "features": [
+                "tabular_light__gen__square__0002",
+                "tabular_medium__gen__sum__0006",
+                "a",
+                "hybrid__rule_0001",
+                "hybrid__rule_0003"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 4
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.8584861708623532,
+              "seconds": 0.18303,
+              "peak_mib": 194.9,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 0,
+              "families": [],
+              "generated": 0,
+              "scheduled": 4,
+              "skipped": 4,
+              "skip_reasons": {
+                "single_signal": 3,
+                "no_time": 1
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.856151929679517,
+              "seconds": 0.86664,
+              "peak_mib": 195.8,
+              "features": [
+                "tabular_light__gen__square__0002",
+                "tabular_medium__gen__sum__0006",
+                "a",
+                "hybrid__rule_0001",
+                "hybrid__rule_0003"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 4
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.8584861708623532,
+              "seconds": 0.35673,
+              "peak_mib": 190.8,
+              "features": [
+                "a"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 6000,
+              "generators": 0,
+              "families": [],
+              "generated": 0,
+              "scheduled": 7,
+              "skipped": 7,
+              "skip_reasons": {
+                "single_signal": 5,
+                "no_time": 2
+              },
+              "skipped_families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "geometry_medium",
+                "beam_mdl",
+                "tabular_heavy",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "summary": {
+    "product": {
+      "light": {
+        "0.10.4": {
+          "ap": 0.9158262603249464,
+          "features": 4,
+          "seconds": 0.12723,
+          "peak_mib": 193.9
+        },
+        "0.10.5": {
+          "ap": 0.9203119690077883,
+          "features": 2,
+          "seconds": 0.16096,
+          "peak_mib": 184.7
+        },
+        "wins": 3,
+        "losses": 0,
+        "ties": 0
+      },
+      "medium": {
+        "0.10.4": {
+          "ap": 0.9158262603249464,
+          "features": 4,
+          "seconds": 0.39249,
+          "peak_mib": 193.7
+        },
+        "0.10.5": {
+          "ap": 0.9203119690077883,
+          "features": 2,
+          "seconds": 0.4219,
+          "peak_mib": 195.7
+        },
+        "wins": 3,
+        "losses": 0,
+        "ties": 0
+      },
+      "heavy": {
+        "0.10.4": {
+          "ap": 0.9201401353997308,
+          "features": 3.3333333333333335,
+          "seconds": 0.99944,
+          "peak_mib": 202.2
+        },
+        "0.10.5": {
+          "ap": 0.9203119690077883,
+          "features": 2,
+          "seconds": 0.94055,
+          "peak_mib": 206.1
+        },
+        "wins": 2,
+        "losses": 1,
+        "ties": 0
+      }
+    },
+    "parity": {
+      "light": {
+        "0.10.4": {
+          "ap": 0.5151462470655088,
+          "features": 5.333333333333333,
+          "seconds": 0.32931,
+          "peak_mib": 199.2
+        },
+        "0.10.5": {
+          "ap": 0.5151462470655088,
+          "features": 5.333333333333333,
+          "seconds": 0.26378,
+          "peak_mib": 206.1
+        },
+        "wins": 0,
+        "losses": 0,
+        "ties": 3
+      },
+      "medium": {
+        "0.10.4": {
+          "ap": 0.8929559871429191,
+          "features": 1,
+          "seconds": 0.75915,
+          "peak_mib": 205.6
+        },
+        "0.10.5": {
+          "ap": 0.8929559871429191,
+          "features": 1,
+          "seconds": 0.57258,
+          "peak_mib": 204.7
+        },
+        "wins": 0,
+        "losses": 0,
+        "ties": 3
+      },
+      "heavy": {
+        "0.10.4": {
+          "ap": 0.9000045486573021,
+          "features": 1,
+          "seconds": 1.66457,
+          "peak_mib": 194.5
+        },
+        "0.10.5": {
+          "ap": 0.9000045486573021,
+          "features": 1,
+          "seconds": 1.32883,
+          "peak_mib": 201.0
+        },
+        "wins": 0,
+        "losses": 0,
+        "ties": 3
+      }
+    },
+    "univariate": {
+      "light": {
+        "0.10.4": {
+          "ap": 0.843965517841692,
+          "features": 3,
+          "seconds": 0.11495,
+          "peak_mib": 195.2
+        },
+        "0.10.5": {
+          "ap": 0.8391595721161917,
+          "features": 1,
+          "seconds": 0.07655,
+          "peak_mib": 193.5
+        },
+        "wins": 1,
+        "losses": 1,
+        "ties": 1
+      },
+      "medium": {
+        "0.10.4": {
+          "ap": 0.8442172529917049,
+          "features": 3.3333333333333335,
+          "seconds": 0.36192,
+          "peak_mib": 199.2
+        },
+        "0.10.5": {
+          "ap": 0.8391595721161917,
+          "features": 1,
+          "seconds": 0.18303,
+          "peak_mib": 194.9
+        },
+        "wins": 1,
+        "losses": 1,
+        "ties": 1
+      },
+      "heavy": {
+        "0.10.4": {
+          "ap": 0.8442172529917049,
+          "features": 3.3333333333333335,
+          "seconds": 0.86664,
+          "peak_mib": 195.8
+        },
+        "0.10.5": {
+          "ap": 0.8391595721161917,
+          "features": 1,
+          "seconds": 0.35673,
+          "peak_mib": 199.3
+        },
+        "wins": 1,
+        "losses": 1,
+        "ties": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "measured_source_sha256": "6f8398ffe4d897e6461a2f1c5315e347d395fda97ff8c881b028dd44b2622aab",
+  "reviewed_source_sha256": "b86f0ff5701b17d9352164772348f4bc277bfe014511396396f92441cdfa6afa",
+  "comparisons": 159,
+  "remaining": 0,
+  "differences": [],
+  "keys": [
+    "ap",
+    "decision",
+    "families",
+    "features",
+    "generated",
+    "generators",
+    "provisional",
+    "scheduled",
+    "skip_reasons",
+    "skipped",
+    "skipped_families",
+    "used_rows"
+  ]
+}

@@ -1,0 +1,2569 @@
+{
+  "python": "3.12.13",
+  "platform": "Darwin",
+  "architecture": "arm64",
+  "catboost": "1.2.10",
+  "pandas": "3.0.3",
+  "sklearn": "1.8.0",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "model": {
+    "iterations": 80,
+    "depth": 4,
+    "learning_rate": 0.1,
+    "has_time": true,
+    "task_type": "CPU",
+    "random_seed": 42,
+    "thread_count": 2,
+    "verbose": false,
+    "allow_writing_files": false
+  },
+  "source_sha256": {
+    "0.10.4": "53ba440d6f931fa58dcae36211a48730c141b932f994c1da415ae9cb4c101dbb",
+    "0.10.5": "6f8398ffe4d897e6461a2f1c5315e347d395fda97ff8c881b028dd44b2622aab"
+  },
+  "jobs": 3,
+  "repeats": 1,
+  "trials": [
+    {
+      "dataset": "duplicates",
+      "seed": 79,
+      "train": 9000,
+      "test": 3000,
+      "columns": 16,
+      "positives": 193,
+      "csv_sha256": "d79ae37e2161cac4d42d804c6c2797c0cc38734ab4c5edf7f43360de2e1e69f8",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.5871018647963862,
+              "seconds": 0.25084,
+              "peak_mib": 185.7,
+              "features": [
+                "x",
+                "z",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.5871018647963862,
+              "seconds": 0.23988,
+              "peak_mib": 201.2,
+              "features": [
+                "x",
+                "z",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              },
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.5871018647963862,
+              "seconds": 0.65223,
+              "peak_mib": 220.8,
+              "features": [
+                "x",
+                "z",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.5871018647963862,
+              "seconds": 0.73972,
+              "peak_mib": 213.1,
+              "features": [
+                "x",
+                "z",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              },
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.5871018647963862,
+              "seconds": 1.80622,
+              "peak_mib": 213.2,
+              "features": [
+                "x",
+                "z",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.5871018647963862,
+              "seconds": 1.82701,
+              "peak_mib": 214.0,
+              "features": [
+                "x",
+                "z",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              },
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "duplicates",
+      "seed": 89,
+      "train": 9000,
+      "test": 3000,
+      "columns": 16,
+      "positives": 204,
+      "csv_sha256": "f5d97e1dc7bb8ec5117e4226075623af5752f898dd50f73263ae1496ddfada05",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.6246988145020123,
+              "seconds": 0.2226,
+              "peak_mib": 201.3,
+              "features": [
+                "x",
+                "z",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.6353362872602721,
+              "seconds": 0.27367,
+              "peak_mib": 186.9,
+              "features": [
+                "x",
+                "z",
+                "w",
+                "tabular_light__gen__difference__0001"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 1,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ],
+                "tabular_light__gen__difference__0001": [
+                  "inverted",
+                  "z"
+                ]
+              },
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.6447755190594591,
+              "seconds": 0.69742,
+              "peak_mib": 210.8,
+              "features": [
+                "tabular_medium__gen__sum__0006",
+                "tabular_medium__gen__sum__0016"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 2,
+              "sources": {
+                "tabular_medium__gen__sum__0006": [
+                  "x",
+                  "z"
+                ],
+                "tabular_medium__gen__sum__0016": [
+                  "w",
+                  "x"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.6353362872602721,
+              "seconds": 0.66782,
+              "peak_mib": 221.4,
+              "features": [
+                "x",
+                "z",
+                "w",
+                "tabular_light__gen__difference__0001"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 1,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ],
+                "tabular_light__gen__difference__0001": [
+                  "inverted",
+                  "z"
+                ]
+              },
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.6447755190594591,
+              "seconds": 1.51232,
+              "peak_mib": 216.3,
+              "features": [
+                "tabular_medium__gen__sum__0006",
+                "tabular_medium__gen__sum__0016"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 2,
+              "sources": {
+                "tabular_medium__gen__sum__0006": [
+                  "x",
+                  "z"
+                ],
+                "tabular_medium__gen__sum__0016": [
+                  "w",
+                  "x"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.6357692166447779,
+              "seconds": 1.60461,
+              "peak_mib": 211.3,
+              "features": [
+                "x",
+                "w",
+                "tabular_light__gen__difference__0001"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 1,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "w": [
+                  "w"
+                ],
+                "tabular_light__gen__difference__0001": [
+                  "inverted",
+                  "z"
+                ]
+              },
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "duplicates",
+      "seed": 99,
+      "train": 9000,
+      "test": 3000,
+      "columns": 16,
+      "positives": 175,
+      "csv_sha256": "967249f57b4d69b688d9732bbe1caee83bad56eac6e4197c9c6f3eeee87d2bde",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.5499862729133196,
+              "seconds": 0.26088,
+              "peak_mib": 186.0,
+              "features": [
+                "inverted",
+                "z",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "inverted": [
+                  "inverted"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.5499862729133196,
+              "seconds": 0.25589,
+              "peak_mib": 202.2,
+              "features": [
+                "inverted",
+                "z",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "inverted": [
+                  "inverted"
+                ],
+                "z": [
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              },
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.5476740790336301,
+              "seconds": 0.70202,
+              "peak_mib": 222.4,
+              "features": [
+                "inverted",
+                "hybrid__rule_0001",
+                "z",
+                "hybrid__rule_0002",
+                "hybrid__rule_0003",
+                "hybrid__rule_0005",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 4,
+              "sources": {
+                "inverted": [
+                  "inverted"
+                ],
+                "hybrid__rule_0001": [
+                  "inverted",
+                  "z"
+                ],
+                "z": [
+                  "z"
+                ],
+                "hybrid__rule_0002": [
+                  "w",
+                  "x",
+                  "z"
+                ],
+                "hybrid__rule_0003": [
+                  "inverted",
+                  "z"
+                ],
+                "hybrid__rule_0005": [
+                  "w",
+                  "x"
+                ],
+                "w": [
+                  "w"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.5476740790336301,
+              "seconds": 0.81586,
+              "peak_mib": 209.3,
+              "features": [
+                "inverted",
+                "hybrid__rule_0001",
+                "z",
+                "hybrid__rule_0002",
+                "hybrid__rule_0003",
+                "hybrid__rule_0005",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 4,
+              "sources": {
+                "inverted": [
+                  "inverted"
+                ],
+                "hybrid__rule_0001": [
+                  "inverted",
+                  "z"
+                ],
+                "z": [
+                  "z"
+                ],
+                "hybrid__rule_0002": [
+                  "w",
+                  "x",
+                  "z"
+                ],
+                "hybrid__rule_0003": [
+                  "inverted",
+                  "z"
+                ],
+                "hybrid__rule_0005": [
+                  "w",
+                  "x"
+                ],
+                "w": [
+                  "w"
+                ]
+              },
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.5474166443694211,
+              "seconds": 1.74017,
+              "peak_mib": 206.6,
+              "features": [
+                "inverted",
+                "hybrid__rule_0001",
+                "z",
+                "hybrid__rule_0002",
+                "hybrid__rule_0003",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 3,
+              "sources": {
+                "inverted": [
+                  "inverted"
+                ],
+                "hybrid__rule_0001": [
+                  "inverted",
+                  "z"
+                ],
+                "z": [
+                  "z"
+                ],
+                "hybrid__rule_0002": [
+                  "w",
+                  "x",
+                  "z"
+                ],
+                "hybrid__rule_0003": [
+                  "inverted",
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.5474166443694211,
+              "seconds": 1.78043,
+              "peak_mib": 214.7,
+              "features": [
+                "inverted",
+                "hybrid__rule_0001",
+                "z",
+                "hybrid__rule_0002",
+                "hybrid__rule_0003",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 3,
+              "sources": {
+                "inverted": [
+                  "inverted"
+                ],
+                "hybrid__rule_0001": [
+                  "inverted",
+                  "z"
+                ],
+                "z": [
+                  "z"
+                ],
+                "hybrid__rule_0002": [
+                  "w",
+                  "x",
+                  "z"
+                ],
+                "hybrid__rule_0003": [
+                  "inverted",
+                  "z"
+                ],
+                "w": [
+                  "w"
+                ]
+              },
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "crossing",
+      "seed": 79,
+      "train": 9000,
+      "test": 3000,
+      "columns": 13,
+      "positives": 130,
+      "csv_sha256": "95bd9d6323772f85cc2e23c335ef7ab4e504d1e7b6f840d083575d1c77eb5aef",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.769629296625532,
+              "seconds": 0.23558,
+              "peak_mib": 204.4,
+              "features": [
+                "other",
+                "w",
+                "x",
+                "noise2",
+                "noise1",
+                "noise0"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "other": [
+                  "other"
+                ],
+                "w": [
+                  "w"
+                ],
+                "x": [
+                  "x"
+                ],
+                "noise2": [
+                  "noise2"
+                ],
+                "noise1": [
+                  "noise1"
+                ],
+                "noise0": [
+                  "noise0"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.769629296625532,
+              "seconds": 0.26882,
+              "peak_mib": 214.9,
+              "features": [
+                "other",
+                "w",
+                "x",
+                "noise2",
+                "noise1",
+                "noise0"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "other": [
+                  "other"
+                ],
+                "w": [
+                  "w"
+                ],
+                "x": [
+                  "x"
+                ],
+                "noise2": [
+                  "noise2"
+                ],
+                "noise1": [
+                  "noise1"
+                ],
+                "noise0": [
+                  "noise0"
+                ]
+              },
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.769629296625532,
+              "seconds": 0.6375,
+              "peak_mib": 212.9,
+              "features": [
+                "other",
+                "w",
+                "x",
+                "noise2",
+                "noise1",
+                "noise0"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "other": [
+                  "other"
+                ],
+                "w": [
+                  "w"
+                ],
+                "x": [
+                  "x"
+                ],
+                "noise2": [
+                  "noise2"
+                ],
+                "noise1": [
+                  "noise1"
+                ],
+                "noise0": [
+                  "noise0"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.769629296625532,
+              "seconds": 0.68037,
+              "peak_mib": 211.3,
+              "features": [
+                "other",
+                "w",
+                "x",
+                "noise2",
+                "noise1",
+                "noise0"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "other": [
+                  "other"
+                ],
+                "w": [
+                  "w"
+                ],
+                "x": [
+                  "x"
+                ],
+                "noise2": [
+                  "noise2"
+                ],
+                "noise1": [
+                  "noise1"
+                ],
+                "noise0": [
+                  "noise0"
+                ]
+              },
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.7785913981850973,
+              "seconds": 1.48158,
+              "peak_mib": 214.7,
+              "features": [
+                "other",
+                "w",
+                "x",
+                "noise2",
+                "noise0"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "other": [
+                  "other"
+                ],
+                "w": [
+                  "w"
+                ],
+                "x": [
+                  "x"
+                ],
+                "noise2": [
+                  "noise2"
+                ],
+                "noise0": [
+                  "noise0"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.7759730911505269,
+              "seconds": 1.5541,
+              "peak_mib": 233.9,
+              "features": [
+                "other",
+                "w",
+                "x"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "other": [
+                  "other"
+                ],
+                "w": [
+                  "w"
+                ],
+                "x": [
+                  "x"
+                ]
+              },
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "crossing",
+      "seed": 89,
+      "train": 9000,
+      "test": 3000,
+      "columns": 13,
+      "positives": 141,
+      "csv_sha256": "96eb539358b7dbd63bab714f74cec5d385dd5ae7da254d942aba42f0040d8a54",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.7452704724721897,
+              "seconds": 0.22915,
+              "peak_mib": 211.3,
+              "features": [
+                "x",
+                "other",
+                "noise0",
+                "noise4",
+                "noise3",
+                "noise6",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "other": [
+                  "other"
+                ],
+                "noise0": [
+                  "noise0"
+                ],
+                "noise4": [
+                  "noise4"
+                ],
+                "noise3": [
+                  "noise3"
+                ],
+                "noise6": [
+                  "noise6"
+                ],
+                "w": [
+                  "w"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.7452704724721897,
+              "seconds": 0.29725,
+              "peak_mib": 204.0,
+              "features": [
+                "x",
+                "other",
+                "noise0",
+                "noise4",
+                "noise3",
+                "noise6",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "other": [
+                  "other"
+                ],
+                "noise0": [
+                  "noise0"
+                ],
+                "noise4": [
+                  "noise4"
+                ],
+                "noise3": [
+                  "noise3"
+                ],
+                "noise6": [
+                  "noise6"
+                ],
+                "w": [
+                  "w"
+                ]
+              },
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.7452704724721897,
+              "seconds": 0.63677,
+              "peak_mib": 202.2,
+              "features": [
+                "x",
+                "other",
+                "noise0",
+                "noise4",
+                "noise3",
+                "noise6",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "other": [
+                  "other"
+                ],
+                "noise0": [
+                  "noise0"
+                ],
+                "noise4": [
+                  "noise4"
+                ],
+                "noise3": [
+                  "noise3"
+                ],
+                "noise6": [
+                  "noise6"
+                ],
+                "w": [
+                  "w"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.7452704724721897,
+              "seconds": 0.70671,
+              "peak_mib": 201.6,
+              "features": [
+                "x",
+                "other",
+                "noise0",
+                "noise4",
+                "noise3",
+                "noise6",
+                "w"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "other": [
+                  "other"
+                ],
+                "noise0": [
+                  "noise0"
+                ],
+                "noise4": [
+                  "noise4"
+                ],
+                "noise3": [
+                  "noise3"
+                ],
+                "noise6": [
+                  "noise6"
+                ],
+                "w": [
+                  "w"
+                ]
+              },
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.765209639149422,
+              "seconds": 1.67034,
+              "peak_mib": 231.4,
+              "features": [
+                "x",
+                "other",
+                "noise0",
+                "noise4",
+                "noise3",
+                "noise6",
+                "w",
+                "tabular_heavy__gen__contrast__0013",
+                "tabular_medium__gen__ratio__0005",
+                "tabular_light__gen__product__0000",
+                "tabular_heavy__gen__inverse__0010"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 4,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "other": [
+                  "other"
+                ],
+                "noise0": [
+                  "noise0"
+                ],
+                "noise4": [
+                  "noise4"
+                ],
+                "noise3": [
+                  "noise3"
+                ],
+                "noise6": [
+                  "noise6"
+                ],
+                "w": [
+                  "w"
+                ],
+                "tabular_heavy__gen__contrast__0013": [
+                  "other",
+                  "x"
+                ],
+                "tabular_medium__gen__ratio__0005": [
+                  "other",
+                  "x"
+                ],
+                "tabular_light__gen__product__0000": [
+                  "other",
+                  "x"
+                ],
+                "tabular_heavy__gen__inverse__0010": [
+                  "x"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.765209639149422,
+              "seconds": 1.67732,
+              "peak_mib": 228.8,
+              "features": [
+                "x",
+                "other",
+                "noise0",
+                "noise4",
+                "noise3",
+                "noise6",
+                "w",
+                "tabular_heavy__gen__contrast__0013",
+                "tabular_medium__gen__ratio__0005",
+                "tabular_light__gen__product__0000",
+                "tabular_heavy__gen__inverse__0010"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 4,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "other": [
+                  "other"
+                ],
+                "noise0": [
+                  "noise0"
+                ],
+                "noise4": [
+                  "noise4"
+                ],
+                "noise3": [
+                  "noise3"
+                ],
+                "noise6": [
+                  "noise6"
+                ],
+                "w": [
+                  "w"
+                ],
+                "tabular_heavy__gen__contrast__0013": [
+                  "other",
+                  "x"
+                ],
+                "tabular_medium__gen__ratio__0005": [
+                  "other",
+                  "x"
+                ],
+                "tabular_light__gen__product__0000": [
+                  "other",
+                  "x"
+                ],
+                "tabular_heavy__gen__inverse__0010": [
+                  "x"
+                ]
+              },
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "crossing",
+      "seed": 99,
+      "train": 9000,
+      "test": 3000,
+      "columns": 13,
+      "positives": 128,
+      "csv_sha256": "3fdb386b47e4044ea629d9859290dec6dd6bffa657f59ca7cbec30b2f5dd6c54",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.7538643543766574,
+              "seconds": 0.20511,
+              "peak_mib": 207.4,
+              "features": [
+                "x",
+                "other",
+                "w",
+                "noise3",
+                "noise2",
+                "noise1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "other": [
+                  "other"
+                ],
+                "w": [
+                  "w"
+                ],
+                "noise3": [
+                  "noise3"
+                ],
+                "noise2": [
+                  "noise2"
+                ],
+                "noise1": [
+                  "noise1"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.747120990362331,
+              "seconds": 0.23615,
+              "peak_mib": 209.3,
+              "features": [
+                "x",
+                "w",
+                "other"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "w": [
+                  "w"
+                ],
+                "other": [
+                  "other"
+                ]
+              },
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.7538643543766574,
+              "seconds": 0.61116,
+              "peak_mib": 198.3,
+              "features": [
+                "x",
+                "other",
+                "w",
+                "noise3",
+                "noise2",
+                "noise1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "other": [
+                  "other"
+                ],
+                "w": [
+                  "w"
+                ],
+                "noise3": [
+                  "noise3"
+                ],
+                "noise2": [
+                  "noise2"
+                ],
+                "noise1": [
+                  "noise1"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.747120990362331,
+              "seconds": 0.63377,
+              "peak_mib": 204.2,
+              "features": [
+                "x",
+                "w",
+                "other"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "w": [
+                  "w"
+                ],
+                "other": [
+                  "other"
+                ]
+              },
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.7538643543766574,
+              "seconds": 1.43079,
+              "peak_mib": 218.7,
+              "features": [
+                "x",
+                "other",
+                "w",
+                "noise3",
+                "noise2",
+                "noise1"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "other": [
+                  "other"
+                ],
+                "w": [
+                  "w"
+                ],
+                "noise3": [
+                  "noise3"
+                ],
+                "noise2": [
+                  "noise2"
+                ],
+                "noise1": [
+                  "noise1"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.747120990362331,
+              "seconds": 1.39225,
+              "peak_mib": 231.1,
+              "features": [
+                "x",
+                "w",
+                "other"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "x": [
+                  "x"
+                ],
+                "w": [
+                  "w"
+                ],
+                "other": [
+                  "other"
+                ]
+              },
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "vif_categories",
+      "seed": 79,
+      "train": 9000,
+      "test": 3000,
+      "columns": 16,
+      "positives": 131,
+      "csv_sha256": "560cceb3b6bbef33bf7659cbebd6b0a780096d7c2ea769d58f48b61ebf358a7b",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.38808609840131447,
+              "seconds": 0.2086,
+              "peak_mib": 219.0,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.38808609840131447,
+              "seconds": 0.19327,
+              "peak_mib": 217.1,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              },
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.38808609840131447,
+              "seconds": 0.54554,
+              "peak_mib": 224.1,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.38808609840131447,
+              "seconds": 0.64772,
+              "peak_mib": 220.1,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              },
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.3828576980768009,
+              "seconds": 1.44344,
+              "peak_mib": 209.8,
+              "features": [
+                "blend",
+                "x",
+                "class_name",
+                "flag"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ],
+                "flag": [
+                  "flag"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.3828576980768009,
+              "seconds": 1.61041,
+              "peak_mib": 217.0,
+              "features": [
+                "blend",
+                "x",
+                "class_name",
+                "flag"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ],
+                "flag": [
+                  "flag"
+                ]
+              },
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "vif_categories",
+      "seed": 89,
+      "train": 9000,
+      "test": 3000,
+      "columns": 16,
+      "positives": 145,
+      "csv_sha256": "a55224b0bb49ba5f95abe67ace63c2cd1ce6556ca08e39b29156d92d6bf07d99",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.44517511435468565,
+              "seconds": 0.20466,
+              "peak_mib": 216.6,
+              "features": [
+                "class_name",
+                "blend",
+                "x",
+                "z",
+                "noise4"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "class_name": [
+                  "class_name"
+                ],
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "noise4": [
+                  "noise4"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.44517511435468565,
+              "seconds": 0.23433,
+              "peak_mib": 217.0,
+              "features": [
+                "class_name",
+                "blend",
+                "x",
+                "z",
+                "noise4"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "class_name": [
+                  "class_name"
+                ],
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "noise4": [
+                  "noise4"
+                ]
+              },
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.44517511435468565,
+              "seconds": 0.65414,
+              "peak_mib": 220.4,
+              "features": [
+                "class_name",
+                "blend",
+                "x",
+                "z",
+                "noise4"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "class_name": [
+                  "class_name"
+                ],
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "noise4": [
+                  "noise4"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.44517511435468565,
+              "seconds": 0.59396,
+              "peak_mib": 224.0,
+              "features": [
+                "class_name",
+                "blend",
+                "x",
+                "z",
+                "noise4"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "class_name": [
+                  "class_name"
+                ],
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "noise4": [
+                  "noise4"
+                ]
+              },
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.44517511435468565,
+              "seconds": 1.6371,
+              "peak_mib": 212.4,
+              "features": [
+                "class_name",
+                "blend",
+                "x",
+                "z",
+                "noise4"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "class_name": [
+                  "class_name"
+                ],
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "noise4": [
+                  "noise4"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.44517511435468565,
+              "seconds": 1.53326,
+              "peak_mib": 213.1,
+              "features": [
+                "class_name",
+                "blend",
+                "x",
+                "z",
+                "noise4"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "class_name": [
+                  "class_name"
+                ],
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "z": [
+                  "z"
+                ],
+                "noise4": [
+                  "noise4"
+                ]
+              },
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dataset": "vif_categories",
+      "seed": 99,
+      "train": 9000,
+      "test": 3000,
+      "columns": 16,
+      "positives": 146,
+      "csv_sha256": "4459394a7eb273772a65375fa91c2d4d03f946f7441567b46e6c2c095cdc4d57",
+      "methods": {
+        "light": {
+          "0.10.4": [
+            {
+              "ap": 0.42683141637663147,
+              "seconds": 0.1882,
+              "peak_mib": 218.0,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.42683141637663147,
+              "seconds": 0.18577,
+              "peak_mib": 217.4,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 1,
+              "families": [
+                "tabular_light"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              },
+              "scheduled": 1,
+              "skipped": 0,
+              "skip_reasons": {},
+              "skipped_families": []
+            }
+          ]
+        },
+        "medium": {
+          "0.10.4": [
+            {
+              "ap": 0.42683141637663147,
+              "seconds": 0.60529,
+              "peak_mib": 219.6,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.42683141637663147,
+              "seconds": 0.5568,
+              "peak_mib": 211.3,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 3,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              },
+              "scheduled": 4,
+              "skipped": 1,
+              "skip_reasons": {
+                "no_time": 1
+              },
+              "skipped_families": [
+                "geometry_medium"
+              ]
+            }
+          ]
+        },
+        "heavy": {
+          "0.10.4": [
+            {
+              "ap": 0.42683141637663147,
+              "seconds": 1.47449,
+              "peak_mib": 214.8,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              }
+            }
+          ],
+          "0.10.5": [
+            {
+              "ap": 0.42683141637663147,
+              "seconds": 1.60749,
+              "peak_mib": 213.5,
+              "features": [
+                "blend",
+                "x",
+                "class_name"
+              ],
+              "provisional": false,
+              "decision": "confirmed",
+              "used_rows": 9000,
+              "generators": 5,
+              "families": [
+                "tabular_light",
+                "hybrid",
+                "tabular_medium",
+                "beam_mdl",
+                "tabular_heavy"
+              ],
+              "generated": 0,
+              "sources": {
+                "blend": [
+                  "blend"
+                ],
+                "x": [
+                  "x"
+                ],
+                "class_name": [
+                  "class_name"
+                ]
+              },
+              "scheduled": 7,
+              "skipped": 2,
+              "skip_reasons": {
+                "no_time": 2
+              },
+              "skipped_families": [
+                "geometry_medium",
+                "geometry_heavy"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "summary": {
+    "light": {
+      "0.10.4": {
+        "ap": 0.5878493005354143,
+        "features": 4.333333333333333,
+        "seconds": 0.2226,
+        "peak_mib": 207.4
+      },
+      "0.10.5": {
+        "ap": 0.5882819792847402,
+        "features": 4.111111111111111,
+        "seconds": 0.23988,
+        "peak_mib": 209.3
+      },
+      "wins": 1,
+      "losses": 1,
+      "ties": 7
+    },
+    "medium": {
+      "0.10.4": {
+        "ap": 0.5898231350551651,
+        "features": 4.666666666666667,
+        "seconds": 0.6375,
+        "peak_mib": 219.6
+      },
+      "0.10.5": {
+        "ap": 0.5880250688536637,
+        "features": 4.555555555555555,
+        "seconds": 0.66782,
+        "peak_mib": 211.3
+      },
+      "wins": 0,
+      "losses": 2,
+      "ties": 7
+    },
+    "heavy": {
+      "0.10.4": {
+        "ap": 0.5924248498605068,
+        "features": 5,
+        "seconds": 1.51232,
+        "peak_mib": 214.7
+      },
+      "0.10.5": {
+        "ap": 0.5903839639201093,
+        "features": 4.555555555555555,
+        "seconds": 1.60749,
+        "peak_mib": 214.7
+      },
+      "wins": 0,
+      "losses": 3,
+      "ties": 6
+    }
+  }
+}
