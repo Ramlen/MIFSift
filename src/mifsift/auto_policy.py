@@ -45,7 +45,7 @@ def _codes(series, fit, rows):
             return np.zeros(len(rows), dtype=np.int32)
         edges = np.unique(np.quantile(known, [0.025, 0.1, 0.25, 0.5, 0.75, 0.9, 0.975]))
         bins = np.searchsorted(edges, x, side="left").astype(np.int32)
-        bins[~np.isfinite(x)] = len(edges) + 1
+        bins[~np.isfinite(x)] = 8
         return bins
     s = series.iloc[rows]
     levels = s.iloc[:fit].value_counts().nlargest(7)
@@ -103,7 +103,9 @@ def _evidence(search, raw, clock, released, memory):
     if clock is not None:
         first = first[clock[:mid] < clock[mid]]
         if released is not None:
-            first = first[released[first] < clock[mid]]
+            first = first[
+                (released[first] != np.iinfo(np.int64).min) & (released[first] < clock[mid])
+            ]
     limit = min(65536, memory // 256)
     if limit < 128 or not len(first):
         return empty, "limited_support"
@@ -171,6 +173,8 @@ def _evidence(search, raw, clock, released, memory):
 def block_scores(probe, names):
     if not probe.valid:
         return np.full(len(probe.groups), np.nan)
+    if tuple(names) in getattr(probe, "evaluations", {}):
+        return probe.evaluate(names, include_blocks=True)[2]
     p = probe.predict(names)
     y = probe.y[probe.start :]
     w = probe.eval_weight

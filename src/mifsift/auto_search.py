@@ -59,8 +59,12 @@ def _paired_error(y, left, right, time, weights=None):
 
 def _column(s, n):
     if pd.api.types.is_numeric_dtype(s):
-        x = s.to_numpy(dtype=float, na_value=np.nan)
-        return np.where(np.isfinite(x), x, np.nan), False
+        dtype = getattr(s.dtype, "numpy_dtype", s.dtype)
+        compact = dtype.kind in "bifu" and (dtype.itemsize <= 2 or dtype == np.dtype("float32"))
+        x = s.to_numpy(dtype=np.float32 if compact else float, na_value=np.nan)
+        if not np.isfinite(x).all():
+            x = np.where(np.isfinite(x), x, np.nan)
+        return x, False
     # Categories seen only in future are missing to the comparison model.
     levels = s.iloc[:n].value_counts()
     keys = levels[levels > 0].nlargest(64).index
@@ -88,6 +92,11 @@ class _Probe:
         )
         self.scored = {}
         self.recent = {}
+        self.evaluations = {}
+        self.fits = 0
+        self.reused = 0
+        self.last = None
+        self.model_bytes = min(8 << 20, budget // 64)
         self.prediction_limit = min(6, (budget // 32) // max(1, 8 * (end - start) * len(self.keys)))
         self.time = time
         self.groups = _periods(end - start, time, 3) if end > start else []
@@ -96,6 +105,7 @@ class _Probe:
         s = self.start
         key = tuple(names)
         if residual is None and key in self.recent:
+            self.reused += 1
             return self.recent[key]
         if not names and residual is None:
             prior = np.bincount(self.y[:s], weights=self.train_weight) / s
@@ -110,6 +120,10 @@ class _Probe:
 
     def _fit(self, names, residual=None):
         s = self.start
+        if self.last is not None and residual is None and tuple(names) == self.last[0]:
+            self.reused += 1
+            return self.last[1:]
+        self.last = None
         cols = []
         cats = []
         for c in names:
@@ -136,6 +150,9 @@ class _Probe:
             random_state=42,
         )
         model.fit(x[:s], self.y[:s], sample_weight=self.train_weight)
+        self.fits += 1
+        if residual is None and x[s:].nbytes + (len(self.keys) << 17) <= self.model_bytes:
+            self.last = tuple(names), model, x[s:].copy()
         return model, x[s:]
 
     def shuffled(self, names, extras, repeats=7):
@@ -157,9 +174,14 @@ class _Probe:
         return self.scored[key]
 
     def evaluate(self, names, residual=None, *, include_blocks=False):
-        """Refit in exact column order, outside the tournament cache."""
+        """Cache exact ordered fits separately from order-insensitive tournament scores."""
         if not self.valid:
             return np.nan, np.nan
+        key = tuple(names)
+        if residual is None and key in self.evaluations:
+            self.reused += 1
+            saved = self.evaluations[key]
+            return saved if include_blocks else saved[:2]
         y = self.y[self.start :]
         p = self.predict(names) if residual is None else self.predict(names, residual)
         metric = _metric(y, p, self.eval_weight)
@@ -176,7 +198,10 @@ class _Probe:
         # Small multiplicative complexity penalty. Score the whole set,
         # including incumbent proposals, by the same fixed criterion.
         result = (robust / (1 + 0.02 * np.log(max(1, len(names)))), metric)
-        return (*result, np.asarray(blocks)) if include_blocks else result
+        full = (*result, np.asarray(blocks))
+        if residual is None:
+            self.evaluations[key] = full
+        return full if include_blocks else result
 
 
 def _mix(lists, limit):
@@ -219,6 +244,8 @@ class Tournament:
         self.anchor = None
         self.shortlist = []
         self.stage = "light"
+        self.stop_expansion = False
+        self.search_budget = 32
         self.cfg = Config(
             classic_max_rows=4096,
             bins=12,
@@ -497,6 +524,9 @@ class Tournament:
             if k <= len(consensus):
                 self.offer(consensus[:k], "prefix")
         if stage == "heavy":
+            if self.stop_expansion:
+                self.search_budget = 0
+                return
             # The shortlist is capped independently of the number of raw columns.
             shortlist = consensus[:16]
             for strategy, budget in (("stochastic", 12), ("pareto", 20)):

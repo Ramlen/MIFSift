@@ -56,6 +56,16 @@ def main():
     print(select.generation_plan_.to_string(index=False))
     print("Required inputs", select.required_features_)
     print(select.validation_blocks_.to_string(index=False))
+    print(
+        select.passport_[["feature", "sources", "status", "frequency", "loco"]].to_string(
+            index=False
+        )
+    )
+    print(
+        select.family_loco_[["kind", "family", "contribution", "accepted", "reason"]].to_string(
+            index=False
+        )
+    )
     print(select.funnel_.to_string(index=False))
     print(
         select.generated_cleaning_[["feature", "reason", "representative"]]

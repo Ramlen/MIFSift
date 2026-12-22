@@ -39,7 +39,12 @@ def test_estimator_contract_and_pipeline():
     x = data.drop(columns="fraud")
     fresh = ms.AutoSelector()
     assert fresh.get_params() == dict(
-        effort="medium", schema=None, tabular=True, generation="auto", on_unconfirmed="warn"
+        effort="medium",
+        schema=None,
+        tabular=True,
+        generation="auto",
+        on_unconfirmed="warn",
+        review="auto",
     )
     legacy = clone(fresh)
     del legacy.tabular

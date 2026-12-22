@@ -10,6 +10,34 @@ PAIR_ROWS = (
     "Предел случайной выборки без возвращения. Порядок строк восстанавливается. `None` сохраняет все наблюдения. При очень редком событии увеличьте лимит.",
 )
 PARAMS = {
+    "gaussian_knockoffs.data": (
+        "DataFrame | array-like",
+        "Полная числовая матрица без пропусков. Столбец цели исключается, если задан именем.",
+    ),
+    "gaussian_knockoffs.target": (
+        "str | array-like",
+        "Имя столбца или выровненный бинарный вектор.",
+    ),
+    "gaussian_knockoffs.mean": (
+        "array-like",
+        "Известное среднее в порядке предикторов. Индекс Series должен совпадать с именами.",
+    ),
+    "gaussian_knockoffs.covariance": (
+        "array-like",
+        "Известная симметричная положительно определённая ковариация. Обе оси DataFrame должны совпадать с порядком предикторов.",
+    ),
+    "gaussian_knockoffs.fdr": (
+        "float",
+        "Целевой уровень ожидаемой доли ложных открытий строго между нулём и единицей.",
+    ),
+    "gaussian_knockoffs.random_state": (
+        "int | None",
+        "Начальное значение генератора для воспроизводимой гауссовской копии.",
+    ),
+    "gaussian_knockoffs.batch_size": (
+        "int",
+        "Верхняя граница числа строк при вычислении проекций. Ограничивается доступной памятью.",
+    ),
     "dependence_report.method": PAIR_METHOD,
     "prune_redundancy.method": PAIR_METHOD,
     "dependence_report.conditional": (

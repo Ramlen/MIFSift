@@ -1,4 +1,4 @@
-# MIFSift 0.10.5 · Справочник API
+# MIFSift 0.10.6 · Справочник API
 
 <a id="contents"></a>
 
@@ -14,7 +14,7 @@
 
 **Функции**
 
-[quick_select](#quick_select) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [device_info](#device_info) · [dependence_report](#dependence_report) · [prune_redundancy](#prune_redundancy)
+[quick_select](#quick_select) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [device_info](#device_info) · [gaussian_knockoffs](#gaussian_knockoffs) · [dependence_report](#dependence_report) · [prune_redundancy](#prune_redundancy)
 
 **Табличные признаки**
 
@@ -868,6 +868,61 @@ print(plans["sklearn"], plans["torch"], plans["catboost"])
 
 [Устройства и ограничения](#compute) · [select](#select) · [Config](#Config)
 
+<a id="gaussian_knockoffs"></a>
+
+## gaussian_knockoffs
+
+[К оглавлению](#contents)
+
+**Гауссовский Model-X Knockoff+**
+
+Отбор числовых полей при известном гауссовском распределении и независимых одинаково распределённых наблюдениях. Цель бинарная. Нулевая гипотеза для каждого поля — условная независимость от цели при фиксированных остальных предикторах.
+
+```python
+mifsift.gaussian_knockoffs(data, target, *, mean, covariance, fdr=0.1,
+    random_state=42, batch_size=8192)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame \| array-like` | обязательный | Полная числовая матрица без пропусков. Столбец цели исключается, если задан именем. |
+| `target` | `str \| array-like` | обязательный | Имя столбца или выровненный бинарный вектор. |
+| `mean` | `array-like` | обязательный | Известное среднее в порядке предикторов. Индекс Series должен совпадать с именами. |
+| `covariance` | `array-like` | обязательный | Известная симметричная положительно определённая ковариация. Обе оси DataFrame должны совпадать с порядком предикторов. |
+| `fdr` | `float` | `0.1` | Целевой уровень ожидаемой доли ложных открытий строго между нулём и единицей. |
+| `random_state` | `int \| None` | `42` | Начальное значение генератора для воспроизводимой гауссовской копии. |
+| `batch_size` | `int` | `8192` | Верхняя граница числа строк при вычислении проекций. Ограничивается доступной памятью. |
+
+### Результат
+
+`pandas.DataFrame` — Для каждого поля показаны модули проекций `original` и `knockoff`, их разность `statistic`, признак включения `selected` и место `rank`. В `attrs` помещаются порог, FDR и параметр эквикоррелированной конструкции. Бесконечный порог означает отсутствие отбора.
+
+### Предпосылки
+
+Нужны истинные моменты генеральной совокупности и полный заранее заданный набор. Подстановка выборочных оценок, предварительный отбор по меткам или зависимые события нарушают предпосылки. Функция вызывается отдельно от авторежима.
+
+### Вычисления
+
+Используется абсолютная проекция на центрированную цель единичной нормы. Гауссовская копия моделируется сразу в пространстве проекций. Затраты памяти квадратичны по числу столбцов, разложение матрицы требует кубического времени. Слабые маргинальные эффекты могут быть пропущены.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+features = rng.standard_normal((3000, 40))
+labels = (features[:, :15].sum(axis=1) > 2).astype(int)
+out = ms.gaussian_knockoffs(features, labels, mean=np.zeros(40),
+                             covariance=np.eye(40), fdr=0.1)
+print(out.loc[out.selected, ["feature", "statistic"]])
+```
+
+### См. также
+
+[auto_select](#auto_select) · [select](#select) · [dependence_report](#dependence_report)
+
 <a id="dependence_report"></a>
 
 ## dependence_report
@@ -1638,7 +1693,7 @@ print(gen.fit(train, y).selected_features_)
 
 ```python
 mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
-    generation='auto', on_unconfirmed='warn')
+    generation='auto', on_unconfirmed='warn', review='auto')
 ```
 
 ### Параметры
@@ -1652,10 +1707,15 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
 | `tabular` | `bool` | `True` | Включает очистку пустых, постоянных и совпадающих входов. Разрешает формулы и при наличии времени события расстояния до более ранних наблюдений с известной меткой в `medium` и `heavy`. False отключает эти операции. Для работы только с исходными полями с сохранением очистки используйте `generation='off'`. |
 | `generation` | `str` | `'auto'` | `'auto'` выбирает семейства по доступным данным и повторяемости сигнала на ранних строках. `'always'` разрешает все подходящие для схемы и усилия семейства, как в 0.10.4. `'off'` оставляет только исходные столбцы, включая отказ от истории и правил. Два явных режима отключают дополнительный подбор компактного набора. Общие проверки времени и памяти сохраняются. |
 | `on_unconfirmed` | `str` | `'warn'` | `'warn'` оставляет неподтверждённое непустое предложение с предупреждением. `'raise'` прерывает обучение с ValueError, если нет набора или подтверждённого выигрыша над константой. В обоих случаях окончательная проверка выполняется один раз, после выбора. |
+| `review` | `str` | `'auto'` | `'auto'` сравнивает семьи признаков по блокам, предлагает сокращение и отдельно перепроверяет новый сигнал. `'report'` вычисляет диагностику без изменения исходного предложения. `'off'` отключает этот этап. В двух последних режимах сохраняется полный бюджет поиска предыдущей версии. |
 
 ### Результат
 
 `AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
+
+### Устойчивость и вклад
+
+`stability_` и `stability_blocks_` показывают частоту отбора по блокам. `shadow_report_` оценивает совпадения с шумом на каждом пороге. Выбор кандидатов адаптивен, гарантии FDR здесь нет. `family_loco_` содержит изменения AP при исключении группы, поля или пересмотре свежего сигнала. В `passport_` собраны источники, статистики и вклад финалистов. Лимиты и пропуски отражены в `review_budget_`.
 
 ### Как принято решение
 
@@ -1685,6 +1745,8 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
 result = ms.auto_select(events, "fraud", effort="medium")
 print(result.conclusion_)
 print(result.generation_plan_)
+print(result.passport_[["feature","sources","frequency","status","loco"]])
+print(result.family_loco_)
 print(result.required_features_)
 print(result.funnel_)
 print(result.selected_features_)
@@ -1711,7 +1773,7 @@ print(result.audit_)
 
 ```python
 mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
-    generation='auto', on_unconfirmed='warn')
+    generation='auto', on_unconfirmed='warn', review='auto')
 ```
 
 ### Параметры
@@ -1723,10 +1785,15 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
 | `tabular` | `bool` | `True` | Включает очистку пустых, постоянных и совпадающих входов. Разрешает формулы и при наличии времени события расстояния до более ранних наблюдений с известной меткой в `medium` и `heavy`. False отключает эти операции. Для работы только с исходными полями с сохранением очистки используйте `generation='off'`. |
 | `generation` | `str` | `'auto'` | `'auto'` выбирает семейства по доступным данным и повторяемости сигнала на ранних строках. `'always'` разрешает все подходящие для схемы и усилия семейства, как в 0.10.4. `'off'` оставляет только исходные столбцы, включая отказ от истории и правил. Два явных режима отключают дополнительный подбор компактного набора. Общие проверки времени и памяти сохраняются. |
 | `on_unconfirmed` | `str` | `'warn'` | `'warn'` оставляет неподтверждённое непустое предложение с предупреждением. `'raise'` прерывает обучение с ValueError, если нет набора или подтверждённого выигрыша над константой. В обоих случаях окончательная проверка выполняется один раз, после выбора. |
+| `review` | `str` | `'auto'` | `'auto'` сравнивает семьи признаков по блокам, предлагает сокращение и отдельно перепроверяет новый сигнал. `'report'` вычисляет диагностику без изменения исходного предложения. `'off'` отключает этот этап. В двух последних режимах сохраняется полный бюджет поиска предыдущей версии. |
 
 ### Результат
 
 `AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
+
+### Устойчивость и вклад
+
+`stability_` и `stability_blocks_` показывают частоту отбора по блокам. `shadow_report_` оценивает совпадения с шумом на каждом пороге. Выбор кандидатов адаптивен, гарантии FDR здесь нет. `family_loco_` содержит изменения AP при исключении группы, поля или пересмотре свежего сигнала. В `passport_` собраны источники, статистики и вклад финалистов. Лимиты и пропуски отражены в `review_budget_`.
 
 ### Как принято решение
 

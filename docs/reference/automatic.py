@@ -32,7 +32,13 @@ ON_UNCONFIRMED = (
     "str",
     "`'warn'` оставляет неподтверждённое непустое предложение с предупреждением. `'raise'` прерывает обучение с ValueError, если нет набора или подтверждённого выигрыша над константой. В обоих случаях окончательная проверка выполняется один раз, после выбора.",
 )
+REVIEW = (
+    "str",
+    "`'auto'` сравнивает семьи признаков по блокам, предлагает сокращение и отдельно перепроверяет новый сигнал. `'report'` вычисляет диагностику без изменения исходного предложения. `'off'` отключает этот этап. В двух последних режимах сохраняется полный бюджет поиска предыдущей версии.",
+)
 PARAMS = {
+    "AutoSelector.review": REVIEW,
+    "auto_select.review": REVIEW,
     "AutoSelector.generation": GENERATION,
     "auto_select.generation": GENERATION,
     "AutoSelector.on_unconfirmed": ON_UNCONFIRMED,
@@ -88,6 +94,10 @@ fs = ms.AutoSelector(effort="light")
 FIT = SETUP + "fs.fit(X.iloc[:1600], y.iloc[:1600])\n"
 INFO = [
     (
+        "Устойчивость и вклад",
+        "`stability_` и `stability_blocks_` показывают частоту отбора по блокам. `shadow_report_` оценивает совпадения с шумом на каждом пороге. Выбор кандидатов адаптивен, гарантии FDR здесь нет. `family_loco_` содержит изменения AP при исключении группы, поля или пересмотре свежего сигнала. В `passport_` собраны источники, статистики и вклад финалистов. Лимиты и пропуски отражены в `review_budget_`.",
+    ),
+    (
         "Как принято решение",
         "`generation_plan_` показывает запуски и пропуски с причинами. `signal_report_` сравнивает одиночные поля и пары на второй части поиска, `selection_checks_` объясняет дополнительные сравнения с компактным набором. Это эвристики подбора. `validation_blocks_` содержит оценки по блокам подбора, `audit_` относится к следующему периоду. Для применения к DataFrame достаточно `required_features_`, массивы сохраняют исходную схему.",
     ),
@@ -131,6 +141,8 @@ API = {
         """result = ms.auto_select(events, "fraud", effort="medium")
 print(result.conclusion_)
 print(result.generation_plan_)
+print(result.passport_[["feature","sources","frequency","status","loco"]])
+print(result.family_loco_)
 print(result.required_features_)
 print(result.funnel_)
 print(result.selected_features_)

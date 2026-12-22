@@ -6,6 +6,7 @@ from .cleaning import clean_features
 from .data import Config
 from .devices import device_info
 from .graphs import GraphSelector, discover_graphs
+from .knockoffs import gaussian_knockoffs
 from .patterns import PatternSelector, discover_sequences
 from .pruning import dependence_report, prune_redundancy
 from .quick import quick_select
@@ -21,7 +22,7 @@ from .tabular import FeatureGenerator, generate_features
 from .temporal import UnconfirmedSelectionWarning
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.10.5"
+__version__ = "0.10.6"
 __all__ = [
     "METHODS",
     "AutoSelector",
@@ -45,6 +46,7 @@ __all__ = [
     "discover_rules",
     "discover_sequences",
     "discover_states",
+    "gaussian_knockoffs",
     "generate_features",
     "prune_redundancy",
     "quick_select",

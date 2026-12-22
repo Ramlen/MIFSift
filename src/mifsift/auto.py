@@ -17,7 +17,9 @@ from .auto_generators import fit_generator, narrow, proposals
 from .auto_history import _carry as _carry
 from .auto_history import build_context
 from .auto_horizons import horizons
+from .auto_passport import passports
 from .auto_policy import GenerationPolicy, block_scores
+from .auto_review import review
 from .auto_sampling import plan
 from .auto_schema import (
     bounded_arrays,
@@ -161,6 +163,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     tabular = False
     generation = "always"
     on_unconfirmed = "warn"
+    review = "off"
 
     def __init__(
         self,
@@ -170,12 +173,14 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         tabular=True,
         generation="auto",
         on_unconfirmed="warn",
+        review="auto",
     ):
         self.effort = effort
         self.schema = schema
         self.tabular = tabular
         self.generation = generation
         self.on_unconfirmed = on_unconfirmed
+        self.review = review
 
     def __sklearn_is_fitted__(self):
         return hasattr(self, "audit_")
@@ -193,6 +198,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             raise ValueError("generation must be auto, always or off")
         if not isinstance(self.on_unconfirmed, str) or self.on_unconfirmed not in ("warn", "raise"):
             raise ValueError("on_unconfirmed must be warn or raise")
+        if not isinstance(self.review, str) or self.review not in ("auto", "report", "off"):
+            raise ValueError("review must be auto, report or off")
         if isinstance(X, BatchSource):
             with staged(X) as (frame, size):
                 self._fit_frame(frame, y)
@@ -263,6 +270,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             )
         ]
         clock = time_ns(frame[schema["time"]])[rows] if schema["time"] is not None else None
+        available = schema["label_available_at"]
+        release = time_ns(frame[available].iloc[rows[:b]]) if available is not None else None
         search = Tournament(
             bank,
             labels,
@@ -375,10 +384,6 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 prev = len(search.trials)
                 search.stage_search(stage, new)
                 if stage == "light":
-                    available = schema["label_available_at"]
-                    release = (
-                        time_ns(frame[available].iloc[train]) if available is not None else None
-                    )
                     policy.assess(
                         search, inputs, None if clock is None else clock[:a], release, memory
                     )
@@ -445,6 +450,16 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                     swaps,
                 )
                 policy.compact(search, origins)
+                if self.review == "auto" and stage == "medium" and search.best is not None:
+                    search.stop_expansion = bool(
+                        policy.saturated
+                        or (
+                            policy.kind == "single_signal"
+                            and not generation
+                            and search.best["size"] == 1
+                            and search.best["features"][0] in policy.supported
+                        )
+                    )
                 steps.append(
                     dict(
                         stage=stage,
@@ -456,7 +471,33 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                     )
                 )
             winner = search.best
-            proposed = list(winner["features"]) if winner else []
+            initial = list(winner["features"]) if winner else []
+            before = perf_counter()
+            (
+                proposed,
+                self.stability_,
+                self.stability_blocks_,
+                self.shadow_report_,
+                self.family_loco_,
+                self.review_budget_,
+            ) = review(
+                search, initial, origins, policy, self.effort, self.review, clock, release, memory
+            )
+            self.review_budget_.update(
+                search_budget=search.search_budget if self.effort == "heavy" else 0,
+                fits=search.probe.fits,
+                reused=search.probe.reused,
+            )
+            steps.append(
+                dict(
+                    stage=self.effort,
+                    method="review",
+                    candidates=len(initial),
+                    retained=len(proposed),
+                    seconds=perf_counter() - before,
+                    detail=tuple(proposed),
+                )
+            )
             before = perf_counter()
             self.redundancy_ = _auto_prune(search, proposed, self.effort, generated=generation)
             chosen = self.redundancy_.loc[self.redundancy_.selected, "feature"].tolist()
@@ -541,7 +582,13 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.selected_features_ = chosen
         self.confirmed_features_ = chosen.copy() if checked.iloc[0].confirmed else []
         self.report_ = _screen_table(search, origins, reasons, chosen, schema["ignored"])
+        self.report_.loc[self.report_.feature.isin(set(initial) - set(proposed)), "reason"] = (
+            "review_removed"
+        )
         self.report_.loc[self.report_.feature.isin(dropped), "reason"] = "redundant"
+        self.passport_ = passports(
+            self, search, screening, origins, operators, generation, steps, initial, proposed
+        )
         self.input_groups_ = pd.DataFrame(
             screening.planning,
             columns=["stage", "feature", "representative", "method", "strength", "deferred"],
@@ -570,7 +617,12 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 (
                     "tournament",
                     len(bank) - len(screening.alternatives) + len(screening.swaps),
-                    len(proposed),
+                    len(initial),
+                ),
+                *(
+                    [("review", len(set(initial) | set(proposed)), len(proposed))]
+                    if initial != proposed
+                    else []
                 ),
                 ("redundancy", len(proposed), len(chosen)),
             ],
@@ -741,6 +793,7 @@ def auto_select(
     tabular=True,
     generation="auto",
     on_unconfirmed="warn",
+    review="auto",
 ):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
     return AutoSelector(
@@ -749,4 +802,5 @@ def auto_select(
         tabular=tabular,
         generation=generation,
         on_unconfirmed=on_unconfirmed,
+        review=review,
     ).fit(data, target)

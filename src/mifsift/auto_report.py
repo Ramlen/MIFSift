@@ -16,6 +16,16 @@ _DECISIONS = {
 }
 _REASONS_AUTO = {
     **_REASONS,
+    "review_removed": "Исключён при проверке вклада",
+    "simplify": "Упрощение прошло проверку",
+    "reference": "Сравнение с константой",
+    "persistent_gain": "Ухудшение в целом и на последнем блоке",
+    "recent_gain": "Выигрыш в свежем периоде",
+    "protected": "Защищённый сигнал",
+    "report_only": "Только диагностика",
+    "keep": "Сохранён",
+    "limited": "Недостаточно данных",
+    "no_lift": "Нет выигрыша над константой",
     "weak_signal": "Сигнал не повторился",
     "multiple_signals": "Несколько информативных полей",
     "single_signal": "Подтверждается одно поле",
@@ -335,6 +345,7 @@ def _comparison(s, metric):
                 "generation": "Генераторы",
                 "post_generation": "Очистка после генерации",
                 "tournament": "Сравнение наборов",
+                "review": "Повторная проверка вклада",
                 "redundancy": "Финальная проверка",
             }
         )
@@ -429,6 +440,140 @@ def _comparison(s, metric):
     parts.append("""<p class="small">Для генератора приведено число предложений,
         для турнира — число новых наборов и размер текущего лидера.</p></article>""")
     return "".join(parts)
+
+
+def _diagnostics(s):
+    if not hasattr(s, "passport_"):
+        return ""
+    b = s.review_budget_
+    parts = [
+        "<article><h2>Паспорта финалистов</h2>",
+        "<p>Квантили, пропуски и информация рассчитаны на выборке поиска. Время указано для всего семейства. Пустая ячейка означает, что показатель не рассчитан.</p>",
+    ]
+    parts.append(
+        _grid(
+            s.passport_,
+            dict(
+                feature="Поле",
+                selected="В итоге",
+                family="Семейство",
+                sources="Входы",
+                formula="Расчёт",
+                dtype="Тип",
+                profile_rows="Строк",
+                missing_rate="Доля пропусков",
+                unique="Уникальных",
+                q10="10%",
+                median="Медиана",
+                q90="90%",
+                mi="MI, нат",
+                nearest="Ближайшее",
+                association="Метод",
+                strength="Связь",
+                conditional_mi="Условная MI, нат",
+                loco="Вклад поля",
+                family_loco="Вклад семейства",
+                family_seconds="Секунды",
+            ),
+            highlight="selected",
+        )
+    )
+    parts.append("</article>")
+    if b["mode"] == "off":
+        return "".join(parts)
+    parts.append("<article><h2>Устойчивость и шум</h2>")
+    parts.append(
+        f"<p>Перестановок на блок · {int(b['permutations'])}. Сравнений наборов · {int(b['comparisons'])} из {int(b['comparison_limit'])}. Повторных обращений к кэшу · {int(b['reused'])}.</p>"
+    )
+    if b["reason"] != "measured":
+        parts.append(f"<p>Ограничение диагностики · {_text(b['reason'])}</p>")
+    status = s.stability_.copy()
+    status["status"] = status.status.map(
+        dict(
+            stable="Устойчивая",
+            emerging="Новая",
+            fading="Затухающая",
+            reversed="Смена направления",
+            intermittent="Нерегулярная",
+            unresolved="Слабая",
+            limited="Мало данных",
+        )
+    )
+    parts.append(
+        _grid(
+            status,
+            dict(
+                feature="Поле",
+                frequency="Частота отбора",
+                earlier="Поиск",
+                recent="Подбор",
+                blocks="Блоков",
+                status="Связь",
+                late_peak="Поздний рост",
+                distribution_tv="Сдвиг TV",
+                early_missing="Пропуски ранее",
+                recent_missing="Пропуски сейчас",
+            ),
+        )
+    )
+    parts.append(
+        "<details><summary>Отбор по периодам</summary>"
+        + _grid(
+            s.stability_blocks_,
+            dict(
+                feature="Поле",
+                period="Период",
+                block="Блок",
+                rows="Строк",
+                mi="MI, нат",
+                shadow_limit="Порог",
+                hit="Выбран",
+                direction="Направление",
+            ),
+        )
+        + "</details>"
+    )
+    parts.append(
+        "<h3>Теневые признаки</h3><p>Оценки на пороге статистики каждой строки относятся к проверенному списку. Они не гарантируют долю ошибок финального набора.</p>"
+    )
+    parts.append(
+        _grid(
+            s.shadow_report_,
+            dict(
+                feature="Поле",
+                statistic="Статистика",
+                shadow_tail="Доля превышений",
+                expected_false="Ожидаемо шумовых",
+                discoveries="Выше порога",
+                estimated_fdp="Оценка доли шума",
+            ),
+        )
+    )
+    parts.append(
+        "<h3>Вклад семейств и отдельных полей</h3><p>Вклад равен AP исходного набора минус AP кандидата. Положительное значение говорит в пользу исходного набора.</p>"
+    )
+    parts.append(
+        _grid(
+            s.family_loco_,
+            dict(
+                kind="Сравнение",
+                family="Семейство",
+                removed="Исключены",
+                added="Добавлены",
+                baseline_ap="AP до",
+                candidate_ap="AP после",
+                contribution="Вклад",
+                block_se="Станд. ошибка",
+                last_contribution="Последний блок",
+                log_contribution="Вклад в лог. оценку",
+                log_se="Ошибка лог. оценки",
+                accepted="Принято",
+                reason="Решение",
+            ),
+            highlight="accepted",
+        )
+    )
+    return "".join(parts) + "</article>"
 
 
 def _screening(s):
@@ -611,7 +756,7 @@ def render(selector, path=None):
     pages = [
         ("result", "Итог", _summary(s, a, metric)),
         ("stages", "Сравнение этапов", _comparison(s, metric)),
-        ("features", "Признаки", _screening(s)),
+        ("features", "Признаки", _diagnostics(s) + _screening(s)),
         ("generators", "Генераторы", _generation(s)),
     ]
     nav, blocks = [], []
