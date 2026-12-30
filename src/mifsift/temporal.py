@@ -158,6 +158,11 @@ def periods(d, rows, requested):
         count = min(count, len(boundaries) + 1)
     else:
         boundaries = None
+    if hasattr(d, "asof"):
+        for units in (d.asof.clock, *(u for _, u in d.asof.units)):
+            allowed = _group_boundaries(units[rows])
+            boundaries = allowed if boundaries is None else np.intersect1d(boundaries, allowed)
+        count = min(count, len(boundaries) + 1)
     for k in range(count, 1, -1):
         cuts = np.arange(1, k) * n // k
         if boundaries is not None:

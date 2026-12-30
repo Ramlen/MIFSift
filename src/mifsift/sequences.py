@@ -238,7 +238,7 @@ def _validate(p):
         raise ValueError("Invalid alpha or confidence_level")
     if p.filter_by_q and not p.p_value:
         raise ValueError("filter_by_q requires p_value=True")
-    if p.split is not None and p.method != "auto":
+    if p.split is not None and p.method != "auto" and not hasattr(p.split, "training"):
         raise ValueError("split is for auto only, use cv for direct model scores")
     if p.on_failure not in ("warn", "reject"):
         raise ValueError("on_failure must be warn or reject")
@@ -277,6 +277,7 @@ def _input(p, sources):
         p.random_state,
         p.config or Config(),
         defer_object_types=True,
+        _plan=p.split if hasattr(p.split, "training") else None,
         metric_data=p.metric_data,
         greater_is_better=p.greater_is_better,
     )
@@ -683,6 +684,20 @@ def _display(table, p):
 
 @row_workers
 def _run(p, *, observed=None, unique=False):
+    from .asof import AsOfSplit
+
+    if isinstance(p.split, AsOfSplit):
+        p.split._check(p.data)
+        if (
+            p.time != p.split.date_key
+            or p.label_available_at not in (None, p.split.label_key)
+            or p.label_delay is not None
+        ):
+            raise ValueError("Use the same time and label availability as AsOfSplit")
+        if p.entity is not None and not p.split.visible.all():
+            raise ValueError("Delayed event payloads require TemporalFeatures before selection")
+        p.label_available_at = p.split.label_key
+        p.cv = p.split.cv(n_splits=p.cv)
     p.unique = unique or p.method == "auto"
     _validate(p)
     history = p.data
@@ -721,6 +736,8 @@ def _run(p, *, observed=None, unique=False):
                 "All three periods require both classes. Adjust split or use method='mi'"
             )
         rows = parts[0]
+    elif isinstance(p.split, AsOfSplit):
+        rows = p.split[0]
     else:
         rows = np.argsort(times, kind="stable") if times is not None else np.arange(d.n)
     _check_target_copies(d, sources, rows, p.rules)
@@ -736,7 +753,7 @@ def _run(p, *, observed=None, unique=False):
     costs = {}
 
     def items():
-        if p.method == "auto":
+        if p.method == "auto" or isinstance(p.split, AsOfSplit):
             frame, index, context = period(p.data, sources, times, rows, segment_columns(p.rules))
         elif observed is not None and p.entity is not None:
             frame, index, context = history, observed[rows], None
@@ -780,4 +797,6 @@ def _run(p, *, observed=None, unique=False):
     table.attrs["features_to_add"] = chosen
     table.attrs["n_candidates"] = len(table)
     table.attrs["n_discovery"] = len(rows)
+    if isinstance(p.split, AsOfSplit):
+        table.attrs["coverage"] = p.split.report.to_dict("records")
     return _display(table, p), [recipes[key] for key in chosen], result

@@ -1,0 +1,67 @@
+"""Install the exact distribution in an isolated venv and exercise it outside the checkout."""
+
+import hashlib
+import os
+import subprocess
+import sys
+import tempfile
+import venv
+from pathlib import Path
+
+CHECK = """
+import importlib.metadata
+import json
+import sys
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import mifsift as ms
+
+source = Path(ms.__file__).resolve()
+print(ms.__version__, source, flush=True)
+assert source.is_relative_to(Path(sys.prefix).resolve())
+assert ms.__version__ == importlib.metadata.version("mifsift") == sys.argv[1]
+assert all(getattr(ms, name) is not None for name in ms.__all__)
+assert abs(ms.nearest_positive_tail(10,2,5)-7/9)<1e-12
+rng=np.random.default_rng(42)
+x=rng.normal(size=1600)
+data=pd.DataFrame({"x":x, "noise":rng.normal(size=len(x)), "y":(x+rng.normal(size=len(x))>1.3).astype(int)})
+assert "x" in ms.quick_select(data,"y")
+assert len(ms.prior_information(data,"y",bins=8,target_prior=.1))==4
+data.to_csv("input.csv",index=False)
+"""
+
+
+def main():
+    wheel = Path(sys.argv[1]).resolve(strict=True)
+    digest = hashlib.sha256(wheel.read_bytes()).digest()
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k
+        not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "PIP_TARGET", "PIP_PREFIX", "PIP_USER")
+    }
+    env.update(OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="1", PIP_DISABLE_PIP_VERSION_CHECK="1")
+    with tempfile.TemporaryDirectory() as tmp:
+        cwd = Path(tmp).resolve()
+        if cwd.is_relative_to(Path(__file__).resolve().parents[1]):
+            raise RuntimeError("Run wheel validation outside the checkout")
+        venv.create(cwd / "env", with_pip=True)
+        py = cwd / "env" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+        def run(*cmd):
+            subprocess.run([py, "-I", *cmd], cwd=cwd, env=env, check=True)
+
+        run("-m", "pip", "install", str(wheel))
+        run("-m", "pip", "check")
+        run("-c", CHECK, wheel.name.split("-")[1])
+        run("-m", "mifsift", "--version")
+        run("-m", "mifsift", "input.csv", "--target", "y", "--output", "report.html")
+        assert "card-choice" in (cwd / "report.html").read_text(encoding="utf-8")
+    if hashlib.sha256(wheel.read_bytes()).digest() != digest:
+        raise RuntimeError("Distribution changed during validation")
+    print("Wheel verified", digest.hex())
+
+
+if __name__ == "__main__":
+    main()

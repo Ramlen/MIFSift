@@ -748,7 +748,7 @@ all('input[type=search]').forEach(field=>field.addEventListener('input',()=>{
 """
 
 
-def render(selector, path=None):
+def render(selector, path=None, contributions=None, costs=None):
     """Return offline HTML or write UTF-8 to path. Do not serialize estimator state."""
     s = selector
     a = s.audit_.iloc[0]
@@ -760,6 +760,10 @@ def render(selector, path=None):
         ("generators", "Генераторы", _generation(s)),
     ]
     nav, blocks = [], []
+    if getattr(s, "passport_", pd.DataFrame()).shape[0]:
+        from .card_html import cards
+
+        pages.insert(2, ("cards", "Карточки", cards(s, contributions, costs)))
     for i, (name, title, body) in enumerate(pages):
         active = "true" if not i else "false"
         nav.append(f'<button data-tab="{name}" aria-pressed="{active}">{title}</button>')
@@ -777,7 +781,17 @@ def render(selector, path=None):
     <div><b>{_number(a.gain, True)}</b><span>Прирост к константе</span></div></div></div></header>
     <nav><div>{"".join(nav)}</div></nav><main>{"".join(blocks)}</main>
     <footer>Сохранены агрегаты, имена полей и определения. Формулы могут содержать значения категорий.</footer>
-    <script>{_ACTIONS}</script></body></html>"""
+    <script>{_ACTIONS}
+    const picker=document.getElementById('card-choice');
+    function showCard(i) {{
+      picker.value=String(i);
+      all('[data-card]').forEach(x=>x.hidden=x.dataset.card!==picker.value);
+    }}
+    if(picker) {{
+      picker.addEventListener('change',()=>showCard(picker.value));
+      all('[data-jump]').forEach(b=>b.onclick=()=>{{showCard(b.dataset.jump);picker.focus();picker.scrollIntoView({{block:"center"}});}});
+    }}
+    </script></body></html>"""
     if path is None:
         return content
     output = Path(path)

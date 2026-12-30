@@ -151,6 +151,10 @@ def compete(
     for fold, positions in enumerate(parts, 1):
         history = np.concatenate((screen, tune[: positions[0]]))
         validation = tune[positions]
+        if hasattr(d, "asof"):
+            history = d.asof.training(history, validation)
+            if len(np.unique(d.y[history])) < 2:
+                raise ValueError("Too few mature training classes for tournament")
         report, _, duplicate, _ = discover(history, False, active)
         options = dict(proposals(report, duplicate, limit))
         if active is None:

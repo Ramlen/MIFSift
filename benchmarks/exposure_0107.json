@@ -1,0 +1,34 @@
+{
+  "previously_exposed": "regression_0107.py, first five entries and frozen splits of auto_0106.json, two runs per selector",
+  "first_pass_source_sha256": "290878db10b9fafb2d3f106b74f622e6190d4ca20eed86623a4bea98d7e1d858",
+  "exposure": "Replay after version assignment, interface guards, layout fixes and release-aware categorical encoding. All holdouts already exposed by first pass. Do not treat as new evidence.",
+  "held_out_until_first_freeze": {
+    "digits": "sklearn digits, file order, 8 vs rest, mirror halves in row-major order, 60/20/20",
+    "bike": "UCI hour.csv, cnt above training 80th percentile, no count predictors, 60/20/20, labels +2h",
+    "sphere": "independent U and +/- U, 8 coordinates, 5% positives and independent controls",
+    "transfer": "independent test event per client, same queries and refs for every summary",
+    "errors": "correlated binary candidates, 2 methods x 4 features, 599 event permutations, alpha=.05",
+    "oracle": "iid, n=5000, label-blind disjoint exact pairs, confidence .95"
+  },
+  "model": {
+    "max_iter": 55,
+    "early_stopping": false,
+    "random_state": 871031,
+    "l2_regularization": 1.0
+  },
+  "seed": 871031,
+  "simulations": 120,
+  "bootstrap": 299,
+  "protocol": "First 60% train, middle 20% select depth 2 vs 4 on AP, last 20% audit on frozen model. Paired resampling by 24-hour-sized blocks on Bike and 10-row blocks on digits. Sensitivity intervals, not guaranteed coverage.",
+  "package": "0.10.7",
+  "source_sha256": "a0a512d4023cbfa56995c8d10814b4457dacc5235fa45fa6457c225d26f8682a",
+  "bike_zip": "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401",
+  "script": "1f5c0dbc0974b79c0ae99a363e8227712d536dc01a35fdb6a61cf9969b9a45b8",
+  "python": "3.12.13",
+  "os": "Darwin",
+  "arch": "arm64",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "pandas": "3.0.3",
+  "sklearn": "1.8.0"
+}

@@ -6,13 +6,19 @@ The library includes 39 tabular selectors, feature generation from ordinary colu
 
 **[Documentation](https://ramlen.github.io/MIFSift/)** · [API reference](https://ramlen.github.io/MIFSift/api/) · [Methods](https://ramlen.github.io/MIFSift/methods/) · [Examples and notebook](https://ramlen.github.io/MIFSift/examples/) · [Release notes](https://github.com/Ramlen/MIFSift/releases)
 
+## New in 0.10.7
+
+- [Event time and embeddings](https://github.com/Ramlen/MIFSift/blob/main/docs/ADVANCED.md). Use `as_of_split` for shared chronological splits with label delays, `TemporalFeatures` for visible gaps, `VectorSpec` and `EmbeddingFeatures` for explicit vector spaces, and `HistoricalNeighbors` for frozen reference banks. The [example](https://github.com/Ramlen/MIFSift/blob/main/examples/time_audit.py) runs on synthetic data without downloads.
+- [Evidence and uncertainty](https://github.com/Ramlen/MIFSift/blob/main/docs/EVIDENCE.md). Specify class priors with `prior_information`, randomize whole events with `event_tests`, or evaluate an oracle Brier gap lower bound with `information_loss` under explicit sampling assumptions. Compare achievable low-FPR operating points with a separately calibrated and audited threshold.
+- [Interactive feature cards](https://github.com/Ramlen/MIFSift/blob/main/docs/REVIEW.md). Inspect class histograms, WoE and IV, blockwise MI, AP and PSI, dependencies and optional external contribution intervals. Run `python -m mifsift data.csv --target fraud --output report.html` on a local CSV. The automatic HTML report works with the base installation.
+
 ## Install
 
 ```bash
 python -m pip install -U mifsift
 ```
 
-Requires Python 3.10 or later. The base package uses NumPy, pandas, SciPy, scikit-learn and threadpoolctl. For large inputs, see [early sampling](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/LARGE.md), [streaming](https://ramlen.github.io/MIFSift/guides/streaming/) and [connecting to S3](https://ramlen.github.io/MIFSift/guides/s3/).
+Requires Python 3.10 or later. The base package uses NumPy, pandas, SciPy, scikit-learn and threadpoolctl. For large inputs, see [early sampling](https://github.com/Ramlen/MIFSift/blob/main/docs/LARGE.md), [streaming](https://ramlen.github.io/MIFSift/guides/streaming/) and [connecting to S3](https://ramlen.github.io/MIFSift/guides/s3/).
 
 Use `mifsift[io]` for Parquet and S3, `mifsift[torch]` for accelerated histograms and neural selectors, `mifsift[catboost]` for CatBoost, `mifsift[viz]` for plots and HTML reports, or `mifsift[all]` for all optional integrations.
 
@@ -65,7 +71,7 @@ Since 0.10.5, `generation="auto"` screens individual fields and pairs on earlier
 
 Three cleaning stages check raw inputs, compare each generator's shortlist against existing candidates, then refit a model to test removals from the winning set. Inspect `funnel_` for counts and `generated_cleaning_` for group representatives and reasons.
 
-In 0.10.6, `review="auto"` checks signal across time blocks, compares against shuffled labels and refits models after dropping groups of features. Use `review="report"` for diagnostics without revising the proposal or `"off"` to skip these checks. Inspect `passport_` for sources, distributions and contributions, and `family_loco_` for each comparison. [Reading the report](https://ramlen.github.io/MIFSift/guides/review/) · [Temporal drift experiments](https://ramlen.github.io/MIFSift/guides/drift-0106/)
+Since 0.10.6, `review="auto"` checks signal across time blocks, compares against shuffled labels and refits models after dropping groups of features. Use `review="report"` for diagnostics without revising the proposal or `"off"` to skip these checks. Inspect `passport_` for sources, distributions and contributions, and `family_loco_` for each comparison. [Reading the report](https://ramlen.github.io/MIFSift/guides/review/) · [Temporal drift experiments](https://ramlen.github.io/MIFSift/guides/drift-0106/)
 
 For stricter pipelines, `on_unconfirmed="raise"` stops fitting if the proposal is empty or fails the final audit. The audit compares the whole set to a constant predictor. Individual features may still be noise. Validate the complete pipeline on later data. See the [noise and interaction controls](https://ramlen.github.io/MIFSift/guides/noise-0106/).
 
@@ -75,11 +81,11 @@ Start with `light` for MI, ANOVA, simple formulas and historical features. The d
 
 With event timestamps, `medium` and `heavy` can use distances to earlier observations of each class. For delayed outcomes set `schema={"time": "timestamp", "label_available_at": "known_at"}`. Both observation and label must precede the snapshot boundary. Without an event clock automatic selection skips class geometry. Protect fitted models because they can store class-specific reference points.
 
-All three efforts check the tournament winner for redundant columns before the final audit. Read `redundancy_` for decisions and validation losses. To inspect your own shortlist, use [`dependence_report` and `prune_redundancy`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/REDUNDANCY.md). The first compares predictors without labels. The second refits a model with and without each proposed removal. You can protect existing columns and prioritize information, stability, cost, model contribution or centrality in a group.
+All three efforts check the tournament winner for redundant columns before the final audit. Read `redundancy_` for decisions and validation losses. To inspect your own shortlist, use [`dependence_report` and `prune_redundancy`](https://github.com/Ramlen/MIFSift/blob/main/docs/REDUNDANCY.md). The first compares predictors without labels. The second refits a model with and without each proposed removal. You can protect existing columns and prioritize information, stability, cost, model contribution or centrality in a group.
 
 For a scikit-learn pipeline, use `ms.AutoSelector(effort="medium")`. It preserves the original types, missing values and row index of selected input columns. Apply any required encoders and imputers downstream. Ambiguous event keys require a `schema`. Unconfirmed proposals are returned with a warning and an empty `confirmed_features_` list. The base package includes offline HTML for automatic selection. Protect exported reports and fitted estimators as they can contain category names and recent event history.
 
-[Guide](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/AUTO.md) · [Executable pipeline](https://github.com/Ramlen/MIFSift/blob/v0.10.6/examples/automatic.py) · [Benchmark](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/BENCHMARK_0106.md) · [Large tables](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/SCALE_0106.md)
+[Guide](https://github.com/Ramlen/MIFSift/blob/main/docs/AUTO.md) · [Executable pipeline](https://github.com/Ramlen/MIFSift/blob/main/examples/automatic.py) · [Benchmark](https://github.com/Ramlen/MIFSift/blob/main/docs/BENCHMARK_0107.md) · [Large tables](https://github.com/Ramlen/MIFSift/blob/main/docs/SCALE_0106.md)
 
 ## Clean, generate and compare features
 
@@ -96,7 +102,7 @@ partial = ms.select(train, "fraud", features=["noise"],
 
 [Cleaning](https://ramlen.github.io/MIFSift/guides/cleaning/) identifies empty, constant and exactly matching columns. [Tabular generation](https://ramlen.github.io/MIFSift/guides/tabular/) covers products, ratios, signed transforms and category-specific values. Set `tabular=False` to disable extended input cleaning, row-wise formulas and class geometry. Other generators still participate in shared screening and final validation.
 
-For distances to earlier examples of each class, use `FeatureGenerator(feature_set="all", time="event_time", label_available_at="known_at")` with your timestamp columns. Training uses `fit_transform` with strictly earlier blocks and released labels. Future transforms require times strictly after training. See the [executable example](https://github.com/Ramlen/MIFSift/blob/v0.10.6/examples/tabular.py).
+For distances to earlier examples of each class, use `FeatureGenerator(feature_set="all", time="event_time", label_available_at="known_at")` with your timestamp columns. Training uses `fit_transform` with strictly earlier blocks and released labels. Future transforms require times strictly after training. See the [executable example](https://github.com/Ramlen/MIFSift/blob/main/examples/tabular.py).
 
 Use `partial_pearson` or `partial_spearman` to compare residuals after controlling for background features. Both work with `select` for binary targets and with `dependence_report` or `prune_redundancy` for predictor pairs.
 
@@ -161,7 +167,7 @@ if rules.selected_features_:
 
 For an event log, fit `discover_sequences` on earlier data and use `transform(future, context=past)`. Only strictly earlier events contribute to each history. Pass fitted generators to `select`, `quick_select` or `recommend` via `discovery` on separate data. The search score describes the training sample. Keep an independent test period to measure the final gain. Search runs on CPU with a bounded rule mask cache. No new dependencies are required.
 
-[Complete example](https://github.com/Ramlen/MIFSift/blob/v0.10.6/examples/discovery.py) · [Rule search](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/RULES.md) · [Event patterns and intervals](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/PATTERNS.md) · [Benchmarks against 0.9.1](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/BENCHMARK_0100.md)
+[Complete example](https://github.com/Ramlen/MIFSift/blob/main/examples/discovery.py) · [Rule search](https://github.com/Ramlen/MIFSift/blob/main/docs/RULES.md) · [Event patterns and intervals](https://github.com/Ramlen/MIFSift/blob/main/docs/PATTERNS.md) · [Benchmarks against 0.9.1](https://github.com/Ramlen/MIFSift/blob/main/docs/BENCHMARK_0100.md)
 
 ## Select event windows and categories
 
@@ -207,39 +213,39 @@ The leading feature in this example is `amount__sum__20__by_channel=app__global`
 - `method="mi"` ranks on the data supplied. For binary targets, `method="auto"` screens by MI, compares proposals on a later period and checks one fixed set on a third period. Read `report.attrs["features_to_add"]` and `report.attrs["audit"]`. Only the first period determines the automatic category list.
 - Past outcomes are excluded from ordinary aggregates. `method="transfer_entropy"` conditions on earlier outcomes with an explicit `label_available_at` column or `label_delay`. Only labels released strictly before prediction are eligible.
 
-Use [SequenceSelector](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/reference/API.md#SequenceSelector) to rebuild the chosen columns on later events. In a long table, pass earlier observations explicitly via `transform(future, context=history)`. The same transformer supports aligned arrays without external context.
+Use [SequenceSelector](https://github.com/Ramlen/MIFSift/blob/main/docs/reference/API.md#SequenceSelector) to rebuild the chosen columns on later events. In a long table, pass earlier observations explicitly via `transform(future, context=history)`. The same transformer supports aligned arrays without external context.
 
-[Segment guide](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/SEGMENTS.md) · [Full event example](https://github.com/Ramlen/MIFSift/blob/v0.10.6/examples/segments.py) · [Delayed outcomes](https://github.com/Ramlen/MIFSift/blob/v0.10.6/examples/sequences.py) · [Sequence benchmark](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/BENCHMARK_090.md) · [Segment benchmark](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/BENCHMARK_091.md)
+[Segment guide](https://github.com/Ramlen/MIFSift/blob/main/docs/SEGMENTS.md) · [Full event example](https://github.com/Ramlen/MIFSift/blob/main/examples/segments.py) · [Delayed outcomes](https://github.com/Ramlen/MIFSift/blob/main/examples/sequences.py) · [Sequence benchmark](https://github.com/Ramlen/MIFSift/blob/main/docs/BENCHMARK_090.md) · [Segment benchmark](https://github.com/Ramlen/MIFSift/blob/main/docs/BENCHMARK_091.md)
 
 ## Choose a workflow
 
 | Goal | API |
 |---|---|
-| Generate and select features automatically | [`auto_select`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/AUTO.md) |
-| Limit the cost of shared computations | [`recommend` with a budget](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/COST_SEARCH.md) |
-| Find state transitions and subsequences | [`discover_states`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/STATES.md) |
-| Compute time-aware paths and risk | [`discover_graphs`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/GRAPHS.md) |
-| Get a shortlist for a binary target | [`quick_select`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/QUICK.md) |
-| Rank columns by one or several methods | [`select`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/METHODS.md) |
-| Compare sets against an existing prediction | [`recommend`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/RECOMMEND.md) |
-| Learn features inside a scikit-learn pipeline | [`MIFSiftSelector`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/PIPELINE.md) |
-| Rank aggregates from events and past observations | [`select_sequences`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/SEQUENCES.md) |
+| Generate and select features automatically | [`auto_select`](https://github.com/Ramlen/MIFSift/blob/main/docs/AUTO.md) |
+| Limit the cost of shared computations | [`recommend` with a budget](https://github.com/Ramlen/MIFSift/blob/main/docs/COST_SEARCH.md) |
+| Find state transitions and subsequences | [`discover_states`](https://github.com/Ramlen/MIFSift/blob/main/docs/STATES.md) |
+| Compute time-aware paths and risk | [`discover_graphs`](https://github.com/Ramlen/MIFSift/blob/main/docs/GRAPHS.md) |
+| Get a shortlist for a binary target | [`quick_select`](https://github.com/Ramlen/MIFSift/blob/main/docs/QUICK.md) |
+| Rank columns by one or several methods | [`select`](https://github.com/Ramlen/MIFSift/blob/main/docs/METHODS.md) |
+| Compare sets against an existing prediction | [`recommend`](https://github.com/Ramlen/MIFSift/blob/main/docs/RECOMMEND.md) |
+| Learn features inside a scikit-learn pipeline | [`MIFSiftSelector`](https://github.com/Ramlen/MIFSift/blob/main/docs/PIPELINE.md) |
+| Rank aggregates from events and past observations | [`select_sequences`](https://github.com/Ramlen/MIFSift/blob/main/docs/SEQUENCES.md) |
 
 Use `conditional` to account for existing predictors. Supply independent predictions in `baseline`. The expected scale is a logit unless `baseline_kind="probability"` is set. For multiple classes, start with `select(..., method="mi")`. Include only inputs available at prediction time.
 
 ### Information and model scores
 
-- [Mutual information](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/MULTIVARIATE_MI.md) supports seven normalization choices. The default divides the bias-corrected MI by target entropy, conditional on existing predictors when supplied. For small discrete sets, `unique_mi` scores the information lost by dropping a column. `shapley_mi` averages contributions over feature orders.
-- [Joint effects](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/INTERACTIONS.md) can be missed by single-column screening. `pair_mi` searches pairs, while [`loco` and `masked_mine`](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/WIDE_MI.md) estimate contributions on held-out data using refitted models or a shared neural critic.
-- [Classical selectors](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/CLASSICAL.md) include ANOVA, scikit-learn MI and Extra Trees. Other options include [mRMR](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/MRMR.md), [MINE and MINERVA](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/NEURAL.md), permutation importance and CatBoost. `raw_ap` measures how a single feature ranks observations in either direction. `ap` measures held-out predictive improvement.
-- For a [custom objective](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/BUSINESS_METRICS.md), pass a Python callable in `metric` or in `final_metric` for `recommend`. The callable receives true labels, predicted probabilities and any aligned arrays from `metric_data`. Set `greater_is_better=False` to minimize a cost.
+- [Mutual information](https://github.com/Ramlen/MIFSift/blob/main/docs/MULTIVARIATE_MI.md) supports seven normalization choices. The default divides the bias-corrected MI by target entropy, conditional on existing predictors when supplied. For small discrete sets, `unique_mi` scores the information lost by dropping a column. `shapley_mi` averages contributions over feature orders.
+- [Joint effects](https://github.com/Ramlen/MIFSift/blob/main/docs/INTERACTIONS.md) can be missed by single-column screening. `pair_mi` searches pairs, while [`loco` and `masked_mine`](https://github.com/Ramlen/MIFSift/blob/main/docs/WIDE_MI.md) estimate contributions on held-out data using refitted models or a shared neural critic.
+- [Classical selectors](https://github.com/Ramlen/MIFSift/blob/main/docs/CLASSICAL.md) include ANOVA, scikit-learn MI and Extra Trees. Other options include [mRMR](https://github.com/Ramlen/MIFSift/blob/main/docs/MRMR.md), [MINE and MINERVA](https://github.com/Ramlen/MIFSift/blob/main/docs/NEURAL.md), permutation importance and CatBoost. `raw_ap` measures how a single feature ranks observations in either direction. `ap` measures held-out predictive improvement.
+- For a [custom objective](https://github.com/Ramlen/MIFSift/blob/main/docs/BUSINESS_METRICS.md), pass a Python callable in `metric` or in `final_metric` for `recommend`. The callable receives true labels, predicted probabilities and any aligned arrays from `metric_data`. Set `greater_is_better=False` to minimize a cost.
 
 ### Inference and reporting
 
-Set `p_value=True` for tests, adjusted p-values and intervals. Filtering by adjusted p-value requires `filter_by_q=True` separately. Screening tests refer to individual scores. For overlapping histories, row-based uncertainty estimates are exploratory. [Statistical assumptions](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/INFERENCE.md)
+Set `p_value=True` for tests, adjusted p-values and intervals. Filtering by adjusted p-value requires `filter_by_q=True` separately. Screening tests refer to individual scores. For overlapping histories, row-based uncertainty estimates are exploratory. [Statistical assumptions](https://github.com/Ramlen/MIFSift/blob/main/docs/INFERENCE.md)
 
-Optional [category encoders](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/CATEGORIES.md) use training-fold information. [Plots and reports](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/VISUALIZATION.md) support PNG, SVG and standalone HTML. Category names are visible by default. Set `mask_categories=True` before sharing sensitive profiles.
+Optional [category encoders](https://github.com/Ramlen/MIFSift/blob/main/docs/CATEGORIES.md) use training-fold information. [Plots and reports](https://github.com/Ramlen/MIFSift/blob/main/docs/VISUALIZATION.md) support PNG, SVG and standalone HTML. Category names are visible by default. Set `mask_categories=True` before sharing sensitive profiles.
 
 `device="auto"` uses supported accelerators when available. Sorting histories, matching segments and computing aggregates run on the CPU. Device support for subsequent scoring depends on the method.
 
-The source distribution includes the Russian user guide, method definitions, worked examples, benchmarks and tests. [Validation](https://github.com/Ramlen/MIFSift/blob/v0.10.6/docs/VALIDATION.md) · [MIT license](https://github.com/Ramlen/MIFSift/blob/v0.10.6/LICENSE)
+The source distribution includes the Russian user guide, method definitions, worked examples, benchmarks and tests. [Validation](https://github.com/Ramlen/MIFSift/blob/main/docs/VALIDATION.md) · [MIT license](https://github.com/Ramlen/MIFSift/blob/main/LICENSE)

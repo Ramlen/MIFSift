@@ -66,7 +66,7 @@ def test_file_and_inline_agree_and_strip_non_report_data(tmp_path, monkeypatch):
     checked = _Audit()
     checked.feed(page)
     assert checked.scripts == 1
-    assert checked.pages == checked.tabs == ["result", "stages", "features", "generators"]
+    assert checked.pages == checked.tabs == ["result", "stages", "cards", "features", "generators"]
     assert "Набор подтверждён" in page and "Возможная копия цели" in page
     assert "Базовые табличные формулы" in page
     disabled = ms.auto_select(frame, "y", effort="light", tabular=False)

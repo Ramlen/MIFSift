@@ -10,6 +10,8 @@
 
 В автономном HTML откройте `#streaming` или `#s3`. Пример потоковой обработки использует временные файлы CSV. В разделе S3 показана функция для своего хранилища. Проверка справочника запускает её с имитацией ответов S3, поэтому облачные учётные данные не требуются.
 
+[Единые отсечки](API.md#as_of_split) · [Интервалы](API.md#TemporalFeatures) · [Эмбеддинги](API.md#EmbeddingFeatures) · [Соседи](API.md#HistoricalNeighbors) · [Целевые доли](API.md#prior_information) · [Перестановки событий](API.md#event_tests) · [Потеря информации](API.md#information_loss) · [Малый FPR](API.md#low_fpr)
+
 [Ресурсы процесса](API.md#resource_info)
 
 [Автоматический отбор](API.md#auto_select) · [Pipeline](API.md#AutoSelector) · [Состояния](API.md#discover_states) · [Графы](API.md#discover_graphs) · [Стоимость](../COST_SEARCH.md)

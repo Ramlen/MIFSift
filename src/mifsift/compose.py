@@ -1,0 +1,131 @@
+"""Join explicitly typed, target-free feature builders before automatic selection."""
+
+from itertools import tee
+
+import numpy as np
+import pandas as pd
+from sklearn.base import clone
+
+from .auto import AutoSelector, _labelled
+from .data import _names
+from .intervals import TemporalFeatures
+from .vectors import EmbeddingFeatures
+
+
+def _columns(b):
+    if isinstance(b, TemporalFeatures):
+        return [
+            v
+            for v in (
+                b.entity,
+                b.time,
+                b.decision_time,
+                b.available_at,
+                b.event_type,
+                b.event_id,
+                b.version,
+            )
+            if v is not None
+        ]
+    keys = list(b.specs)
+    for spec in b.specs.values():
+        keys.extend([spec.version_column, spec.available_at, spec.encoder_at])
+    return [v for v in [*keys, b.time, b.entity] if v is not None]
+
+
+def _combine(frame, names, extra):
+    table = pd.concat([frame[list(names)], *extra], axis=1)
+    if not table.columns.is_unique:
+        raise ValueError("Duplicate column names across builders")
+    return table
+
+
+def build(op, X, y, training=False):
+    if not isinstance(X, pd.DataFrame) or not op.builders:
+        raise ValueError("Explicit feature builders require a DataFrame and nonempty list")
+    frame, target, removed = _labelled(X, y)
+    opts = dict(op.schema or {})
+    if (
+        set(opts) - {"mode", "time", "label_available_at", "features"}
+        or opts.get("mode", "table") != "table"
+    ):
+        raise ValueError(
+            "Use only time, label_available_at and scalar features with explicit builders"
+        )
+    builders = [clone(b) for b in op.builders]
+    if not all(isinstance(b, (TemporalFeatures, EmbeddingFeatures)) for b in builders):
+        raise ValueError(
+            "Only target-free TemporalFeatures and EmbeddingFeatures can be automatic builders"
+        )
+    time = opts.get("time")
+    for builder in builders:
+        key = getattr(builder, "decision_time", None) or builder.time
+        if key and time and key != time:
+            raise ValueError("Use the same decision time for all builders")
+        time = key or time
+    if op.split is not None:
+        op.split._check(frame)
+        if time and time != op.split.date_key:
+            raise ValueError("Decision time differs from AsOfSplit")
+        time = op.split.date_key
+    if time:
+        opts["time"] = time
+    opts["mode"] = "table"
+    inputs = _names(opts.pop("features", None))
+    meta = [c for c in (time, opts.get("label_available_at")) if c is not None]
+    if op.split is not None:
+        meta.extend(op.split.metadata)
+    if set(inputs).intersection(meta):
+        raise ValueError("Time and split metadata cannot be input features")
+    values = [b.fit_transform(frame) for b in builders]
+    built = [c for v in values for c in v]
+    if set(built).intersection(frame):
+        raise ValueError("Builder output overlaps input")
+    opts["features"] = (
+        [c for c in built if c.startswith("pair__")]
+        + inputs
+        + [c for c in built if not c.startswith("pair__")]
+    )
+    table = _combine(frame, dict.fromkeys(inputs + meta), values)
+    inner = AutoSelector(**{**op.get_params(deep=False), "schema": opts, "builders": None})
+    inner.fit(table, target)
+    transform = inner.transform(table) if training else None
+    for name in vars(inner):
+        if name.endswith("_"):
+            setattr(op, name, getattr(inner, name))
+    op.builders_ = builders
+    op._inner_ = inner
+    op._extra_ = inputs
+    op._removed_ = removed
+    op.n_features_in_ = frame.shape[1]
+    op.feature_names_in_ = frame.columns.to_numpy()
+    required = set(inputs)
+    for b, v in zip(builders, values):
+        required.update(_columns(b))
+        for i, row in op.passport_.iterrows():
+            if row.feature in v:
+                op.passport_.at[i, "sources"] = tuple(dict.fromkeys(_columns(b)))
+                op.passport_.at[i, "formula"] = row.feature
+                op.passport_.at[i, "family"] = type(b).__name__
+                op.passport_.at[i, "family_seconds"] = np.nan
+    op.required_features_ = [c for c in frame if c in required]
+    return transform
+
+
+def apply(op, X, size):
+    if type(size) is not int or size < 1:
+        raise ValueError("Invalid batch size")
+
+    def batches():
+        for item in [X] if isinstance(X, pd.DataFrame) else X:
+            for start in range(0, len(item), size):
+                yield item.iloc[start : start + size]
+
+    raw, *streams = tee(batches(), len(op.builders_) + 1)
+    outputs = [b.transform_batches(chunks) for b, chunks in zip(op.builders_, streams)]
+
+    def frames():
+        for frame in raw:
+            yield _combine(frame, op._extra_, [next(stream) for stream in outputs])
+
+    yield from op._inner_.transform_batches(frames(), batch_size=size)

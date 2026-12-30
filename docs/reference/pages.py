@@ -4,6 +4,7 @@ import inspect
 from dataclasses import dataclass, fields
 from textwrap import fill
 
+import advanced
 import automatic
 import catalog
 import file_io
@@ -32,6 +33,7 @@ API = {
     **generation.API,
     **intelligence.API,
     **automatic.API,
+    **advanced.API,
 }
 ARGS = {
     **PARAMS,
@@ -41,6 +43,7 @@ ARGS = {
     **generation.PARAMS,
     **intelligence.PARAMS,
     **automatic.PARAMS,
+    **advanced.PARAMS,
 }
 ENTRY = "Начало работы"
 CALLS = "Функции"

@@ -9,6 +9,7 @@ import numpy as np
 from scipy.special import expit
 from sklearn.model_selection import StratifiedGroupKFold, train_test_split
 
+from .asof import subset_encoding
 from .data import _indices
 from .devices import cat_device, describe
 from .inference import adjusted
@@ -149,6 +150,7 @@ class Evaluator:
         # are never passed to a transformer or a fitted candidate model.
         cols = list(names) if self.offset is not None else self.source.given + list(names)
         d = copy(self.source)
+        subset_encoding(self.source, d, self.rows)
         d.n = len(self.rows)
         d.y = self.source.y[self.rows]
         d.groups = None if self.source.groups is None else self.source.groups[self.rows]

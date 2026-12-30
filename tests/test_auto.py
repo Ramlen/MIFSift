@@ -45,6 +45,8 @@ def test_estimator_contract_and_pipeline():
         generation="auto",
         on_unconfirmed="warn",
         review="auto",
+        split=None,
+        builders=None,
     )
     legacy = clone(fresh)
     del legacy.tabular

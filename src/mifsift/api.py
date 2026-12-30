@@ -185,6 +185,7 @@ def select(
     config: Config | None = None,
     discovery=None,
     context=None,
+    split=None,
 ) -> pd.DataFrame:
     """Rank classification features. See README for the score definitions and examples.
 
@@ -228,6 +229,19 @@ def select(
     Returns: long DataFrame with one row per method/candidate unless selected_only=True.
     """
     data, features, event_times = replay(data, target, features, discovery, context)
+    if split is not None:
+        from .asof import AsOfSplit, split_features, take_screen
+
+        if not isinstance(split, AsOfSplit) or not isinstance(cv, int):
+            raise ValueError("Supply as_of_split and integer cv for direct screen scores")
+        if event_times:
+            raise ValueError("Materialize historical features before direct screening with a split")
+        features = split_features(split, data, features, conditional, target, baseline, groups)
+        target, baseline, groups = [take_screen(split, data, v) for v in (target, baseline, groups)]
+        if metric_data is not None:
+            metric_data = {k: take_screen(split, data, v) for k, v in metric_data.items()}
+        data = data.iloc[split[0]]
+        cv = split.cv(n_splits=cv)
     aliases = {
         "apr": "ap",
         "cramers_v": "chi2",
@@ -293,6 +307,8 @@ def select(
         metric_data=metric_data,
         greater_is_better=greater_is_better,
     )
+    if split is not None:
+        d.temporal = True
     if event_times:
         d.temporal = True
         d.event_times = tuple(event_times.values())
@@ -483,6 +499,8 @@ def select(
         "classes": d.k,
         "prevalence": d.prevalence,
     }
+    if split is not None:
+        shown.attrs["coverage"] = split.report.to_dict("records")
     return shown
 
 

@@ -304,6 +304,7 @@ class Data:
         metric_data=None,
         greater_is_better=True,
         _sample=None,
+        _plan=None,
     ):
         if not isinstance(data, pd.DataFrame):
             if hasattr(data, "to_pandas"):
@@ -344,6 +345,19 @@ class Data:
                     _sample.rows,
                     baseline_kind=baseline_kind if name == "baseline" else None,
                 )
+            if name == "target" and _plan is not None:
+                # A row outside the supervised parts can still carry visible event history.
+                if isinstance(value, pd.Series) and not value.index.equals(data.index):
+                    raise ValueError("Check target index alignment")
+                v = np.asarray(value)
+                if v.shape != (len(data),):
+                    raise ValueError("Invalid target shape")
+                mask = np.zeros(len(data), bool)
+                for ix in _plan:
+                    mask[ix] = True
+                if pd.isna(v[mask]).any():
+                    raise ValueError("Missing mature target")
+                return pd.Series(v).where(mask).to_numpy()
             return _vector(value, data, name)
 
         y = input_vector(target, "target")
@@ -359,11 +373,14 @@ class Data:
                 raise ValueError("positive_label must be a known label of a binary target")
             if self.labels[0] == positive_label:
                 self.labels = self.labels[::-1]
-                self.y = 1 - self.y
+                self.y = np.where(self.y < 0, -1, 1 - self.y)
         self.y = self.y.astype(np.int32, copy=False)
         if self.groups is not None:
             self.groups = pd.factorize(self.groups)[0]
         self.event_times = ()
+        from .asof import encoding_view
+
+        self.encoding_view = encoding_view(cv, _plan, self.n)
         self.cv, self.base_model, self.base_margin = cv, None, None
         if baseline_kind not in ("logit", "probability"):
             raise ValueError("baseline_kind must be logit or probability")

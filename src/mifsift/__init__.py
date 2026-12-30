@@ -1,13 +1,21 @@
 """MIFSift – conditional feature selection for classification."""
 
 from .api import METHODS, select
+from .asof import as_of_split
 from .auto import AutoSelector, auto_select
+from .cards import audit_contributions, transform_cost
+from .certificate import information_loss
 from .cleaning import clean_features
 from .data import Config
 from .devices import device_info
+from .event_tests import event_tests
 from .graphs import GraphSelector, discover_graphs
+from .intervals import TemporalFeatures
 from .knockoffs import gaussian_knockoffs
+from .neighbors import HistoricalNeighbors, nearest_positive_tail
+from .operating import audit_cutoff, calibrate_cutoff, low_fpr
 from .patterns import PatternSelector, discover_sequences
+from .prior import prior_information
 from .pruning import dependence_report, prune_redundancy
 from .quick import quick_select
 from .recommend import Recommendation, recommend
@@ -20,25 +28,34 @@ from .states import StateSelector, discover_states
 from .stream import select_stream
 from .tabular import FeatureGenerator, generate_features
 from .temporal import UnconfirmedSelectionWarning
+from .vectors import EmbeddingFeatures, VectorSpec
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.10.6"
+__version__ = "0.10.7"
 __all__ = [
     "METHODS",
     "AutoSelector",
     "BatchSource",
     "Config",
+    "EmbeddingFeatures",
     "FeatureGenerator",
     "FeatureReport",
     "GraphSelector",
+    "HistoricalNeighbors",
     "MIFSiftSelector",
     "PatternSelector",
     "Recommendation",
     "RuleSelector",
     "SequenceSelector",
     "StateSelector",
+    "TemporalFeatures",
     "UnconfirmedSelectionWarning",
+    "VectorSpec",
+    "as_of_split",
+    "audit_contributions",
+    "audit_cutoff",
     "auto_select",
+    "calibrate_cutoff",
     "clean_features",
     "dependence_report",
     "device_info",
@@ -46,8 +63,13 @@ __all__ = [
     "discover_rules",
     "discover_sequences",
     "discover_states",
+    "event_tests",
     "gaussian_knockoffs",
     "generate_features",
+    "information_loss",
+    "low_fpr",
+    "nearest_positive_tail",
+    "prior_information",
     "prune_redundancy",
     "quick_select",
     "recommend",
@@ -55,5 +77,6 @@ __all__ = [
     "select",
     "select_sequences",
     "select_stream",
+    "transform_cost",
     "visualize",
 ]

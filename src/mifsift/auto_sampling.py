@@ -295,11 +295,28 @@ def _journal(df, shape, cap, memory, y):
     )
 
 
-def plan(df, y, schema, memory, effort):
+def plan(df, y, schema, memory, effort, split=None):
     if memory < 12 * 3200:
         raise MemoryError("Automatic working set too wide. Narrow schema['features']")
     n = len(df)
     cap = min(96000, memory // 3200)
+    if split is not None:
+        from .asof import AsOfSplit
+        from .data import _names
+
+        if not isinstance(split, AsOfSplit):
+            raise ValueError("Use as_of_split for an explicit AutoSelector split")
+        split._check(df)
+        schema = dict(schema or {})
+        for field, key in (("time", split.date_key), ("label_available_at", split.label_key)):
+            if schema.get(field, key) != key:
+                raise ValueError("Use the same time and label availability as AsOfSplit")
+            if key is not None:
+                schema[field] = key
+        extras = set(split.metadata) - {split.date_key, split.label_key, schema.get("entity")}
+        schema["ignore"] = list(
+            dict.fromkeys(_names(schema.get("ignore")) + [c for c in df if c in extras])
+        )
     shape = roles(df.iloc[:cap], schema)
     arrays = shape["sequences"] + shape["symbols"]
     cost = 3200 + min(7, len(arrays)) * 1100 + 24 * min(40, len(shape["features"]))
@@ -307,7 +324,24 @@ def plan(df, y, schema, memory, effort):
     cap = min(cap, memory // cost)
     if cap < 12:
         raise MemoryError("Automatic working set too wide. Narrow schema['features']")
-    if n <= cap:
+    if split is not None:
+        if n > cap:
+            raise MemoryError(
+                "Explicit split exceeds the bounded working window. Supply a smaller window."
+            )
+        if shape["label_available_at"] != split.label_key:
+            raise ValueError("Specify the label_available_at column in as_of_split")
+        if shape["entity"] is not None and not split.visible.all():
+            raise ValueError("Use TemporalFeatures to handle late events")
+        a, b = len(split[0]), len(split[0]) + len(split[1])
+        cutoff = int(split[1][0])
+        rows = np.concatenate(split.parts)
+        if a < 2:
+            raise ValueError("Insufficient mature training rows")
+        sample = Sample(
+            df, shape, rows, a, b, cutoff, np.arange(n), cutoff, "full", gaps=n - len(rows)
+        )
+    elif n <= cap:
         rows, a, b, cutoff = periods(df, shape)
         sample = Sample(df, shape, rows, a, b, cutoff, np.arange(n), cutoff, "full")
     elif shape["time"] is not None:

@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .api import _display, select
+from .asof import AsOfSplit, split_features
 from .consensus import FAMILY, aggregate, annotate
 from .cost_search import CostModel, cost_search
 from .data import Config, Data
@@ -388,6 +389,7 @@ def recommend(
         if not columns or len(columns) != len(set(columns)):
             raise ValueError("columns must contain unique output names")
     guard_table("recommend", data, 32)
+    features = split_features(split, data, features, conditional, target, baseline, groups)
     d = Data(
         data,
         target,
@@ -403,6 +405,7 @@ def recommend(
         random_state,
         config or Config(),
         defer_object_types=True,
+        _plan=split if isinstance(split, AsOfSplit) else None,
         metric_data=metric_data,
         greater_is_better=greater_is_better,
     )
@@ -445,6 +448,10 @@ def recommend(
     elif not isinstance(method, str):
         method = tuple(method)
     d.temporal = mode(d, split, chronological)
+    if isinstance(split, AsOfSplit):
+        if not d.temporal or not isinstance(cv, int):
+            raise ValueError("AsOfSplit requires chronological mode and an integer cv")
+        d.asof = split
     parts = partitions(d, split)
     if event_times:
         validate_periods(event_times, parts)
@@ -550,7 +557,11 @@ def _run(
             categorical=d.cats.intersection(cols),
             positive_label=d.labels[1],
             baseline=None if margin is None else margin[rows],
-            cv=ForwardCV(d.cv) if d.temporal else d.cv,
+            cv=d.asof.cv(rows, d.cv)
+            if hasattr(d, "asof")
+            else ForwardCV(d.cv)
+            if d.temporal
+            else d.cv,
             groups=None if d.groups is None else d.groups[rows],
             device=d.device,
             top_k=None
@@ -683,6 +694,13 @@ def _run(
         quick=screen_hook is not None,
     )
     row.update(n_screen=len(screen), n_tune=len(tune), n_subsets_evaluated=fits)
+    if hasattr(d, "asof"):
+        row.update(
+            {
+                name + "_coverage": float(rate)
+                for name, rate in zip(d.asof.report.stage, d.asof.report.coverage)
+            }
+        )
     row.update(
         strategy=strategy,
         winner=winner,

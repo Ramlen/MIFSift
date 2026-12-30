@@ -7,6 +7,7 @@ from copy import copy
 import numpy as np
 import pandas as pd
 
+from .asof import subset_encoding
 from .metrics import evaluate
 
 
@@ -21,6 +22,34 @@ def _ids(series, tr):
 def _past(values, keys):
     # The current row is excluded even for the first observation of a category.
     return pd.Series(values).groupby(keys, sort=False).cumsum().to_numpy() - values
+
+
+def _released_prefix(d, tr, ids, out, targets, frequency, prior, weight):
+    """Stable merge of decisions before same-time releases, reindexed to fit rows."""
+    plan, absolute = d.encoding_view
+    ix = absolute[tr]
+    t = plan.clock[ix]
+    release = t if frequency else plan.released[ix]
+    n = len(ix)
+    order = np.argsort(np.r_[t, release], kind="stable")
+    arrivals = (order >= n).astype(np.int64)
+    keys = ids[order % n]
+    pos = np.empty(n, dtype=np.intp)
+    ask = order < n
+    pos[order[ask]] = np.flatnonzero(ask)
+    counts = _past(arrivals, keys)[pos]
+    total = arrivals.cumsum()[pos]
+    if frequency:
+        out[tr, 0] = counts / np.maximum(total, 1)
+    else:
+        for j, k in enumerate(targets):
+            hits = arrivals * (d.y[tr[order % n]] == k)
+            previous = _past(hits, keys)[pos]
+            history = (
+                (hits.cumsum()[pos] + prior) / (total + 1) if d.cfg.cat_prior is None else prior
+            )
+            out[tr, j] = (previous + weight * history) / (counts + weight)
+    return out, [False] * out.shape[1]
 
 
 def ordered(d, col, tr, *, frequency=False):
@@ -45,6 +74,8 @@ def ordered(d, col, tr, *, frequency=False):
             prior_fit = (labels.sum() + prior) / (len(tr) + 1) if cfg.cat_prior is None else prior
             out[:, j] = ((hits + weight * prior_fit) / (counts + weight))[codes]
 
+    if d.encoding_view is not None:
+        return _released_prefix(d, tr, train_ids, out, targets, frequency, prior, weight)
     out[tr] = 0
     rng = np.random.default_rng(d.seed)
     repeats = 1 if cfg.cat_order == "time" else cfg.cat_permutations
@@ -83,18 +114,29 @@ def _pilot(d, tr, col):
     """A bounded inner validation set wholly inside this outer training fold."""
     cfg = d.cfg
     rng = np.random.default_rng(d.seed)
-    if cfg.cat_order == "time":
+    if cfg.cat_order == "time" or d.encoding_view is not None:
         rows = tr[-cfg.cat_pilot_size :]
     else:
         rows = rng.choice(tr, min(len(tr), cfg.cat_pilot_size), replace=False)
     boundary = 3 * len(rows) // 4
     a, b = np.arange(boundary), np.arange(boundary, len(rows))
+    if d.encoding_view is not None:
+        plan, absolute = d.encoding_view
+        positions = absolute[rows]
+        if len(positions) < 2:
+            return None
+        ticks = plan.clock[positions]
+        boundary = int(np.searchsorted(ticks, ticks[boundary]))
+        b = np.arange(boundary, len(rows))
+        fit = plan.training(positions[:boundary], positions[b], "cat_pilot")
+        a = np.searchsorted(positions, fit)
     if d.groups is not None:
         a = a[~np.isin(d.groups[rows[a]], d.groups[rows[b]])]
     if any(len(np.unique(d.y[rows[idx]])) < d.k for idx in (a, b)):
         return None
     inner = copy(d)
     inner.frame = d.frame[[col]].iloc[rows]
+    subset_encoding(d, inner, rows)
     inner.y = d.y[rows]
     if callable(cfg.cat_metric):
         inner.metric_data = {k: v[rows] for k, v in d.metric_data.items()}

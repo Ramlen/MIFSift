@@ -140,7 +140,7 @@ def label_inputs(
         released = _release(events, aware, None if available is None else frame[available], delay)
         if not te:
             return events, released, None
-        lagged = _long_lags(frame[entity], events, released, d.y, lags)
+        lagged = _long_lags(frame[entity], events, np.where(d.y < 0, _NAT, released), d.y, lags)
     if not np.isfinite(lagged).any():
         raise ValueError("No previous labels were available before prediction")
     return events, released, lagged

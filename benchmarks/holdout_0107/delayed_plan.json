@@ -1,0 +1,27 @@
+{
+  "seeds": [
+    127031,
+    127033,
+    127037,
+    127039,
+    127043,
+    127051
+  ],
+  "n": 4800,
+  "repeats": 3,
+  "target": "Bernoulli(.11 for c in 0..4, .008 otherwise)",
+  "delay": "independent 0..59 minutes",
+  "methods": [
+    "mi",
+    "tree"
+  ],
+  "top_k": 1,
+  "config": "cat_encoding=auto",
+  "model": "boost",
+  "split": "as_of_split default 60/20/20",
+  "exposure": "held out before the final categorical pilot fix was frozen",
+  "endpoint": "chosen feature and pre-audit selection scores invariant to flipping outer audit labels",
+  "script": "26c4e341fe8047a4195e541c18104d170d4372cac00e90de18bf8b13d7b00121",
+  "package_sha256": "a0a512d4023cbfa56995c8d10814b4457dacc5235fa45fa6457c225d26f8682a",
+  "version": "0.10.7"
+}

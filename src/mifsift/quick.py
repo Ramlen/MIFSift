@@ -134,6 +134,14 @@ def quick_select(
         conditioning="risk" if baseline is not None else "auto",
     )
     sample = None
+    from .asof import AsOfSplit, split_features
+
+    if isinstance(split, AsOfSplit):
+        if not chronological:
+            raise ValueError("AsOfSplit requires chronological=True")
+        features = split_features(split, data, features, conditional, target, baseline, groups)
+        if max_rows is not None and sum(map(len, split)) > max_rows:
+            raise ValueError("Set max_rows=None or supply an explicitly smaller AsOfSplit")
     if (
         chronological
         and split is None
@@ -159,6 +167,7 @@ def quick_select(
         random_state,
         cfg,
         defer_object_types=True,
+        _plan=split if isinstance(split, AsOfSplit) else None,
         metric_data=metric_data,
         greater_is_better=greater_is_better,
         _sample=sample,
@@ -170,6 +179,8 @@ def quick_select(
         )
     # Honor time even when every predictor is numeric.
     d.temporal = bool(chronological)
+    if isinstance(split, AsOfSplit):
+        d.asof = split
     if len(d.given) > 1 and baseline is None:
         d.cfg = replace(d.cfg, conditioning="risk")
     original_n = d.n if sample is None else len(data)
@@ -186,7 +197,7 @@ def quick_select(
         )
     screen = parts[0] if sample is None else sample.screen
     # Materialize the sample once, before model prediction or any column transformation.
-    if sample is None and sum(map(len, parts)) < original_n:
+    if sample is None and not isinstance(split, AsOfSplit) and sum(map(len, parts)) < original_n:
         rows = np.concatenate(parts)
         # Select only requested columns. Reuse the sampled index for all columns.
         d.frame = d.subset_frame(rows, d.features + d.given)

@@ -1,0 +1,80 @@
+[
+  {
+    "seed": 127031,
+    "eligible": [
+      2798,
+      875,
+      960
+    ],
+    "unchanged": true,
+    "first": "category",
+    "ap": 0.13714626826195242,
+    "prevalence": 0.03333333333333333,
+    "purged_per_pilot": 95
+  },
+  {
+    "seed": 127033,
+    "eligible": [
+      2788,
+      868,
+      960
+    ],
+    "unchanged": true,
+    "first": "category",
+    "ap": 0.10634389529730792,
+    "prevalence": 0.03125,
+    "purged_per_pilot": 94
+  },
+  {
+    "seed": 127037,
+    "eligible": [
+      2796,
+      866,
+      960
+    ],
+    "unchanged": true,
+    "first": "category",
+    "ap": 0.11827349707395593,
+    "prevalence": 0.023958333333333335,
+    "purged_per_pilot": 94
+  },
+  {
+    "seed": 127039,
+    "eligible": [
+      2795,
+      869,
+      960
+    ],
+    "unchanged": true,
+    "first": "category",
+    "ap": 0.08690344582885844,
+    "prevalence": 0.027083333333333334,
+    "purged_per_pilot": 84
+  },
+  {
+    "seed": 127043,
+    "eligible": [
+      2796,
+      873,
+      960
+    ],
+    "unchanged": true,
+    "first": "category",
+    "ap": 0.09788742860529759,
+    "prevalence": 0.021875,
+    "purged_per_pilot": 95
+  },
+  {
+    "seed": 127051,
+    "eligible": [
+      2789,
+      877,
+      960
+    ],
+    "unchanged": true,
+    "first": "category",
+    "ap": 0.10726853671534381,
+    "prevalence": 0.023958333333333335,
+    "purged_per_pilot": 88
+  }
+]

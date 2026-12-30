@@ -164,6 +164,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     generation = "always"
     on_unconfirmed = "warn"
     review = "off"
+    split = None
+    builders = None
 
     def __init__(
         self,
@@ -174,6 +176,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         generation="auto",
         on_unconfirmed="warn",
         review="auto",
+        split=None,
+        builders=None,
     ):
         self.effort = effort
         self.schema = schema
@@ -181,6 +185,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.generation = generation
         self.on_unconfirmed = on_unconfirmed
         self.review = review
+        self.split = split
+        self.builders = builders
 
     def __sklearn_is_fitted__(self):
         return hasattr(self, "audit_")
@@ -200,6 +206,11 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             raise ValueError("on_unconfirmed must be warn or raise")
         if not isinstance(self.review, str) or self.review not in ("auto", "report", "off"):
             raise ValueError("review must be auto, report or off")
+        if self.builders is not None:
+            from .compose import build
+
+            build(self, X, y)
+            return self
         if isinstance(X, BatchSource):
             with staged(X) as (frame, size):
                 self._fit_frame(frame, y)
@@ -212,7 +223,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         full, target, removed = _labelled(X, y)
         memory = memory_limit()
         resources = automatic_resources(len(full) * len(full.columns))
-        sample, labels, classes = plan(full, target, self.schema, memory, self.effort)
+        sample, labels, classes = plan(full, target, self.schema, memory, self.effort, self.split)
         frame, schema, rows = sample.frame, sample.schema, sample.rows
         a, b, cutoff = sample.a, sample.b, sample.cutoff
         thread_count = worker_count(resources, len(rows) * len(frame.columns))
@@ -589,6 +600,9 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.passport_ = passports(
             self, search, screening, origins, operators, generation, steps, initial, proposed
         )
+        from .cards import profiles
+
+        profiles(self, search, clock, release)
         self.input_groups_ = pd.DataFrame(
             screening.planning,
             columns=["stage", "feature", "representative", "method", "strength", "deferred"],
@@ -682,6 +696,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             ],
             unknown_class_rows=int(np.count_nonzero(labels < 0)),
         )
+        if self.split is not None:
+            self.split_report_ = self.split.report.copy()
         observed = len(rows)
         scanned = observed
         if not self.horizons_.empty:
@@ -700,12 +716,22 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.conclusion_ = f"{checked.iloc[0].decision}: {len(chosen)} features, {checked.iloc[0].metric} gain {checked.iloc[0].gain:+.5g}"
         return self
 
-    def to_html(self, path=None):
+    def fit_transform(self, X, y=None, **fit_params):
+        if self.builders is None or fit_params:
+            return super().fit_transform(X, y, **fit_params)
+        for key in list(vars(self)):
+            if key.endswith("_"):
+                delattr(self, key)
+        from .compose import build
+
+        return build(self, X, y, training=True)
+
+    def to_html(self, path=None, *, contributions=None, costs=None):
         """Return a standalone selection report or save it to path."""
         check_is_fitted(self, "audit_")
         from .auto_report import render
 
-        return render(self, path)
+        return render(self, path, contributions, costs)
 
     def get_feature_names_out(self, input_features=None):
         check_is_fitted(self, "selected_features_")
@@ -753,6 +779,15 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         from .auto_history import replay
 
         check_is_fitted(self, "selected_features_")
+        if hasattr(self, "builders_"):
+            from .compose import apply
+
+            if context is not None or checkpoint is not None or resume:
+                raise ValueError(
+                    "Explicit builders use their own immutable initial history. Use a single iterator without checkpoint."
+                )
+            yield from apply(self, X, batch_size)
+            return
         yield from replay(self, X, context, batch_size, memory_limit(), checkpoint, resume)
 
     def checkpoint_status(self, path):
@@ -765,6 +800,13 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     def transform(self, X, *, context=None):
         """Apply frozen formulas without refitting, preserving raw types, missingness and index."""
         check_is_fitted(self, "selected_features_")
+        if hasattr(self, "builders_"):
+            parts = list(self.transform_batches(X, context=context))
+            return (
+                pd.concat(parts)
+                if parts
+                else pd.DataFrame(index=X.index, columns=self.selected_features_)
+            )
         df = self._input(X)
         if set(self._raw_) - set(df):
             raise ValueError("Missing required input columns")
@@ -794,6 +836,8 @@ def auto_select(
     generation="auto",
     on_unconfirmed="warn",
     review="auto",
+    split=None,
+    builders=None,
 ):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
     return AutoSelector(
@@ -803,4 +847,6 @@ def auto_select(
         generation=generation,
         on_unconfirmed=on_unconfirmed,
         review=review,
+        split=split,
+        builders=builders,
     ).fit(data, target)
