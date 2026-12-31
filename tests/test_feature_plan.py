@@ -178,7 +178,19 @@ def test_cli_learn_then_replay(tmp_path, monkeypatch, capsys):
     assert len(pd.read_csv(out)) == len(x)
 
 
-@pytest.mark.parametrize("csv_text", ["a,b\n1,2\n3,4\n5,bad\n", "a,b,a\n1,2,3\n", "b,c\n2,3\n"])
+@pytest.mark.parametrize(
+    "csv_text",
+    [
+        "a,b\n1,2\n3,4\n5,bad\n",
+        "a,b,a\n1,2,3\n",
+        "b,c\n2,3\n",
+        "a,b\n0,1,2\n3,4,5\n",
+        "a,b,ignored\n1,2,3\n2,3\n",
+        "a,b\n1,2\n3,4\n5,6,7\n",
+        'a,b\n1,2\n3,"4\n',
+        "a,b\n1,2\n3,4\x00\n",
+    ],
+)
 def test_failed_csv_replay_leaves_no_output(tmp_path, monkeypatch, csv_text):
     path = tmp_path / "plan.json"
     path.write_text(json.dumps(_example()))

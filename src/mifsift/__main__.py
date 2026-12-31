@@ -10,21 +10,13 @@ import pandas as pd
 
 from . import FeaturePlan, OperatingPolicy, __version__, auto_select
 from .asof import as_of_split
-
-
-def _validate_header(path):
-    # Read the first row as data, before pandas can rename duplicate headers.
-    # Use the same CSV and compression inference as on the actual input.
-    names = pd.read_csv(path, header=None, nrows=1, na_filter=False, dtype=str).iloc[0].tolist()
-    if not names or len(set(names)) != len(names) or not all(names):
-        raise ValueError("Expected unique, nonempty CSV column names")
+from .csv_check import checked_csv
 
 
 def _apply(args):
     plan = FeaturePlan.load(args.apply_plan)
     if any(type(c) is not str for c in plan.required_features_):
         raise ValueError("CSV replay requires named string columns")
-    _validate_header(args.csv)
     dtypes = {
         row.name: "string" if row.kind == "text" else "boolean"
         for row in plan.input_schema_.itertuples()
@@ -39,8 +31,10 @@ def _apply(args):
     try:
         with (
             tmp,
+            checked_csv(args.csv) as stream,
             pd.read_csv(
-                args.csv,
+                stream,
+                index_col=False,
                 chunksize=args.batch_size,
                 usecols=plan.required_features_,
                 dtype=dtypes,
@@ -145,8 +139,8 @@ def main():
     if args.output.exists() or args.output.suffix.lower() not in (".htm", ".html"):
         parser.error("Choose an unused .html path")
     try:
-        _validate_header(args.csv)
-        data = pd.read_csv(args.csv)
+        with checked_csv(args.csv) as stream:
+            data = pd.read_csv(stream, index_col=False)
         plan = None
         if args.time:
             plan = as_of_split(data, args.time, label_available_at=args.labels_at)
