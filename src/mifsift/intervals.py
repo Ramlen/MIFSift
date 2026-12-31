@@ -124,6 +124,13 @@ class TemporalFeatures(TransformerMixin, BaseEstimator):
         for name in ("_state_", "report_"):
             self.__dict__.pop(name, None)
         self._zone = time_ns_zone(X, self.decision_time or self.time)
+        self._layout()
+        # A→B may need an A arbitrarily far before the last B.
+        return _Timeline(
+            2**63 if self.transitions else max(self.windows) + 1, self.event_id is not None
+        )
+
+    def _layout(self):
         if not self.windows or any(not isinstance(w, int) or w < 1 for w in self.windows):
             raise ValueError("windows count positive numbers of gaps")
         if (
@@ -166,10 +173,7 @@ class TemporalFeatures(TransformerMixin, BaseEstimator):
         if len(set(names)) != len(names):
             raise ValueError("Duplicate temporal feature names")
         self._names = ["gap__" + k for k in names]
-        # A→B may need an A arbitrarily far before the last B.
-        return _Timeline(
-            2**63 if self.transitions else max(self.windows) + 1, self.event_id is not None
-        )
+        return len(self._names)
 
     def _run(self, X, state, emit=True):
         clock, t, available = timestamps(

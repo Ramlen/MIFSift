@@ -7,6 +7,7 @@ import pandas as pd
 from sklearn.base import clone
 
 from .auto import AutoSelector, _labelled
+from .auto_schema import memory_limit
 from .data import _names
 from .intervals import TemporalFeatures
 from .vectors import EmbeddingFeatures
@@ -77,6 +78,12 @@ def build(op, X, y, training=False):
         meta.extend(op.split.metadata)
     if set(inputs).intersection(meta):
         raise ValueError("Time and split metadata cannot be input features")
+    # Each builder checks its own temporaries. Also bound all dense outputs
+    # together, leaving room for the joined frame and subsequent selection.
+    if len(frame) * sum(b._layout() for b in builders) * 8 > memory_limit() // 2:
+        raise MemoryError(
+            "Combined builder outputs exceed budget. Reduce builders or training rows."
+        )
     values = [b.fit_transform(frame) for b in builders]
     built = [c for v in values for c in v]
     if set(built).intersection(frame):
@@ -88,20 +95,34 @@ def build(op, X, y, training=False):
     )
     table = _combine(frame, dict.fromkeys(inputs + meta), values)
     inner = AutoSelector(**{**op.get_params(deep=False), "schema": opts, "builders": None})
-    inner.fit(table, target)
+    info = {
+        c: (
+            "temporal" if isinstance(builder, TemporalFeatures) else "embeddings",
+            i,
+            len(value.columns),
+        )
+        for i, (builder, value) in enumerate(zip(builders, values))
+        for c in value
+    }
+    outputs = [tuple(v.columns) for v in values]
+    del values
+    inner._fit_frame(table, target, builder_info=info)
     transform = inner.transform(table) if training else None
     for name in vars(inner):
         if name.endswith("_"):
             setattr(op, name, getattr(inner, name))
-    op.builders_ = builders
+    op.builders_ = []
     op._inner_ = inner
-    op._extra_ = inputs
+    needed = set(inner.required_features_)
+    op._extra_ = [c for c in dict.fromkeys(inputs + meta) if c in needed]
     op._removed_ = removed
     op.n_features_in_ = frame.shape[1]
     op.feature_names_in_ = frame.columns.to_numpy()
-    required = set(inputs)
-    for b, v in zip(builders, values):
-        required.update(_columns(b))
+    required = set(op._extra_)
+    for b, v in zip(builders, outputs):
+        if needed.intersection(v):
+            op.builders_.append(b)
+            required.update(_columns(b))
         for i, row in op.passport_.iterrows():
             if row.feature in v:
                 op.passport_.at[i, "sources"] = tuple(dict.fromkeys(_columns(b)))

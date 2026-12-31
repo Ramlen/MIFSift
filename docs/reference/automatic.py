@@ -36,7 +36,13 @@ REVIEW = (
     "str",
     "`'auto'` сравнивает семьи признаков по блокам, предлагает сокращение и отдельно перепроверяет новый сигнал. `'report'` вычисляет диагностику без изменения исходного предложения. `'off'` отключает этот этап. В двух последних режимах сохраняется полный бюджет поиска предыдущей версии.",
 )
+FAMILY = (
+    "str",
+    "`'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает этот турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'.",
+)
 PARAMS = {
+    "AutoSelector.family_tournament": FAMILY,
+    "auto_select.family_tournament": FAMILY,
     "AutoSelector.review": REVIEW,
     "auto_select.review": REVIEW,
     "AutoSelector.generation": GENERATION,
@@ -107,7 +113,7 @@ INFO = [
     ),
     (
         "Избыточность",
-        "`trials_.winner` указывает победителя турнира. До финального контроля `redundancy_` проверяет его признаки на взаимозаменяемость. `dropped` отмечает исключение, `loss` показывает потерю AP, `worst_block_loss` показывает худшую потерю по временным блокам. Ручной интерфейс — `prune_redundancy`.",
+        "`trials_.winner` указывает победителя первичного турнира. После проверки вклада `family_tournament_` сопоставляет исходные поля, семейства генераторов и их сочетания. `winner` показывает рекомендацию, `selected` указывает предложение перед проверкой избыточности. До финального контроля `redundancy_` проверяет его признаки на взаимозаменяемость. `dropped` отмечает исключение, `loss` показывает потерю AP, `worst_block_loss` показывает худшую потерю по временным блокам. Ручной интерфейс — `prune_redundancy`.",
     ),
     (
         "Результат",
@@ -131,7 +137,7 @@ LINKS = [
     "discover_graphs",
 ]
 INTRO = "Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках."
-OUT = "Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`."
+OUT = "Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `family_tournament_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`."
 API = {
     "auto_select": (
         "Автоматический отбор",
@@ -141,6 +147,7 @@ API = {
         """result = ms.auto_select(events, "fraud", effort="medium")
 print(result.conclusion_)
 print(result.generation_plan_)
+print(result.family_tournament_[["families", "delta", "winner", "selected"]])
 print(result.passport_[["feature","sources","frequency","status","loco"]])
 print(result.family_loco_)
 print(result.required_features_)

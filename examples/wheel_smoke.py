@@ -28,6 +28,13 @@ x=rng.normal(size=1600)
 data=pd.DataFrame({"x":x, "noise":rng.normal(size=len(x)), "y":(x+rng.normal(size=len(x))>1.3).astype(int)})
 assert "x" in ms.quick_select(data,"y")
 assert len(ms.prior_information(data,"y",bins=8,target_prior=.1))==4
+model=ms.auto_select(data,"y",effort="light",family_tournament="report")
+assert "families" in model.family_tournament_
+t = ms.calibrate_cutoff(np.linspace(0,1,1000), .01,confidence_level=.95, return_report=True)
+assert t.status.item()=="ok" and t.violation_bound.item() <= .05
+blocks=ms.audit_cutoff([0,1,0,1],[.1,.9,.2,1.],t.threshold.item(),blocks=[1,1,2,2],limit=.01)
+assert len(blocks)==2 and not blocks.over_limit.any()
+assert ms.information_loss([0,1],[0.,1.],independent_audit=True).bound.item()=="log"
 data.to_csv("input.csv",index=False)
 """
 

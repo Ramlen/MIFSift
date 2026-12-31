@@ -16,6 +16,7 @@ def main():
     parser.add_argument("csv", type=Path)
     parser.add_argument("--target", required=True)
     parser.add_argument("--effort", choices=("light", "medium", "heavy"), default="light")
+    parser.add_argument("--family-tournament", choices=("auto", "report", "off"), default="auto")
     parser.add_argument("--time", help="Sorted decision timestamps for an explicit temporal split")
     parser.add_argument("--labels-at", help="Column with outcome publication times")
     parser.add_argument("--output", type=Path, required=True, help="New HTML file")
@@ -28,7 +29,9 @@ def main():
     plan = None
     if args.time:
         plan = as_of_split(data, args.time, label_available_at=args.labels_at)
-    selector = auto_select(data, args.target, effort=args.effort, split=plan)
+    selector = auto_select(
+        data, args.target, effort=args.effort, split=plan, family_tournament=args.family_tournament
+    )
     with args.output.open("x", encoding="utf-8") as file:
         file.write(selector.to_html())
     print(

@@ -103,6 +103,20 @@ class EmbeddingFeatures(TransformerMixin, BaseEstimator):
         self.coordinates = coordinates
         self.angles = angles
 
+    def _layout(self):
+        if not self.specs:
+            raise ValueError("Specify vectors")
+        if not all(isinstance(s, VectorSpec) for s in self.specs.values()):
+            raise ValueError("Declare each vector as a VectorSpec")
+        if set(self.anchors or {}) - set(self.specs):
+            raise ValueError("Unknown anchor source")
+        return sum(
+            10
+            + len((self.anchors or {}).get(c, {})) * 3
+            + (2 * self.coordinates + 3 * self.angles) * s.dim
+            for c, s in self.specs.items()
+        ) + len(self.pairs) * (7 + int(self.coordinates) * max(s.dim for s in self.specs.values()))
+
     def _batch(self, X, state):
         if not self.specs or (self.entity and not self.time):
             raise ValueError("Specify vectors and time for direction history")
@@ -120,16 +134,7 @@ class EmbeddingFeatures(TransformerMixin, BaseEstimator):
             keys = X[self.entity].to_numpy()
             if pd.isna(keys).any():
                 raise ValueError("Missing entity")
-        if not all(isinstance(s, VectorSpec) for s in self.specs.values()):
-            raise ValueError("Declare each vector as a VectorSpec")
-        if set(self.anchors or {}) - set(self.specs):
-            raise ValueError("Unknown anchor source")
-        width = sum(
-            10
-            + len((self.anchors or {}).get(c, {})) * 3
-            + (2 * self.coordinates + 3 * self.angles) * s.dim
-            for c, s in self.specs.items()
-        ) + len(self.pairs) * (7 + int(self.coordinates) * max(s.dim for s in self.specs.values()))
+        width = self._layout()
         if (
             width * len(X) * 8 + len(X) * sum(s.dim for s in self.specs.values()) * 32
             > memory_limit() // 2

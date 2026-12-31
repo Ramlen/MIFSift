@@ -12,6 +12,7 @@ from sklearn.utils.validation import check_is_fitted
 from threadpoolctl import threadpool_limits
 
 from .auto_cleaning import CandidateScreen
+from .auto_families import compete
 from .auto_formulas import formulas, retain_recipes
 from .auto_generators import fit_generator, narrow, proposals
 from .auto_history import _carry as _carry
@@ -166,6 +167,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     review = "off"
     split = None
     builders = None
+    family_tournament = "off"
 
     def __init__(
         self,
@@ -178,6 +180,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         review="auto",
         split=None,
         builders=None,
+        family_tournament="auto",
     ):
         self.effort = effort
         self.schema = schema
@@ -187,12 +190,12 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.review = review
         self.split = split
         self.builders = builders
+        self.family_tournament = family_tournament
 
     def __sklearn_is_fitted__(self):
         return hasattr(self, "audit_")
 
-    def fit(self, X, y):
-        """Learn on an earlier period, tune, then audit one already locked set."""
+    def _reset(self):
         for key in list(vars(self)):
             if key.endswith("_"):
                 delattr(self, key)
@@ -206,6 +209,16 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             raise ValueError("on_unconfirmed must be warn or raise")
         if not isinstance(self.review, str) or self.review not in ("auto", "report", "off"):
             raise ValueError("review must be auto, report or off")
+        if not isinstance(self.family_tournament, str) or self.family_tournament not in (
+            "auto",
+            "report",
+            "off",
+        ):
+            raise ValueError("family_tournament must be auto, report or off")
+
+    def fit(self, X, y):
+        """Learn on an earlier period, tune, then audit one already locked set."""
+        self._reset()
         if self.builders is not None:
             from .compose import build
 
@@ -218,7 +231,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             return self
         return self._fit_frame(X, y)
 
-    def _fit_frame(self, X, y):
+    def _fit_frame(self, X, y, *, builder_info=None):
         start = perf_counter()
         full, target, removed = _labelled(X, y)
         memory = memory_limit()
@@ -510,6 +523,34 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 )
             )
             before = perf_counter()
+            reviewed = proposed
+            excluded = (set(initial) - set(reviewed)) | (
+                set(screening.alternatives) - set(reviewed)
+            )
+            proposed, self.family_tournament_ = compete(
+                search,
+                reviewed,
+                origins,
+                operators,
+                builder_info or {},
+                excluded,
+                self.effort,
+                self.family_tournament,
+                memory,
+            )
+            if not self.family_tournament_.empty:
+                steps.append(
+                    dict(
+                        stage=self.effort,
+                        method="family_tournament",
+                        candidates=len(self.family_tournament_),
+                        retained=len(proposed),
+                        seconds=perf_counter() - before,
+                        detail=tuple(proposed),
+                    )
+                )
+            self.review_budget_.update(fits=search.probe.fits, reused=search.probe.reused)
+            before = perf_counter()
             self.redundancy_ = _auto_prune(search, proposed, self.effort, generated=generation)
             chosen = self.redundancy_.loc[self.redundancy_.selected, "feature"].tolist()
             probe = search.probe
@@ -593,12 +634,23 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.selected_features_ = chosen
         self.confirmed_features_ = chosen.copy() if checked.iloc[0].confirmed else []
         self.report_ = _screen_table(search, origins, reasons, chosen, schema["ignored"])
-        self.report_.loc[self.report_.feature.isin(set(initial) - set(proposed)), "reason"] = (
+        self.report_.loc[self.report_.feature.isin(set(initial) - set(reviewed)), "reason"] = (
             "review_removed"
+        )
+        self.report_.loc[self.report_.feature.isin(set(reviewed) - set(proposed)), "reason"] = (
+            "family_removed"
         )
         self.report_.loc[self.report_.feature.isin(dropped), "reason"] = "redundant"
         self.passport_ = passports(
-            self, search, screening, origins, operators, generation, steps, initial, proposed
+            self,
+            search,
+            screening,
+            origins,
+            operators,
+            generation,
+            steps,
+            list(dict.fromkeys(initial + reviewed)),
+            proposed,
         )
         from .cards import profiles
 
@@ -634,8 +686,13 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                     len(initial),
                 ),
                 *(
-                    [("review", len(set(initial) | set(proposed)), len(proposed))]
-                    if initial != proposed
+                    [("review", len(set(initial) | set(reviewed)), len(reviewed))]
+                    if initial != reviewed
+                    else []
+                ),
+                *(
+                    [("family_tournament", len(set(reviewed) | set(proposed)), len(proposed))]
+                    if reviewed != proposed
                     else []
                 ),
                 ("redundancy", len(proposed), len(chosen)),
@@ -719,9 +776,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     def fit_transform(self, X, y=None, **fit_params):
         if self.builders is None or fit_params:
             return super().fit_transform(X, y, **fit_params)
-        for key in list(vars(self)):
-            if key.endswith("_"):
-                delattr(self, key)
+        self._reset()
         from .compose import build
 
         return build(self, X, y, training=True)
@@ -838,6 +893,7 @@ def auto_select(
     review="auto",
     split=None,
     builders=None,
+    family_tournament="auto",
 ):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
     return AutoSelector(
@@ -849,4 +905,5 @@ def auto_select(
         review=review,
         split=split,
         builders=builders,
+        family_tournament=family_tournament,
     ).fit(data, target)

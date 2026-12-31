@@ -2,11 +2,15 @@
 
 `auto_select` помогает выбрать исходные столбцы и получить новые признаки, когда заранее неизвестно, какие методы сработают. Укажите данные, цель и желаемую глубину поиска. Функция возвращает обученный `AutoSelector` с отчётом. Для каждой следующей порции используйте его `transform`.
 
+## Турнир семейств генераторов
+
+С 0.10.8 после первичного поиска и проверки вклада авторежим сравнивает исходные поля и доступные семейства на общих временных блоках подбора. В `family_tournament_` видны состав, AP по блокам и причины решения. Режим `family_tournament="report"` проводит сравнение без изменения выбора, `"off"` воспроизводит прежнюю схему. По умолчанию действует `"auto"`. [Как интерпретировать турнир](FAMILIES.md).
+
 ## Журналы с задержками и векторные столбцы
 
 С 0.10.7 доступны `split=ms.as_of_split(...)` для согласованных дат и `builders=[...]` для явных входных преобразований. В `builders` можно передать `TemporalFeatures` и `EmbeddingFeatures`. Для объединения с обычными атрибутами укажите их в `schema["features"]`. Используйте `fit_transform` на обучающем периоде. На последующих данных доступны `transform` и `transform_batches`. [Примеры, порядок обработки и ограничения](ADVANCED.md) · [Исполняемый сценарий](../examples/time_audit.py).
 
-Для локального CSV доступна команда `python -m mifsift data.csv --target fraud --effort light --output selection.html`. Добавьте `--time at --labels-at known` для плана с отсечками по отсортированным датам. Команда загружает CSV в память и требует новый путь для HTML. Для потоков, схем и векторов используйте Python.
+Для локального CSV доступна команда `python -m mifsift data.csv --target fraud --effort light --output selection.html`. Для диагностического режима используйте `--family-tournament report`. Добавьте `--time at --labels-at known` для плана с отсечками по отсортированным датам. Команда загружает CSV в память и требует новый путь для HTML. Для потоков, схем и векторов используйте Python.
 
 ## Первый запуск
 
@@ -19,6 +23,7 @@ train, future = data.iloc[:4800], data.iloc[4800:]
 fs = ms.auto_select(train, "fraud", effort="medium")
 print(fs.conclusion_)
 print(fs.generation_plan_)
+print(fs.family_tournament_)
 print(fs.passport_[["feature", "selected", "frequency", "status", "nearest", "loco"]])
 print(fs.required_features_)
 print(fs.funnel_)

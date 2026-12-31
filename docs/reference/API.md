@@ -1,4 +1,4 @@
-# MIFSift 0.10.7 · Справочник API
+# MIFSift 0.10.8 · Справочник API
 
 <a id="contents"></a>
 
@@ -1278,7 +1278,7 @@ print(ms.event_tests(rows, "y", ["x"], event_id="id", exchangeable=True))
 ```python
 mifsift.information_loss(y, score, retained=None, *, population_weights=None,
     prior=None, continuous=False, lipschitz=None, confidence_level=0.95,
-    independent_audit=False, random_state=42)
+    independent_audit=False, random_state=42, bound='log')
 ```
 
 ### Параметры
@@ -1295,6 +1295,7 @@ mifsift.information_loss(y, score, retained=None, *, population_weights=None,
 | `confidence_level` | `float` | `0.95` | Номинальный уровень интервала или односторонней границы, строго между 0 и 1. |
 | `independent_audit` | `bool` | `False` | Подтвердите независимую проверку замороженного правила и корректную схему выборки для расчёта границы. |
 | `random_state` | `int` | `42` | Начальное состояние локального генератора. |
+| `bound` | `str` | `'log'` | Заранее выберите `'log'` для границы по логарифмам произведения или `'hoeffding'` для границы 0.10.7. Выбор лучшей оценки на аудите без поправки нарушает обоснование покрытия. |
 
 ### Результат
 
@@ -1330,7 +1331,7 @@ print(ms.information_loss(y, p, retained=[0,0,0,1,1]))
 
 ```python
 mifsift.calibrate_cutoff(negative_scores, limit, *, available_at=None,
-    cutoff=None)
+    cutoff=None, confidence_level=None, return_report=False)
 ```
 
 ### Параметры
@@ -1341,21 +1342,24 @@ mifsift.calibrate_cutoff(negative_scores, limit, *, available_at=None,
 | `limit` | `float` | обязательный | Допустимая доля ложных тревог среди отрицательных объектов, от 0 до 1. |
 | `available_at` | `vector \| None` | `None` | Даты получения отрицательных меток в том же порядке, что скоры. |
 | `cutoff` | `datetime \| None` | `None` | Правая невключительная граница зрелости калибровки. |
+| `confidence_level` | `float \| None` | `None` | При None сохраняется эмпирическое правило. Число строго между 0 и 1 задаёт надёжность ограничения популяционного FPR для независимых одинаково распределённых отрицательных примеров. |
+| `return_report` | `bool` | `False` | True возвращает одну строку с порогом, охватом калибровки, частотой и ограничением риска. При недостатке данных статус `insufficient` и порог NaN. Без отчёта в этом случае возникает ValueError. |
 
 ### Результат
 
-`float` — Для решения `score >= threshold` значение выбирается сразу выше первого недопустимого отрицательного скора.
+`float | pandas.DataFrame` — Для решения `score >= threshold` значение выбирается сразу выше первого недопустимого отрицательного скора.
 
 ### Условия применения
 
-Соблюдение эмпирического бюджета в будущем не гарантировано. При limit=1 порог равен минус бесконечности.
+Без уровня доверия правило ограничивает эмпирический FPR. Для статистического ограничения нужны фиксированная модель и независимые отрицательные примеры из неизменной популяции. При limit=1 порог равен минус бесконечности.
 
 ### Пример
 
 Используется [таблица из примера](#data).
 
 ```python
-print(ms.calibrate_cutoff([.1,.2,.3,.3], .25))
+print(ms.calibrate_cutoff(np.linspace(0, 1, 1000), .01,
+                          confidence_level=.95, return_report=True))
 ```
 
 ### См. также
@@ -1421,7 +1425,8 @@ print(ms.low_fpr(y,p,grid=[0,.1,.5],target_prior=.02))
 
 ```python
 mifsift.audit_cutoff(y, score, threshold, *, reference_score=None,
-    reference_threshold=None, independent=False, confidence_level=0.95)
+    reference_threshold=None, independent=False, confidence_level=0.95,
+    blocks=None, limit=None, available_at=None, cutoff=None)
 ```
 
 ### Параметры
@@ -1435,10 +1440,14 @@ mifsift.audit_cutoff(y, score, threshold, *, reference_score=None,
 | `reference_threshold` | `float \| None` | `None` | Порог базового решения, задаётся вместе со скорами. |
 | `independent` | `bool` | `False` | Разрешить интервалы, если аудит независим, объекты независимы и одинаково распределены, а сравнения зафиксированы заранее. |
 | `confidence_level` | `float` | `0.95` | Номинальный уровень интервала или односторонней границы, строго между 0 и 1. |
+| `blocks` | `vector \| None` | `None` | Идентификаторы временных блоков в порядке строк. |
+| `limit` | `float \| None` | `None` | Лимит FPR от 0 до 1. Включает диагностику превышений. Для p-value и сигнала тревоги отдельно задайте independent=True при обоснованной независимости. |
+| `available_at` | `vector \| None` | `None` | Моменты появления меток на аудите. Передавайте вместе с cutoff. Пропущенные даты исключаются. |
+| `cutoff` | `datetime \| None` | `None` | Правая невключительная граница доступности меток на аудите. |
 
 ### Результат
 
-`pandas.DataFrame` — Возвращает числа решений, фактические доли, парный выигрыш и опциональные интервалы.
+`pandas.DataFrame` — Числа решений, фактические доли, парный выигрыш и опциональные интервалы по блокам. С `limit` флаг `over_limit` показывает наблюдаемое превышение. Для независимых объектов доступны `p_value`, `p_adjusted` и `alarm` с поправкой Бонферрони.
 
 ### Условия применения
 
@@ -1452,7 +1461,8 @@ mifsift.audit_cutoff(y, score, threshold, *, reference_score=None,
 y = np.array([0, 0, 1, 0, 1])
 p = np.array([.1, .2, .8, .8, .9])
 t = ms.calibrate_cutoff([.3,.5,.6], 0)
-print(ms.audit_cutoff(y, p, t, reference_score=p, reference_threshold=.85))
+print(ms.audit_cutoff(y, p, t, blocks=[1,1,1,2,2], limit=.25,
+                      reference_score=p, reference_threshold=.85))
 ```
 
 ### См. также
@@ -2192,7 +2202,7 @@ print(gen.fit(train, y).selected_features_)
 ```python
 mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
     generation='auto', on_unconfirmed='warn', review='auto', split=None,
-    builders=None)
+    builders=None, family_tournament='auto')
 ```
 
 ### Параметры
@@ -2209,10 +2219,11 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
 | `review` | `str` | `'auto'` | `'auto'` сравнивает семьи признаков по блокам, предлагает сокращение и отдельно перепроверяет новый сигнал. `'report'` вычисляет диагностику без изменения исходного предложения. `'off'` отключает этот этап. В двух последних режимах сохраняется полный бюджет поиска предыдущей версии. |
 | `split` | `AsOfSplit \| None` | `None` | Явный план для входной таблицы в пределах бюджета памяти. Без него работает автоматическая выборка. |
 | `builders` | `sequence \| None` | `None` | Целевые метки недоступны генераторам TemporalFeatures и EmbeddingFeatures. Для исходных столбцов задайте schema['features']. Используйте fit_transform для обучающей истории. |
+| `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает этот турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
 
 ### Результат
 
-`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
+`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `family_tournament_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
 
 ### Устойчивость и вклад
 
@@ -2228,7 +2239,7 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
 
 ### Избыточность
 
-`trials_.winner` указывает победителя турнира. До финального контроля `redundancy_` проверяет его признаки на взаимозаменяемость. `dropped` отмечает исключение, `loss` показывает потерю AP, `worst_block_loss` показывает худшую потерю по временным блокам. Ручной интерфейс — `prune_redundancy`.
+`trials_.winner` указывает победителя первичного турнира. После проверки вклада `family_tournament_` сопоставляет исходные поля, семейства генераторов и их сочетания. `winner` показывает рекомендацию, `selected` указывает предложение перед проверкой избыточности. До финального контроля `redundancy_` проверяет его признаки на взаимозаменяемость. `dropped` отмечает исключение, `loss` показывает потерю AP, `worst_block_loss` показывает худшую потерю по временным блокам. Ручной интерфейс — `prune_redundancy`.
 
 ### Результат
 
@@ -2246,6 +2257,7 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
 result = ms.auto_select(events, "fraud", effort="medium")
 print(result.conclusion_)
 print(result.generation_plan_)
+print(result.family_tournament_[["families", "delta", "winner", "selected"]])
 print(result.passport_[["feature","sources","frequency","status","loco"]])
 print(result.family_loco_)
 print(result.required_features_)
@@ -2275,7 +2287,7 @@ print(result.audit_)
 ```python
 mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
     generation='auto', on_unconfirmed='warn', review='auto', split=None,
-    builders=None)
+    builders=None, family_tournament='auto')
 ```
 
 ### Параметры
@@ -2290,10 +2302,11 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
 | `review` | `str` | `'auto'` | `'auto'` сравнивает семьи признаков по блокам, предлагает сокращение и отдельно перепроверяет новый сигнал. `'report'` вычисляет диагностику без изменения исходного предложения. `'off'` отключает этот этап. В двух последних режимах сохраняется полный бюджет поиска предыдущей версии. |
 | `split` | `AsOfSplit \| None` | `None` | Явный план для входной таблицы в пределах бюджета памяти. Без него работает автоматическая выборка. |
 | `builders` | `sequence \| None` | `None` | Целевые метки недоступны генераторам TemporalFeatures и EmbeddingFeatures. Для исходных столбцов задайте schema['features']. Используйте fit_transform для обучающей истории. |
+| `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает этот турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
 
 ### Результат
 
-`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
+`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `family_tournament_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
 
 ### Устойчивость и вклад
 
@@ -2309,7 +2322,7 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
 
 ### Избыточность
 
-`trials_.winner` указывает победителя турнира. До финального контроля `redundancy_` проверяет его признаки на взаимозаменяемость. `dropped` отмечает исключение, `loss` показывает потерю AP, `worst_block_loss` показывает худшую потерю по временным блокам. Ручной интерфейс — `prune_redundancy`.
+`trials_.winner` указывает победителя первичного турнира. После проверки вклада `family_tournament_` сопоставляет исходные поля, семейства генераторов и их сочетания. `winner` показывает рекомендацию, `selected` указывает предложение перед проверкой избыточности. До финального контроля `redundancy_` проверяет его признаки на взаимозаменяемость. `dropped` отмечает исключение, `loss` показывает потерю AP, `worst_block_loss` показывает худшую потерю по временным блокам. Ручной интерфейс — `prune_redundancy`.
 
 ### Результат
 
@@ -2360,7 +2373,7 @@ AutoSelector.fit(X, y)
 
 ### Результат
 
-`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
+`AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `family_tournament_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
 
 ### Пример
 

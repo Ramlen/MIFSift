@@ -1,0 +1,766 @@
+{
+  "source_sha256": "9f7eb532c8f1667ea5027d9771aa3cbd646c9a0fec5fa7a0a38324e4827d1926",
+  "script_sha256": "f1831bd0fa019a8470d845e26a2605c54599625d6faf16316586f654354c4fbc",
+  "exposure": "Frozen after primary and additional real datasets and pilot sphere/null. New seeds and data-generating process. Synthetic, exploratory.",
+  "cases": [
+    "raw",
+    "joint",
+    "noise"
+  ],
+  "seeds": [
+    418790,
+    418791,
+    418792,
+    418793,
+    418794,
+    418795,
+    418796,
+    418797,
+    418798,
+    418799,
+    418800,
+    418801,
+    418802,
+    418803,
+    418804,
+    418805
+  ],
+  "training": 3200,
+  "future": 1600,
+  "effort": "medium",
+  "model": {
+    "max_depth": 3,
+    "max_iter": 55,
+    "early_stopping": false,
+    "random_state": 42
+  },
+  "comparison": "0.10.8, family_tournament off / auto. Raw fields plus explicitly configured builders, generation off to isolate families. Pair by seed, same fixed future, no retuning.",
+  "results": {
+    "raw": [
+      {
+        "seed": 418790,
+        "off": {
+          "ap": 0.5627020302713814,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5627020302713814,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418791,
+        "off": {
+          "ap": 0.5590929388386826,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5590929388386826,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418792,
+        "off": {
+          "ap": 0.5419121448013863,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5419121448013863,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418793,
+        "off": {
+          "ap": 0.5900902246659148,
+          "width": 3,
+          "active": 1,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.6262238883538772,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418794,
+        "off": {
+          "ap": 0.47917828519089756,
+          "width": 4,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.4818434851380562,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418795,
+        "off": {
+          "ap": 0.5004132579045432,
+          "width": 5,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5446742037392429,
+          "width": 3,
+          "active": 1,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418796,
+        "off": {
+          "ap": 0.578177974767985,
+          "width": 3,
+          "active": 1,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5657892169804682,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418797,
+        "off": {
+          "ap": 0.6033347849987183,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.6033347849987183,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418798,
+        "off": {
+          "ap": 0.5335081477197757,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5335081477197757,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418799,
+        "off": {
+          "ap": 0.548494627423881,
+          "width": 5,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5039353678621636,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418800,
+        "off": {
+          "ap": 0.5829128271903833,
+          "width": 3,
+          "active": 1,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5803460036905501,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418801,
+        "off": {
+          "ap": 0.5244683924071205,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5244683924071205,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418802,
+        "off": {
+          "ap": 0.5099526337901316,
+          "width": 5,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.48065027881877925,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418803,
+        "off": {
+          "ap": 0.4962211868731795,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.4962211868731795,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418804,
+        "off": {
+          "ap": 0.5507074073088957,
+          "width": 3,
+          "active": 1,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5663546243819685,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418805,
+        "off": {
+          "ap": 0.5125629195696715,
+          "width": 3,
+          "active": 1,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5309515634813199,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      }
+    ],
+    "joint": [
+      {
+        "seed": 418790,
+        "off": {
+          "ap": 0.508156631142698,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.508156631142698,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418791,
+        "off": {
+          "ap": 0.4595151750569211,
+          "width": 2,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.4595151750569211,
+          "width": 2,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418792,
+        "off": {
+          "ap": 0.4831131138396471,
+          "width": 9,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.4831131138396471,
+          "width": 9,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418793,
+        "off": {
+          "ap": 0.4026093180195432,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.38916670325509845,
+          "width": 2,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418794,
+        "off": {
+          "ap": 0.5549831646013988,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.538042616141764,
+          "width": 2,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418795,
+        "off": {
+          "ap": 0.45436840519952826,
+          "width": 10,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.45436840519952826,
+          "width": 10,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418796,
+        "off": {
+          "ap": 0.48800151920971735,
+          "width": 9,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.48800151920971735,
+          "width": 9,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418797,
+        "off": {
+          "ap": 0.6032344730478878,
+          "width": 4,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.6226139068380201,
+          "width": 2,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418798,
+        "off": {
+          "ap": 0.46839209523392616,
+          "width": 4,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.46839209523392616,
+          "width": 4,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418799,
+        "off": {
+          "ap": 0.36746992084551494,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.36746992084551494,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418800,
+        "off": {
+          "ap": 0.5661643992298363,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5588662145457353,
+          "width": 2,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418801,
+        "off": {
+          "ap": 0.5715212924645193,
+          "width": 4,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5862990394907623,
+          "width": 2,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418802,
+        "off": {
+          "ap": 0.5032479881917161,
+          "width": 4,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5213640147331514,
+          "width": 4,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418803,
+        "off": {
+          "ap": 0.5495449521091984,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5552637148041775,
+          "width": 4,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418804,
+        "off": {
+          "ap": 0.5205029353903714,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5205029353903714,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418805,
+        "off": {
+          "ap": 0.5422411185367118,
+          "width": 3,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.5247344241050461,
+          "width": 2,
+          "active": 2,
+          "confirmed": true
+        }
+      }
+    ],
+    "noise": [
+      {
+        "seed": 418790,
+        "off": {
+          "ap": 0.029648945309097584,
+          "width": 1,
+          "active": 1,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.029648945309097584,
+          "width": 1,
+          "active": 1,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418791,
+        "off": {
+          "ap": 0.03081712033543553,
+          "width": 6,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.03195899991040119,
+          "width": 3,
+          "active": 1,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418792,
+        "off": {
+          "ap": 0.03581870879133302,
+          "width": 6,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.03796295629739934,
+          "width": 2,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418793,
+        "off": {
+          "ap": 0.02200651904851631,
+          "width": 5,
+          "active": 1,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.016955657336130317,
+          "width": 2,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418794,
+        "off": {
+          "ap": 0.025889304955480648,
+          "width": 1,
+          "active": 1,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.025889304955480648,
+          "width": 1,
+          "active": 1,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418795,
+        "off": {
+          "ap": 0.025002339605398702,
+          "width": 5,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.02494806564159942,
+          "width": 2,
+          "active": 0,
+          "confirmed": true
+        }
+      },
+      {
+        "seed": 418796,
+        "off": {
+          "ap": 0.05032971923613489,
+          "width": 6,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.034810953544806525,
+          "width": 2,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418797,
+        "off": {
+          "ap": 0.020799474178726032,
+          "width": 3,
+          "active": 1,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.024138907907557676,
+          "width": 1,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418798,
+        "off": {
+          "ap": 0.04152135770038376,
+          "width": 7,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.029833929828040666,
+          "width": 2,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418799,
+        "off": {
+          "ap": 0.032508573811263895,
+          "width": 8,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.026346568286364554,
+          "width": 2,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418800,
+        "off": {
+          "ap": 0.028687518499928275,
+          "width": 7,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.031675080121366245,
+          "width": 2,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418801,
+        "off": {
+          "ap": 0.018513651392097825,
+          "width": 1,
+          "active": 1,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.018513651392097825,
+          "width": 1,
+          "active": 1,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418802,
+        "off": {
+          "ap": 0.047853488480995285,
+          "width": 6,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.03346077922613047,
+          "width": 1,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418803,
+        "off": {
+          "ap": 0.028027109971136898,
+          "width": 6,
+          "active": 2,
+          "confirmed": true
+        },
+        "auto": {
+          "ap": 0.019632413518720738,
+          "width": 2,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418804,
+        "off": {
+          "ap": 0.029648587546565342,
+          "width": 2,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.0209954514076523,
+          "width": 2,
+          "active": 0,
+          "confirmed": false
+        }
+      },
+      {
+        "seed": 418805,
+        "off": {
+          "ap": 0.02641368485277036,
+          "width": 5,
+          "active": 2,
+          "confirmed": false
+        },
+        "auto": {
+          "ap": 0.0256498729477027,
+          "width": 2,
+          "active": 0,
+          "confirmed": false
+        }
+      }
+    ]
+  }
+}

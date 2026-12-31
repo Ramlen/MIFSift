@@ -16,6 +16,13 @@ _DECISIONS = {
 }
 _REASONS_AUTO = {
     **_REASONS,
+    "family_removed": "Семейство не прошло сравнение",
+    "prefer_simpler": "Выигрыш не оправдал дополнительное семейство или поля",
+    "compact_incumbent": "Сохранён более узкий набор с лучшими AP и критерием",
+    "complexity": "Прирост не оправдал сложность",
+    "memory": "Превышен бюджет памяти",
+    "passed": "Подтверждён на подборе",
+    "uncertain_gain": "Прирост меньше порога или неопределён",
     "review_removed": "Исключён при проверке вклада",
     "simplify": "Упрощение прошло проверку",
     "reference": "Сравнение с константой",
@@ -218,7 +225,7 @@ def _summary(s, a, metric):
     winners = s.trials_.loc[s.trials_.winner.astype(bool)]
     if not winners.empty:
         row = winners.iloc[0]
-        label = "Победитель подбора" if a.tuning_valid else "Предложение"
+        label = "Первичный турнир" if a.tuning_valid else "Предложение"
         parts.append(f'<p class="sub">{label} · {_text(row.stage)} / {_text(row.method)}</p>')
     parts.append(_selection(s))
     parts.append(f"</article><article><h2>Контроль · {metric}</h2>")
@@ -346,6 +353,7 @@ def _comparison(s, metric):
                 "post_generation": "Очистка после генерации",
                 "tournament": "Сравнение наборов",
                 "review": "Повторная проверка вклада",
+                "family_tournament": "Сравнение семейств",
                 "redundancy": "Финальная проверка",
             }
         )
@@ -361,6 +369,59 @@ def _comparison(s, metric):
         parts.append(
             """<p class="small">Генераторы возвращают короткие списки. При совместной очистке копии удаляются, близкие варианты рассматриваются отдельно. Турнир включает исходные поля и доступные замены.</p>"""
             f'<p class="small">Отброшенные копии, пустые поля, константы и копии цели заняли бы {funnel.attrs["avoided_cells"]:,} ячеек при расчёте на всей входной таблице.</p></article>'
+        )
+    if hasattr(s, "family_tournament_") and not s.family_tournament_.empty:
+        results = s.family_tournament_.copy()
+        labels = {
+            "history": "История",
+            "formulas": "Формулы",
+            "rules": "Правила",
+            "geometry": "Соседи",
+            "graph": "Граф",
+            "temporal": "Интервалы",
+            "embeddings": "Эмбеддинги",
+        }
+        results["families"] = results.families.map(
+            lambda keys: ", ".join(labels.get(k, k) for k in keys) or "Исходные поля"
+        )
+        results["block_ap"] = results.block_ap.map(lambda x: " / ".join(_number(v) for v in x))
+        results.loc[results.reason == "reference", "reason"] = "База сравнения"
+        parts.append("<article><h2>Турнир семейств генераторов</h2>")
+        parts.append(
+            "<p>Все наборы проверены на одних блоках подбора. Первая строка служит базой. "
+            "Победитель учитывает выигрыш, устойчивость и сложность. "
+            "Перед окончательным контролем проводится проверка избыточности.</p>"
+        )
+        if results.attrs.get("mode") == "report":
+            parts.append("<p>Режим отчёта. Выбор семьи не меняет состав набора.</p>")
+        parts.append(
+            _grid(
+                results,
+                dict(
+                    families="Семейства",
+                    size="Полей",
+                    tune_ap=metric,
+                    block_ap="AP по блокам",
+                    delta="Δ AP",
+                    block_se="Ошибка Δ",
+                    threshold="Порог",
+                    score="Критерий",
+                    permutation_wins="Побед при проверке",
+                    permutations="Перестановок",
+                    builder_width="Выходов builders",
+                    matrix_bytes="Матрица, байт",
+                    reason="Причина",
+                    winner="Победитель",
+                    selected="Передан дальше",
+                    features="Поля",
+                ),
+                highlight="selected",
+            )
+        )
+        parts.append(
+            '<p class="small">Матрица оценена для float64 на строках поиска и подбора. '
+            "Это ориентир для сравнения, пиковое потребление памяти может отличаться. "
+            "Порог Δ служит эвристикой отбора. Прочерк означает, что проверка не проводилась или данных недостаточно.</p></article>"
         )
     parts.append("<article><h2>Новые предложения по этапам</h2>")
     leaders = []

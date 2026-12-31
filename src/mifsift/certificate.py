@@ -7,6 +7,24 @@ import pandas as pd
 from scipy.stats import beta
 
 
+def _pair_penalty(weights, kernel, observed, delta, bound):
+    log_risk = np.log(1 / delta)
+    if bound == "hoeffding":
+        return np.sqrt(2 * np.dot(weights, weights) * log_risk)
+    # Conditional on the matching, lambda = 1 / (2 max w) is fixed. Keep
+    # its reciprocal to handle tiny matched masses without overflow.
+    scale = 2 * weights.max(initial=0.0)
+    if scale == 0:
+        return 0.0
+    terms = weights / scale
+    terms *= kernel
+    # K >= -1.5, so all factors are at least 1/4. The conditional expectation
+    # of their product is bounded by exp(lambda * E[observed | matching]).
+    np.log1p(terms, out=terms)
+    lower = scale * (terms.sum() - log_risk)
+    return max(0.0, observed - lower)
+
+
 def information_loss(
     y,
     score,
@@ -19,14 +37,20 @@ def information_loss(
     confidence_level=0.95,
     independent_audit=False,
     random_state=42,
+    bound="log",
 ):
     """Use one frozen full-model score and disjoint, label-blind audit pairs.
 
     independent_audit explicitly asserts the sampling and independence assumptions.
     The returned lower confidence bound is for the oracle gap, not model LOCO.
+    Choose bound before looking at audit outcomes. "log" uses the log of a
+    product of nonnegative factors, "hoeffding" reproduces the 0.10.7 penalty.
+    No confidence claim is made in diagnostic mode.
     """
     from .operating import _aligned
 
+    if not isinstance(bound, str) or bound not in ("log", "hoeffding"):
+        raise ValueError("bound must be 'log' or 'hoeffding'")
     if not isinstance(independent_audit, (bool, np.bool_)) or not isinstance(
         continuous, (bool, np.bool_)
     ):
@@ -71,8 +95,11 @@ def information_loss(
         i = order[: n // 2 * 2 : 2]
         j = order[1::2]
         weights = np.full(len(i), 2.0 / n)
-        distance = np.linalg.norm(a[i] - a[j], axis=1)
-        bias = float(weights @ (0.5 * np.minimum(1.0, lipschitz * distance) ** 2))
+        if lipschitz:
+            # Squaring tiny distances first could erase a sizeable penalty.
+            with np.errstate(over="ignore"):
+                distance = np.hypot.reduce(a[i] - a[j], axis=1)
+                bias = float(weights @ (0.5 * np.minimum(1.0, lipschitz * distance) ** 2))
     else:
         if lipschitz is not None:
             raise ValueError("Supply Lipschitz constant only in continuous mode")
@@ -104,7 +131,7 @@ def information_loss(
     d = g[i] - g[j]
     kernel = (y[i] - y[j]) * d - 0.5 * d**2
     raw = float(weights @ kernel)
-    bound = np.nan
+    brier_lower = np.nan
     normalized = np.nan
     pair_error = np.nan
     mix_error = np.nan
@@ -113,9 +140,9 @@ def information_loss(
         # the empirical mean of Var(eta|Z) in [0,1/4] for the iid design.
         estimate_prior = prior is None and not design
         delta = (1 - confidence_level) / (1 + int(not design) + int(estimate_prior))
-        pair_error = np.sqrt(2 * np.dot(weights, weights) * np.log(1 / delta))
+        pair_error = _pair_penalty(weights, kernel, raw, delta, bound)
         mix_error = 0.0 if design else 0.25 * np.sqrt(np.log(1 / delta) / (2 * n))
-        bound = min(0.25, max(0.0, raw - bias - pair_error - mix_error))
+        brier_lower = min(0.25, max(0.0, raw - bias - pair_error - mix_error))
         if prior is not None:
             denom = prior * (1 - prior)
         elif estimate_prior:
@@ -126,7 +153,7 @@ def information_loss(
             denom = q * (1 - q)
         else:
             denom = 0.25
-        normalized = min(1.0, bound / denom)
+        normalized = min(1.0, brier_lower / denom)
     return pd.DataFrame(
         [
             dict(
@@ -138,12 +165,13 @@ def information_loss(
                 matching_penalty=bias,
                 pair_penalty=pair_error,
                 mixture_penalty=mix_error,
-                brier_lower=bound,
+                brier_lower=brier_lower,
                 pearson_lower=normalized,
                 confidence_level=confidence_level if independent_audit else np.nan,
                 mode="certified" if independent_audit else "diagnostic",
                 pairing="adjacent" if continuous else "exact",
                 design="population_weights" if design else "iid",
+                bound=bound,
             )
         ]
     )

@@ -1,0 +1,816 @@
+{
+  "seed": 108216,
+  "repeats": 200,
+  "confidence_level": 0.95,
+  "exposure": "Development results after first use. All cases and both bounds reported.",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "sklearn": "1.8.0",
+  "certificate_sha256": "85ec49e4c09578aa65968ba536ee5fc1adf68063115b097cdc8823d95129f2b7",
+  "script_sha256": "1d27936f55ee96d5c3d777d49190bad8c04df6e407d04c1ce7a3d3afd7abab55",
+  "cases": {
+    "weak": {
+      "seed": 109216,
+      "train": 2500,
+      "audit": 6000,
+      "theta": 0.0144,
+      "prior": 0.491,
+      "observed": 0.014201483631465268,
+      "matched_mass": 0.9997466666666668,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.0036276263213581355,
+        "detected": {
+          "count": 188,
+          "n": 200,
+          "rate": 0.94,
+          "ci95": [
+            0.8975381686916685,
+            0.9686160461065179
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "null": {
+      "seed": 110216,
+      "train": 2500,
+      "audit": 6000,
+      "theta": 0.0,
+      "prior": 0.491,
+      "observed": -0.014470329506335635,
+      "matched_mass": 0.9997300000000001,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "reversed": {
+      "seed": 111216,
+      "train": 2500,
+      "audit": 6000,
+      "theta": 0.0144,
+      "prior": 0.491,
+      "observed": -0.04268455555851304,
+      "matched_mass": 0.9997333333333336,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "sparse": {
+      "seed": 112216,
+      "train": 2500,
+      "audit": 6000,
+      "theta": 0.0144,
+      "prior": 0.491,
+      "observed": 0.001209140234808041,
+      "matched_mass": 0.08457166666666667,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "rare_small": {
+      "seed": 113216,
+      "train": 8000,
+      "audit": 3000,
+      "theta": 0.0052835990999999995,
+      "prior": 0.010969999999999999,
+      "observed": 0.005222459576925025,
+      "matched_mass": 1.0000000000000002,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "rare": {
+      "seed": 114216,
+      "train": 8000,
+      "audit": 30000,
+      "theta": 0.0052835990999999995,
+      "prior": 0.010969999999999999,
+      "observed": 0.005250781692605248,
+      "matched_mass": 1.0000000000000002,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.001848211339869488,
+        "detected": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "rare_null": {
+      "seed": 115216,
+      "train": 8000,
+      "audit": 30000,
+      "theta": 0.0,
+      "prior": 0.010969999999999999,
+      "observed": -0.00522247503101562,
+      "matched_mass": 1.0000000000000002,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "continuous": {
+      "seed": 116216,
+      "train": 2500,
+      "audit": 6000,
+      "theta": 0.016900000000000002,
+      "prior": 0.5,
+      "observed": 0.016739915056924525,
+      "matched_mass": 1.0000000000000002,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.005505804122168048,
+        "detected": {
+          "count": 199,
+          "n": 200,
+          "rate": 0.995,
+          "ci95": [
+            0.9724581015424416,
+            0.9998734189719902
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "stratified": {
+      "seed": 117216,
+      "train": 2500,
+      "audit": 3000,
+      "theta": 0.012560000000000002,
+      "prior": 0.255,
+      "observed": 0.01264724071145508,
+      "matched_mass": 1.0000000000000002,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.0021166865423866985,
+        "detected": {
+          "count": 136,
+          "n": 200,
+          "rate": 0.68,
+          "ci95": [
+            0.6105301149384124,
+            0.7440388123600425
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "stratified_null": {
+      "seed": 118216,
+      "train": 2500,
+      "audit": 3000,
+      "theta": 0.0,
+      "prior": 0.255,
+      "observed": -0.012880258093960584,
+      "matched_mass": 1.0000000000000002,
+      "hoeffding": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.0,
+        "detected": {
+          "count": 0,
+          "n": 200,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.018275340355148807
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    },
+    "strong": {
+      "seed": 119216,
+      "train": 0,
+      "audit": 60000,
+      "theta": 0.25,
+      "prior": 0.5,
+      "observed": 0.2500325,
+      "matched_mass": 0.999982166666667,
+      "hoeffding": {
+        "brier_mean": 0.23205095972423417,
+        "detected": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      },
+      "log": {
+        "brier_mean": 0.22143930537133039,
+        "detected": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        },
+        "simultaneous_coverage": {
+          "count": 200,
+          "n": 200,
+          "rate": 1.0,
+          "ci95": [
+            0.9817246596448512,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "wdbc": {
+    "exposure": "Previously used in comparison_080.py. New split, descriptive replay assuming independent cases.",
+    "seed": 108216,
+    "retained": "mean texture >= 20",
+    "input_sha256": "b8094a88331cff40122d4ad3515ef012f174681f5c20476024ea192f26ddda3c",
+    "train": 260,
+    "audit": 309,
+    "positives": 110,
+    "brier": 0.017697082365078463,
+    "hoeffding": {
+      "n": 309,
+      "pairs": 154,
+      "unmatched": 1,
+      "matched_mass": 0.9967637540453076,
+      "observed": 0.16782532269798095,
+      "matching_penalty": 0.0,
+      "pair_penalty": 0.22984712116823813,
+      "mixture_penalty": 0.020348760732082017,
+      "brier_lower": 0.0,
+      "pearson_lower": 0.0,
+      "confidence_level": 0.95,
+      "mode": "certified",
+      "pairing": "exact",
+      "design": "iid",
+      "bound": "hoeffding"
+    },
+    "log": {
+      "n": 309,
+      "pairs": 154,
+      "unmatched": 1,
+      "matched_mass": 0.9967637540453076,
+      "observed": 0.16782532269798095,
+      "matching_penalty": 0.0,
+      "pair_penalty": 0.07193770165000753,
+      "mixture_penalty": 0.020348760732082017,
+      "brier_lower": 0.07553886031589141,
+      "pearson_lower": 0.30921661340348505,
+      "confidence_level": 0.95,
+      "mode": "certified",
+      "pairing": "exact",
+      "design": "iid",
+      "bound": "log"
+    }
+  }
+}

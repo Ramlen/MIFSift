@@ -6,7 +6,13 @@ The library includes 39 tabular selectors, feature generation from ordinary colu
 
 **[Documentation](https://ramlen.github.io/MIFSift/)** · [API reference](https://ramlen.github.io/MIFSift/api/) · [Methods](https://ramlen.github.io/MIFSift/methods/) · [Examples and notebook](https://ramlen.github.io/MIFSift/examples/) · [Release notes](https://github.com/Ramlen/MIFSift/releases)
 
-## New in 0.10.7
+## New in 0.10.8
+
+- [Generator tournaments](https://ramlen.github.io/MIFSift/guides/families/) compare raw fields, generated families and combinations on the same chronological validation blocks. Inspect `family_tournament_` for paired gains and selection decisions. Set `family_tournament="report"` for diagnostics or `"off"` for the 0.10.7 selection policy.
+- [Information loss](https://ramlen.github.io/MIFSift/guides/certificate/) uses a logarithmic lower bound on the oracle Brier gap when you explicitly confirm independent audit conditions. Use `bound="hoeffding"` to reproduce the previous bound.
+- [Low-FPR calibration](https://ramlen.github.io/MIFSift/guides/fpr/) supports a confidence level under stationary independent negative scores. Track a frozen threshold on later blocks with `audit_cutoff`, including delayed labels. Distribution shift can invalidate the calibration guarantee.
+
+## Event data and feature reports
 
 - [Event time and embeddings](https://github.com/Ramlen/MIFSift/blob/main/docs/ADVANCED.md). Use `as_of_split` for shared chronological splits with label delays, `TemporalFeatures` for visible gaps, `VectorSpec` and `EmbeddingFeatures` for explicit vector spaces, and `HistoricalNeighbors` for frozen reference banks. The [example](https://github.com/Ramlen/MIFSift/blob/main/examples/time_audit.py) runs on synthetic data without downloads.
 - [Evidence and uncertainty](https://github.com/Ramlen/MIFSift/blob/main/docs/EVIDENCE.md). Specify class priors with `prior_information`, randomize whole events with `event_tests`, or evaluate an oracle Brier gap lower bound with `information_loss` under explicit sampling assumptions. Compare achievable low-FPR operating points with a separately calibrated and audited threshold.
@@ -85,7 +91,7 @@ All three efforts check the tournament winner for redundant columns before the f
 
 For a scikit-learn pipeline, use `ms.AutoSelector(effort="medium")`. It preserves the original types, missing values and row index of selected input columns. Apply any required encoders and imputers downstream. Ambiguous event keys require a `schema`. Unconfirmed proposals are returned with a warning and an empty `confirmed_features_` list. The base package includes offline HTML for automatic selection. Protect exported reports and fitted estimators as they can contain category names and recent event history.
 
-[Guide](https://github.com/Ramlen/MIFSift/blob/main/docs/AUTO.md) · [Executable pipeline](https://github.com/Ramlen/MIFSift/blob/main/examples/automatic.py) · [Benchmark](https://github.com/Ramlen/MIFSift/blob/main/docs/BENCHMARK_0107.md) · [Large tables](https://github.com/Ramlen/MIFSift/blob/main/docs/SCALE_0106.md)
+[Guide](https://github.com/Ramlen/MIFSift/blob/main/docs/AUTO.md) · [Executable pipeline](https://github.com/Ramlen/MIFSift/blob/main/examples/automatic.py) · [Benchmark](https://github.com/Ramlen/MIFSift/blob/main/docs/BENCHMARK_0108.md) · [Large tables](https://github.com/Ramlen/MIFSift/blob/main/docs/SCALE_0106.md)
 
 ## Clean, generate and compare features
 
