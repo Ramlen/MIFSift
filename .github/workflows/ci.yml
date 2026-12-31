@@ -46,6 +46,10 @@ jobs:
           python -m pip check
       - name: Test installed package
         run: python -m pytest -c /dev/null --import-mode=importlib -q tests
+      - name: Check plan transfer and restart with the installed package in separate processes
+        run: |
+          python -I examples/verify_handoff.py write "$RUNNER_TEMP/handoff"
+          python -I examples/verify_handoff.py check "$RUNNER_TEMP/handoff"
       - name: Check code style
         if: matrix.extras == 'dev'
         run: |
