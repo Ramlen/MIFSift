@@ -148,7 +148,12 @@ def test_builder_cost_metadata_not_in_transform():
         schema={"features": ["signal"]},
         builders=[ms.TemporalFeatures("party", "at", windows=(3,))],
     )
-    training = op.fit_transform(x, y)
+    # The fitted score can meet or miss the operating constraint depending on sklearn.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ms.UnconfirmedSelectionWarning)
+        training = op.fit_transform(x, y)
+    expected = [] if op.confirmed_features_ else [ms.UnconfirmedSelectionWarning]
+    assert [w.category for w in caught] == expected
     assert "loss" not in set(training) | set(op.required_features_)
     future = x.iloc[-40:].drop(columns="loss").copy()
     future["at"] += pd.Timedelta(days=1)

@@ -242,9 +242,16 @@ def test_plan_purges_ties_late_labels_and_events():
     assert model.sample_["discovery"] == len(plan[0])
     change = d.copy()
     change.loc[plan[2], "y"] = 1 - change.loc[plan[2], "y"]
-    replay = ms.auto_select(
-        change, "y", split=plan, effort="light", schema={"mode": "table", "features": ["x", "b"]}
-    )
+    # Inverting the held-out labels must fail validation without changing the proposal.
+    with pytest.warns(ms.UnconfirmedSelectionWarning, match="no_gain"):
+        replay = ms.auto_select(
+            change,
+            "y",
+            split=plan,
+            effort="light",
+            schema={"mode": "table", "features": ["x", "b"]},
+        )
+    assert not replay.confirmed_features_
     assert model.selected_features_ == replay.selected_features_
     pd.testing.assert_frame_equal(model.trials_, replay.trials_)
     with pytest.raises(ValueError):
@@ -309,7 +316,9 @@ def test_cards_aggregate_only_and_audit_invariance():
     assert np.isfinite(fit.profile_bins_.woe).all()
     assert fit.profile_periods_.groupby("feature").size().eq(4).all()
     d.loc[1150:, "y"] = 1 - d.loc[1150:, "y"]
-    other = ms.auto_select(d, "y")
+    with pytest.warns(ms.UnconfirmedSelectionWarning, match="no_gain"):
+        other = ms.auto_select(d, "y")
+    assert not other.confirmed_features_
     pd.testing.assert_frame_equal(fit.profile_bins_, other.profile_bins_)
     pd.testing.assert_frame_equal(fit.profile_periods_, other.profile_periods_)
 
