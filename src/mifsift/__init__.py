@@ -8,6 +8,7 @@ from .auto import AutoSelector, auto_select
 from .cards import audit_contributions, transform_cost
 from .certificate import information_loss
 from .cleaning import clean_features
+from .comparison import compare_alerts
 from .costs import decision_cost, optimize_cutoff
 from .data import Config
 from .decay import DecayFeatures
@@ -72,6 +73,7 @@ __all__ = [
     "auto_select",
     "calibrate_cutoff",
     "clean_features",
+    "compare_alerts",
     "decision_cost",
     "dependence_report",
     "device_info",
