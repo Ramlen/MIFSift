@@ -35,6 +35,32 @@ def load_results(folder):
                 {name: row[name] for name in ("method", "ap", "fields", "fpr", "recall")}
             )
 
+    reduction = read("reduction")
+    for row in reduction["results"]:
+        name, method = row["dataset"], row["method"]
+        if name not in ("miniboone", "phishing", "musk"):
+            continue
+        if method in ("medium", "heavy"):
+            groups[name, method, row["version"]].append(row)
+        else:
+            controls[name].append({key: row[key] for key in ("method", "ap", "fields", "decision")})
+
+    # Keep a consistent reading order despite alternating execution order.
+    order = (
+        "all",
+        "reduction_path",
+        "anova",
+        "mi",
+        "sklearn_mi",
+        "mrmr",
+        "xi",
+        "oof_bins",
+        "ensemble",
+    )
+    priority = {name: i for i, name in enumerate(order)}
+    for rows in controls.values():
+        rows.sort(key=lambda r: priority.get(r["method"], len(order)))
+
     pairs = []
     for (name, effort, version), runs in groups.items():
         simulation = len(runs) > 2
@@ -56,7 +82,6 @@ def load_results(folder):
                 names=[] if simulation else runs[0]["names"],
             )
         )
-    reduction = read("reduction")
     path = {}
     for name in ("miniboone", "phishing", "musk", "aps"):
         rows = [r for r in reduction["results"] if r["dataset"] == name]
@@ -93,7 +118,7 @@ def load_results(folder):
             },
         )
     # Never embed input rows or individual predictions in the page.
-    assert len(pairs) == 90 and {r["version"] for r in pairs} == {baseline, candidate}
+    assert len(pairs) == 102 and {r["version"] for r in pairs} == {baseline, candidate}
     return dict(
         pairs=pairs,
         controls=controls,

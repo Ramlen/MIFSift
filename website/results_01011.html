@@ -128,7 +128,7 @@ const datasets = {
     wide_xor:"XOR в широкой таблице", categorical_xor_with_missing:"XOR с категориями и пропусками",
     nonmonotone_with_correlated_decoys:"Нелинейность и коррелированные поля",
     rare_conjunction:"Редкое сочетание",reversal:"Смена направления связи",null:"Случайные метки",
-    miniboone:"MiniBooNE",phishing:"Phishing Websites",musk:"Musk 2"
+    miniboone:"MiniBooNE",phishing:"Phishing Websites",musk:"Musk v2"
 };
 const scenarios = {score_shift:"Сдвиг скоров",prior_shift:"Изменение доли событий",weaker_signal:"Ослабление сигнала",stationary:"Стабильный поток"};
 const ceilingScenarios = {...scenarios,beyond_ceiling:"Доля событий выше предела и смена знака"};
@@ -166,8 +166,13 @@ function auto(name,effort){
     html+=hint('Контрольных строк '+format(b.audit,0)+', событий '+format(b.positives,sim?1:0)+(sim?' в среднем за один повтор.':' за один запуск.'));
     html+=grid([bars("Average Precision",values("ap"),5,1,versions,1),bars("Признаки",values("width"),sim?2:0),
         bars("Время, с",values("seconds"),3,-1),bars("Пик RSS, МиБ",values("rss"),1,-1)]);
-    html+=note(sim?'Синтетика. AP и число полей усреднены по восьми генерациям. Время и память показаны медианой. Повторы одних данных в разных режимах зависимы.':
-        'Внешняя AP измерена после отбора. Время и память охватывают отбор и преобразование данных до обучения внешнего классификатора. Указана медиана двух запусков.');
+    if(b.count===1){
+        html+=note('Один запуск на версию. Здесь проверены Medium и Heavy. Время включает отбор и преобразование двух частей данных до обучения внешнего классификатора.');
+        if(name==="musk") html+=hint("На внешней проверке всего 21 молекула. Оба набора предварительные. AP рассчитана по конформациям, все конформации одной молекулы остаются в одной части данных.");
+    }else{
+        html+=note(sim?'Синтетика. AP и число полей усреднены по восьми генерациям. Время и память показаны медианой. Повторы одних данных в разных режимах зависимы.':
+            'Внешняя AP измерена после отбора. Время и память охватывают отбор и преобразование данных до обучения внешнего классификатора. Указана медиана двух запусков.');
+    }
     if(b.historical) html+=hint("Эта выборка уже использовалась для проверки предыдущих версий. Здесь мы проверяем воспроизводимость отбора.");
     if(!sim){
         html+='<details><summary>Состав набора</summary>';
@@ -175,7 +180,12 @@ function auto(name,effort){
         html+='</details>';
     }
     const compare=db.controls[name];
-    if(compare){
+    if(compare && b.count===1){
+        html+='<h2>Сравнение с полной моделью</h2>'+hint("Один и тот же внешний классификатор на отложенных данных. Для сокращения указан результат отдельной внутренней проверки.");
+        const method = {all:"Все поля",anova:"ANOVA",mi:"MI",mrmr:"mRMR",reduction_path:"Сокращение"};
+        html+=table(["Метод","AP","Полей","Проверка"],compare.map(r=>[method[r.method],format(r.ap,5),r.fields,r.method==="reduction_path"?labels[r.decision]:"—"]));
+        html+='<p><a href="#path/'+name+'">Посмотреть, какие наборы сравнивались при сокращении</a></p>';
+    }else if(compare){
         html+='<h2>Другие способы отбора</h2>'+hint("На той же задаче. Порог настроен на предыдущей выборке под FPR до 1%. Доли ошибок в таблице относятся к последующему аудиту.");
         html+=table(["Метод","AP","Полей","FPR","Полнота"],compare.map(r=>[r.method==="all"?"Все поля":r.method,format(r.ap,5),r.fields,pct(r.fpr),pct(r.recall)]));
     }
@@ -307,7 +317,7 @@ function performanceView(name){
     return html;
 }
 const choices = {
-    auto:[["Данные",Object.fromEntries(Object.entries(datasets).slice(0,15)),"creditcard"],["Усилие",{light:"Light",medium:"Medium",heavy:"Heavy"},"light"]],
+    auto:[["Данные",datasets,"creditcard"],["Усилие",{light:"Light",medium:"Medium",heavy:"Heavy"},"light"]],
     path:[["Данные",{miniboone:datasets.miniboone,phishing:datasets.phishing,musk:datasets.musk,aps:datasets.aps+" · повторный разбор"},"miniboone"]],
     serving:[["Клиенты симулятора",{3:"Группа 3",6:"Группа 6",9:"Группа 9"},"3"]],
     drift:[["Сценарий",scenarios,"score_shift"],["Отбор",policies,"default"]],
@@ -319,7 +329,14 @@ const choices = {
 const renderers={auto,path,serving,drift,guard,admission,shadow,perf:performanceView};
 let active="auto";
 function update(save=true){
-    const state=[...controls.querySelectorAll("select")].map(s=>s.value);
+    const fields=[...controls.querySelectorAll("select")];
+    if(active==="auto"){
+        const [dataset,effort]=fields;
+        const levels=new Set(db.pairs.filter(r=>r.dataset===dataset.value).map(r=>r.effort));
+        for(const option of effort.children) option.disabled=!levels.has(option.value);
+        if(!levels.has(effort.value)) effort.value=[...effort.children].find(o=>!o.disabled).value;
+    }
+    const state=fields.map(s=>s.value);
     panel.innerHTML=renderers[active](...state);
     if(save && typeof history!=="undefined"){
         try{history.replaceState(null,"","#"+[active,...state].join("/"));}catch{}

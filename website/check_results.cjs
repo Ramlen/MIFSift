@@ -60,11 +60,25 @@ for (const hash of ["#__proto__/hello", "#path/__proto__", "#auto/<script>/alert
 
 // Each URL restore recreates the selects. Fetch fresh elements before every change.
 const fields = () => ids.filters.querySelectorAll("select");
+context.location.hash = "#auto/musk/light";
+context.hashchange();
+assert.equal(fields()[1].value, "medium");
+assert(fields()[1].children[0].disabled);
+assert(ids.results.innerHTML.includes("21 молекула"));
+assert(ids.results.innerHTML.includes("#path/musk"));
+context.location.hash = "#auto/musk/heavy";
+context.hashchange();
+assert(ids.results.innerHTML.includes("Предварительный набор"));
+assert(ids.results.innerHTML.includes("Контроль отклонил сокращение"));
+fields()[0].value = "creditcard";
+fields()[0].handlers.change();
+assert(!fields()[1].children[0].disabled);
 const routes = new Set();
 function exercise(page, index = 0) {
     if (index < fields().length) {
         let count = 0;
         for (const option of fields()[index].children) {
+            if (option.disabled) continue;
             const field = fields()[index];
             field.value = option.value;
             field.handlers.change();
@@ -90,9 +104,9 @@ for (const button of nav) {
     counts[button.dataset.page] = exercise(button.dataset.page);
 }
 assert.deepEqual(counts, {
-    auto: 45, path: 4, serving: 3, drift: 16, guard: 5, admission: 3, shadow: 12, perf: 5
+    auto: 51, path: 4, serving: 3, drift: 16, guard: 5, admission: 3, shadow: 12, perf: 5
 });
-assert.equal(routes.size, 93);
+assert.equal(routes.size, 99);
 if (process.argv.includes("--routes")) {
     console.log(JSON.stringify([...routes]));
 } else {
