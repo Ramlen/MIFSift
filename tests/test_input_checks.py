@@ -149,3 +149,23 @@ def test_arrays_and_rule_inputs():
     del op._input_profile_
     with pytest.raises(ValueError, match="Refit"):
         op.validate_input(x)
+
+
+@pytest.mark.parametrize("dtype", ["uint64", "UInt64", "category", object])
+def test_numeric_levels_retain_exact_large_keys(dtype):
+    base = 2**60
+    s = pd.Series([base, base + 1, base + 2] * 10, dtype=dtype)
+    ref = capture(pd.DataFrame({"n": s}), ["n"], categorical=["n"])[0]
+    assert len(ref.keys) == 3
+    frame = pd.DataFrame({"n": pd.Series([base + 2, base + 3, base + 4], dtype=dtype)})
+    check = _check(ref, frame, slice(None), 1, 100, 0.1)
+    assert check["unknown_rate"] == pytest.approx(2 / 3)
+    assert "unknown_levels" in check["reasons"]
+
+
+def test_numeric_level_negative_zero_and_uint64_max_not_negative_one():
+    s = pd.Series([-1, 0, 1, -1], dtype="Int64")
+    ref = capture(pd.DataFrame({"n": s}), ["n"], categorical=["n"])[0]
+    for values, expected in (([-0.0, 1.0], 0.0), ([2**64 - 1], 1.0)):
+        check = _check(ref, pd.DataFrame({"n": values}), slice(None), 1, 100, 0.1)
+        assert check["unknown_rate"] == expected

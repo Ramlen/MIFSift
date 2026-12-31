@@ -1,7 +1,6 @@
 """Learn features from a local CSV, or apply a frozen JSON plan to new CSV batches."""
 
 import argparse
-import csv
 import json
 import os
 from pathlib import Path
@@ -13,14 +12,19 @@ from . import FeaturePlan, OperatingPolicy, __version__, auto_select
 from .asof import as_of_split
 
 
+def _validate_header(path):
+    # Read the first row as data, before pandas can rename duplicate headers.
+    # Use the same CSV and compression inference as on the actual input.
+    names = pd.read_csv(path, header=None, nrows=1, na_filter=False, dtype=str).iloc[0].tolist()
+    if not names or len(set(names)) != len(names) or not all(names):
+        raise ValueError("Expected unique, nonempty CSV column names")
+
+
 def _apply(args):
     plan = FeaturePlan.load(args.apply_plan)
     if any(type(c) is not str for c in plan.required_features_):
         raise ValueError("CSV replay requires named string columns")
-    with args.csv.open("r", encoding="utf-8-sig", newline="") as src:
-        names = next(csv.reader(src), [])
-    if not names or len(set(names)) != len(names) or not all(names):
-        raise ValueError("Expected unique, nonempty CSV column names")
+    _validate_header(args.csv)
     dtypes = {
         row.name: "string" if row.kind == "text" else "boolean"
         for row in plan.input_schema_.itertuples()
@@ -75,8 +79,17 @@ def main():
     parser.add_argument(
         "--export-plan", type=Path, help="Save a new .json file for supported plans"
     )
-    parser.add_argument("--effort", choices=("light", "medium", "heavy"), default="light")
-    parser.add_argument("--family-tournament", choices=("auto", "report", "off"), default="auto")
+    parser.add_argument("--effort", choices=("light", "medium", "heavy"), help="Default: light")
+    parser.add_argument("--family-tournament", choices=("auto", "report", "off"))
+    parser.add_argument("--generation", choices=("auto", "always", "off"))
+    parser.add_argument("--review", choices=("auto", "report", "off"))
+    parser.add_argument("--search-mode", choices=("adaptive", "full"))
+    parser.add_argument("--pair-search", choices=("auto", "ordered", "guided"))
+    parser.add_argument(
+        "--on-unconfirmed",
+        choices=("warn", "raise"),
+        help="Use raise to stop before exporting an unconfirmed proposal",
+    )
     parser.add_argument("--time", help="Sorted decision timestamps for an explicit temporal split")
     parser.add_argument("--labels-at", help="Column with outcome publication times")
     parser.add_argument("--policy", help='OperatingPolicy JSON object, e.g. {"max_fpr": 0.01}')
@@ -85,7 +98,20 @@ def main():
     if args.apply_plan is not None:
         if any(
             v is not None
-            for v in (args.export_plan, args.policy, args.time, args.labels_at, args.positive_label)
+            for v in (
+                args.export_plan,
+                args.policy,
+                args.time,
+                args.labels_at,
+                args.positive_label,
+                args.effort,
+                args.family_tournament,
+                args.generation,
+                args.review,
+                args.search_mode,
+                args.pair_search,
+                args.on_unconfirmed,
+            )
         ):
             parser.error("--apply-plan does not accept fit options")
         if args.batch_size < 1:
@@ -118,19 +144,28 @@ def main():
             parser.error(f"Invalid --policy: {error}")
     if args.output.exists() or args.output.suffix.lower() not in (".htm", ".html"):
         parser.error("Choose an unused .html path")
-    data = pd.read_csv(args.csv)
-    plan = None
-    if args.time:
-        plan = as_of_split(data, args.time, label_available_at=args.labels_at)
-    selector = auto_select(
-        data,
-        args.target,
-        effort=args.effort,
-        split=plan,
-        positive_label=positive,
-        family_tournament=args.family_tournament,
-        policy=policy,
-    )
+    try:
+        _validate_header(args.csv)
+        data = pd.read_csv(args.csv)
+        plan = None
+        if args.time:
+            plan = as_of_split(data, args.time, label_available_at=args.labels_at)
+        selector = auto_select(
+            data,
+            args.target,
+            effort=args.effort or "light",
+            split=plan,
+            positive_label=positive,
+            family_tournament=args.family_tournament or "auto",
+            policy=policy,
+            generation=args.generation or "auto",
+            review=args.review or "auto",
+            pair_search=args.pair_search or "auto",
+            search_mode=args.search_mode or "adaptive",
+            on_unconfirmed=args.on_unconfirmed or "warn",
+        )
+    except (ValueError, TypeError, OSError) as exc:
+        parser.error(f"Cannot fit features: {exc}")
     report = selector.to_html()
     if args.export_plan:
         try:
@@ -144,6 +179,10 @@ def main():
             dict(
                 version=__version__,
                 features=selector.selected_features_,
+                decision=selector.audit_.decision.item(),
+                positive_label=selector.positive_label_.item()
+                if hasattr(selector.positive_label_, "item")
+                else selector.positive_label_,
                 conclusion=selector.conclusion_,
                 report=str(args.output),
                 **({"plan": str(args.export_plan)} if args.export_plan else {}),

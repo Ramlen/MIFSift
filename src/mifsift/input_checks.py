@@ -95,7 +95,20 @@ def _codes(s, dtype):
     # Store only bounded frequency sketches. Hashes are not anonymization.
     valid = s[s.notna()]
     if dtype == "number":
-        valid = pd.Series(_numbers(valid))
+        # A nullable integer column often arrives as float at prediction time.
+        # Preserve its exact integer keys, including identifiers above 2**53.
+        if pd.api.types.is_integer_dtype(valid.dtype):
+            valid = valid.astype(str)
+        else:
+
+            def canonical(v):
+                if isinstance(v, (int, np.integer)):
+                    return str(int(v))
+                if np.isfinite(float(v)) and v == int(v):
+                    return str(int(v))
+                return str(v)
+
+            valid = pd.Series([canonical(v) for v in valid.array], dtype=object)
     elif isinstance(valid.dtype, pd.CategoricalDtype):
         valid = valid.astype(object)
     return pd.util.hash_pandas_object(valid, index=False, categorize=False).to_numpy()

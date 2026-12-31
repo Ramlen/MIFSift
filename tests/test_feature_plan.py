@@ -193,3 +193,62 @@ def test_failed_csv_replay_leaves_no_output(tmp_path, monkeypatch, csv_text):
     with pytest.raises(SystemExit):
         main()
     assert set(tmp_path.iterdir()) == {csv, path}
+
+
+def test_fit_cli_label_and_strict_guard(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "data.csv.gz"
+    out = tmp_path / "summary.html"
+    plan = tmp_path / "cols.json"
+    data = _x()[["a", "b"]]
+    data["event"] = np.where(data.a > 1, "fraud", "normal")
+
+    def invoke():
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "mifsift",
+                str(path),
+                "--target",
+                "event",
+                "--positive-label",
+                "fraud",
+                "--generation",
+                "off",
+                "--search-mode",
+                "full",
+                "--review",
+                "auto",
+                "--on-unconfirmed",
+                "raise",
+                "--output",
+                str(out),
+                "--export-plan",
+                str(plan),
+            ],
+        )
+        main()
+
+    data.to_csv(path, index=False)
+    invoke()
+    result = json.loads(capsys.readouterr().out)
+    assert result["positive_label"] == "fraud" and result["decision"] == "confirmed"
+    assert out.exists() and plan.exists()
+    out, plan = tmp_path / "rejected.html", tmp_path / "rejected.json"
+    idx = data.index[-240:]
+    data.loc[idx, "event"] = np.where(data.loc[idx, "a"] <= 1, "fraud", "normal")
+    data.to_csv(path, index=False)
+    with pytest.raises(SystemExit) as exc:
+        invoke()
+    assert exc.value.code == 2 and "unconfirmed" in capsys.readouterr().err
+    assert not out.exists() and not plan.exists()
+
+
+def test_training_rejects_mangled_names(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "train.csv"
+    path.write_text("x,x,y\n1,2,1\n2,3,0\n")
+    out = tmp_path / "report.html"
+    monkeypatch.setattr(sys, "argv", ["mifsift", str(path), "--target", "y", "--output", str(out)])
+    with pytest.raises(SystemExit):
+        main()
+    assert "unique" in capsys.readouterr().err and not out.exists()
