@@ -9,6 +9,7 @@ from .certificate import information_loss
 from .cleaning import clean_features
 from .costs import decision_cost, optimize_cutoff
 from .data import Config
+from .decay import DecayFeatures
 from .decision import OperatingPolicy
 from .devices import device_info
 from .event_tests import event_tests
@@ -41,6 +42,7 @@ __all__ = [
     "AutoSelector",
     "BatchSource",
     "Config",
+    "DecayFeatures",
     "EmbeddingFeatures",
     "FeatureGenerator",
     "FeatureReport",

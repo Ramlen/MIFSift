@@ -9,11 +9,14 @@ from sklearn.base import clone
 from .auto import AutoSelector, _labelled
 from .auto_schema import memory_limit
 from .data import _names
+from .decay import DecayFeatures
 from .intervals import TemporalFeatures
 from .vectors import EmbeddingFeatures
 
 
 def _columns(b):
+    if isinstance(b, DecayFeatures):
+        return b._columns()
     if isinstance(b, TemporalFeatures):
         return [
             v
@@ -54,9 +57,11 @@ def build(op, X, y, training=False):
             "Use only time, label_available_at and scalar features with explicit builders"
         )
     builders = [clone(b) for b in op.builders]
-    if not all(isinstance(b, (TemporalFeatures, EmbeddingFeatures)) for b in builders):
+    if not all(
+        isinstance(b, (TemporalFeatures, EmbeddingFeatures, DecayFeatures)) for b in builders
+    ):
         raise ValueError(
-            "Only target-free TemporalFeatures and EmbeddingFeatures can be automatic builders"
+            "Only target-free TemporalFeatures, DecayFeatures and EmbeddingFeatures can be automatic builders"
         )
     time = opts.get("time")
     for builder in builders:
@@ -104,7 +109,7 @@ def build(op, X, y, training=False):
     inner = AutoSelector(**{**op.get_params(deep=False), "schema": opts, "builders": None})
     info = {
         c: (
-            "temporal" if isinstance(builder, TemporalFeatures) else "embeddings",
+            "temporal" if isinstance(builder, (TemporalFeatures, DecayFeatures)) else "embeddings",
             i,
             len(value.columns),
         )
