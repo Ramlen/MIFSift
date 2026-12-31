@@ -145,3 +145,40 @@ def test_unpriced_positive_mass_or_missing_class():
         ms.decision_cost([0, 1], [0.1, 0.2], 0.1, feature_cost=[0, 1])
     with pytest.raises(ValueError):
         ms.optimize_cutoff([0, 1], [0.1, 0.2], feature_cost=-1)
+
+
+@pytest.mark.parametrize("with_groups", [False, True])
+@pytest.mark.parametrize("with_key", [False, True])
+def test_mask_is_identical_to_full_report_including_ties(with_groups, with_key):
+    rng = np.random.default_rng(42)
+    for n in (0, 1, 7, 100, 3321):
+        for limit in (0, 1, n // 3, n, n + 1):
+            scores = pd.Series(rng.integers(-7, 13, n), index=rng.permutation(n))
+            groups = rng.integers(0, 3, n) if with_groups else None
+            key = rng.permutation(n) if with_key else None
+            opts = dict(
+                max_alerts=limit,
+                max_alert_rate=0.58,
+                groups=groups,
+                tie_breaker=key,
+                threshold=rng.integers(-9, 16),
+            )
+            expected = ms.allocate_alerts(scores, **opts).alert
+            got = ms.allocate_alerts(scores, return_mask=True, **opts)
+            pd.testing.assert_series_equal(got, expected)
+
+
+def test_mask_avoids_sort_for_a_single_pool(monkeypatch):
+    x = np.arange(128, dtype=float)
+    x.flags.writeable = False
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Simple mask should not allocate a rank vector")
+
+    monkeypatch.setattr(np, "lexsort", forbidden)
+    mask = ms.allocate_alerts(x, max_alerts=3, threshold=126, return_mask=True)
+    assert np.flatnonzero(mask).tolist() == [126, 127]
+    with pytest.raises(ValueError, match="return_mask"):
+        ms.allocate_alerts(x, max_alerts=2, return_mask=1)
+    with pytest.raises(ValueError, match="max_alerts"):
+        ms.allocate_alerts([], max_alerts=-1, return_mask=True)

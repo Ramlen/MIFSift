@@ -64,8 +64,28 @@ def _limits(groups, keys, sizes, count, rate):
     return cap
 
 
+def _cohort_mask(s, limit, threshold):
+    """Linear-time top-k membership. Never partially include a boundary tie."""
+    if limit == 0:
+        return np.zeros(len(s), dtype=bool)
+    if limit == len(s):
+        return s >= threshold
+    boundary = np.partition(s, len(s) - limit)[len(s) - limit]
+    if boundary < threshold:
+        return s >= threshold
+    take = s >= boundary
+    return s > boundary if np.count_nonzero(take) > limit else take
+
+
 def allocate_alerts(
-    score, *, max_alerts=None, max_alert_rate=None, threshold=-np.inf, groups=None, tie_breaker=None
+    score,
+    *,
+    max_alerts=None,
+    max_alert_rate=None,
+    threshold=-np.inf,
+    groups=None,
+    tie_breaker=None,
+    return_mask=False,
 ):
     """Apply a hard queue capacity to the complete, currently known batch.
 
@@ -73,17 +93,27 @@ def allocate_alerts(
     entire score tie at the boundary and all lower scores. Supplying a
     predeclared label-independent key resolves a tie in ascending key order.
     Never use a future cohort to make an earlier online decision.
+    return_mask=True produces just the boolean Series. For a single group
+    with complete ties this avoids building ranks or sorting the whole batch.
     """
     if max_alerts is None and max_alert_rate is None:
         raise ValueError("Supply max_alerts or max_alert_rate")
     if np.iscomplexobj(score):
         raise ValueError("Require real scores")
+    if not isinstance(return_mask, (bool, np.bool_)):
+        raise ValueError("return_mask must be boolean")
     _aligned(score, groups, tie_breaker)
     threshold = _threshold(threshold)
     s = _scores(score)
     n = len(s)
-    guard("allocate_alerts", n * (224 if groups is not None or tie_breaker is not None else 168))
     index = next((v.index for v in (score, groups, tie_breaker) if isinstance(v, pd.Series)), None)
+    if return_mask and groups is None and tie_breaker is None:
+        guard("allocate_alerts", n * 16)
+        sizes = np.array([n], dtype=np.int64) if n else np.empty(0, dtype=np.int64)
+        cap = _limits(None, (), sizes, max_alerts, max_alert_rate)
+        mask = _cohort_mask(s, int(cap[0]) if n else 0, threshold)
+        return pd.Series(mask, index=index, name="alert")
+    guard("allocate_alerts", n * (224 if groups is not None or tie_breaker is not None else 168))
     if groups is not None:
         group, keys = _factorize(groups, n, "groups")
     else:
@@ -108,6 +138,10 @@ def allocate_alerts(
     limit = cap[g]
     eligible = v >= threshold
     accepted = eligible & ((last if tie_breaker is None else rank) <= limit)
+    if return_mask:
+        mask = np.empty(n, dtype=bool)
+        mask[order] = accepted
+        return pd.Series(mask, index=index, name="alert")
     # Store repeated reason strings only once, including on very large cohorts.
     codes = np.where(~eligible, 1, np.where(accepted, 0, 2))
     if tie_breaker is None:

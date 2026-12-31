@@ -413,6 +413,7 @@ def select_stream(
         plan,
         _schema,
         methods,
+        cpu=limits["cpu_count"],
     )
     return _report(state, methods, cfg, top_k, min_score, selected_only, plan)
 

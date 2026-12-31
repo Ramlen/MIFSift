@@ -110,3 +110,48 @@ def test_larger_than_int64_cross_products_need_no_expanded_labels():
     assert scores["ks"] == 1
     assert scores["cvm"] == 0.5
     assert scores["xi"] == pytest.approx(1 - 1 / n, abs=1e-15)
+
+
+@pytest.mark.parametrize("conditional", [None, ["segment"]])
+@pytest.mark.parametrize("n_class", [2, 3])
+def test_parallel_scan_equals_sequential_with_late_labels(monkeypatch, conditional, n_class):
+    from mifsift import resources, stream_data
+
+    rng = np.random.default_rng(625)
+    n = 2 * 66000 + 3
+    frame = pd.DataFrame(rng.integers(0, 32, (n, 36), dtype=np.uint8)).add_prefix("x")
+    frame["segment"] = rng.integers(0, 4, n, dtype=np.uint8)
+    target = rng.integers(n_class, size=n)
+    target[:66000] = 0
+    frame["target"] = target
+    methods = ["mi", "binned_ks", "iv"] if n_class == 2 else ["mi", "entropy", "g_test"]
+    visited = []
+    original = stream_data.map_rows
+
+    def track(plan, size, fn):
+        visited.append(plan)
+        return original(plan, size, fn)
+
+    monkeypatch.setattr(stream_data, "map_rows", track)
+
+    def run(cpu):
+        monkeypatch.setattr(
+            resources,
+            "resource_info",
+            lambda device: dict(cpu_count=cpu, memory_budget_bytes=512 << 20, device="cpu"),
+        )
+        return ms.select_stream(
+            lambda: [frame],
+            "target",
+            conditional=conditional,
+            method=methods,
+            discrete=True,
+            batch_size=66000,
+            config=ms.Config(bias_correction=False),
+        )
+
+    expected = run(1)
+    assert not visited
+    got = run(4)
+    assert len(visited) == 2 and all(len(p) > 1 for p in visited)
+    pd.testing.assert_frame_equal(got, expected, check_exact=True)

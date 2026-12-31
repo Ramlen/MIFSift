@@ -11,6 +11,7 @@ import pandas as pd
 
 from .backend import bucketize, reduce_bins
 from .data import chunks
+from .devices import map_rows
 
 
 def _numeric(s):
@@ -100,9 +101,11 @@ class StreamingData:
         plan,
         schema,
         methods,
+        cpu=1,
     ):
         self.data, self.target, self.size, self.budget = data, target, size, budget
         self.cfg, self.discrete, self.plan = cfg, discrete, plan
+        self.cpu = cpu
         self.passes = 1
         self.n = 0
         self.moments = bool(set(methods) & {"pearson", "anova"}) and not discrete
@@ -342,6 +345,37 @@ class StreamingData:
             if not self.matches[c]:
                 del self.matches[c]
 
+    def _parallel_counts(self, x, ids, nz, nk):
+        """Parallel CPU scan of already encoded tiles, retaining no row data.
+
+        Prepare pandas views and optional checksums on the owning thread.
+        Each worker then owns a disjoint range of histogram slots. Reuse
+        the pool for this invocation only, even when the stream is long.
+        """
+        n, p = len(x), len(self.names)
+        if self.plan != "cpu" or not self.discrete or n < 32768 or n * p < 1_048_576:
+            return False
+        cells = self.width * nz * nk
+        if cells > 16_777_216:
+            return False
+        scratch = 24 * n + 16 * cells
+        workers = min(
+            6, self.cpu, p, (n * p + 1_048_575) // 1_048_576, self.budget // (4 * scratch)
+        )
+        if workers < 2:
+            return False
+        views = [self._column(c, x[c], checksum=self.fingerprint)[0] for c in self.names]
+
+        def partial(device, part):
+            for i in range(part.start, part.stop):
+                hist = reduce_bins(
+                    [views[i]], self.width, self.size, device, context=ids, levels=nz * nk
+                )
+                self.counts[i] += hist.reshape(self.width, nz, nk).transpose(1, 0, 2)
+
+        map_rows(("cpu",) * workers, p, partial)
+        return True
+
     def _collect(self, x, y):
         if set(self.columns) - set(x):
             raise ValueError("Batch is missing required columns")
@@ -353,6 +387,9 @@ class StreamingData:
         nk = len(self.labels)
         self._grow(nz, nk)
         ids = y if z is None else z * nk + y
+        if self._parallel_counts(x, ids, nz, nk):
+            self.n += len(x)
+            return
         if self.moments:
             previous = self.counts[0].sum(axis=1)
             sizes = np.bincount(ids, minlength=nz * nk).reshape(nz, nk)
