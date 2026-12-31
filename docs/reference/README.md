@@ -4,6 +4,10 @@
 
 | Задача | Пример в справочнике | Подробное руководство |
 |---|---|---|
+| Проверить сокращение на своей модели | [reduction_path](API.md#reduction_path) · [ReductionSelector](API.md#ReductionSelector) | [Как выбрать ширину](../REDUCTION.md) |
+| Проверить поля и применить формулы без повторного отбора | [validate_input](API.md#AutoSelector.validate_input) · [FeaturePlan](API.md#FeaturePlan) | [Перенос в пайплайн](../PRODUCTION.md) |
+| Придать больший вес недавним событиям | [DecayFeatures](API.md#DecayFeatures) | [Видимость и порции](../DECAY.md) |
+| Распределить ограниченную очередь | [allocate_alerts](API.md#allocate_alerts) | [Лимиты и цены](../COSTS.md) |
 | Рассчитать статистики по всей таблице | [Потоковая обработка](API.md#streaming) · [select_stream](API.md#select_stream) | [Проходы, калибровка и память](../STREAMING.md) |
 | Подключиться к S3 через роль, профиль AWS или собственный клиент | [S3 и авторизация](API.md#s3) · [BatchSource](API.md#BatchSource) | [Настройка S3](../S3.md) · [Форматы файлов](../SOURCES.md) |
 | Применить формулы к новым порциям | [transform_batches](API.md#AutoSelector.transform_batches) · [checkpoint_status](API.md#AutoSelector.checkpoint_status) | [Контрольные точки](../CHECKPOINTS.md) |

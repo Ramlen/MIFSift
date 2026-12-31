@@ -20,8 +20,10 @@ python examples/sequences.py
 python examples/segments.py
 python examples/encoders.py
 python examples/visual.py
+python examples/production.py
 python -m build
 python -m twine check --strict dist/*
+python -I examples/wheel_smoke.py dist/*.whl
 ```
 
 В новом окружении установите wheel, перейдите за пределы исходников и проверьте импорт, `device_info()` и пример из `PYPI.md`. Второе окружение можно использовать для установки архива `.tar.gz`. Сравните `mifsift.__version__` с `importlib.metadata.version("mifsift")`.
@@ -39,6 +41,8 @@ python -m twine check --strict dist/*
 5. После публикации проверьте доступность и хеши обоих файлов на PyPI и установку конкретной версии в новом окружении. Если файл уже опубликован, изменённый пакет выпускайте с новым номером.
 
 ## Сайт документации
+
+До публикации выполните [локальную проверку сайта](https://github.com/Ramlen/MIFSift/blob/main/website/README.md), включая интерактивное сравнение. Обычная проверка на Python 3.12 в CI выполняет её до сборки дистрибутивов для публикации. Демонстрационные ноутбуки сохраняют версии, на которых они выполнены.
 
 После успешной загрузки релиза на PyPI процесс [Documentation](https://github.com/Ramlen/MIFSift/actions/workflows/docs.yml) собирает [сайт](https://ramlen.github.io/MIFSift/) из того же коммита. Проверьте номер версии и коммит в [version.json](https://ramlen.github.io/MIFSift/version.json). При ошибке сборки сайт сохраняет предыдущую версию. Для отдельного обновления документации доступен ручной запуск из `main`. [Сборка и проверки сайта](https://github.com/Ramlen/MIFSift/tree/main/website).
 

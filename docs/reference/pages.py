@@ -12,6 +12,7 @@ import generation
 import history
 import intelligence
 import pipeline
+import production
 import tabular
 from guides import GUIDES, PAGES
 from methods import METHODS
@@ -34,6 +35,7 @@ API = {
     **intelligence.API,
     **automatic.API,
     **advanced.API,
+    **production.API,
 }
 ARGS = {
     **PARAMS,
@@ -44,6 +46,7 @@ ARGS = {
     **intelligence.PARAMS,
     **automatic.PARAMS,
     **advanced.PARAMS,
+    **production.PARAMS,
 }
 ENTRY = "Начало работы"
 CALLS = "Функции"
@@ -87,12 +90,15 @@ def object_names():
         "FeatureReport",
         "FeatureGenerator",
         "MIFSiftSelector",
+        "ReductionSelector",
         "SequenceSelector",
         "RuleSelector",
         "PatternSelector",
         "GraphSelector",
         "StateSelector",
         "AutoSelector",
+        "DecayFeatures",
+        "FeaturePlan",
     ):
         cls = getattr(ms, name)
         for member in dir(cls):
@@ -107,7 +113,7 @@ def signature(key, used):
     obj = ms
     for part in key.split("."):
         obj = getattr(obj, part)
-    if isinstance(obj, property):
+    if isinstance(obj, (property, tuple)):
         return key, ()
     if obj is ms.UnconfirmedSelectionWarning:
         parameters = [inspect.Parameter("args", inspect.Parameter.VAR_POSITIONAL)]
@@ -162,6 +168,8 @@ def make_api(key, used):
     group = (
         file_io.GROUP
         if key in file_io.API_KEYS
+        else production.GROUP
+        if key in production.API
         else tabular.GROUP
         if key in tabular.API
         else automatic.GROUP
@@ -252,7 +260,16 @@ def method_page(key, entry):
     links = ["select", "report", "inference", *entry.links.split()]
     if key in {"mi", "stats", "pair_mi", "unique_mi", "shapley_mi"}:
         links.insert(1, "normalization")
-    if key in {"tree", "boost", "newton", "catboost", "catboost_batch", "permutation", "loco"}:
+    if key in {
+        "tree",
+        "boost",
+        "newton",
+        "catboost",
+        "catboost_batch",
+        "permutation",
+        "loco",
+        "oof_bins",
+    }:
         details.append(
             (
                 "Собственная шкала",
@@ -306,6 +323,10 @@ def build_pages():
                 "wide_mi",
                 "custom_metrics",
                 "strategies",
+                "FeaturePlan",
+                "DecayFeatures",
+                "allocate_alerts",
+                "compare_alerts",
                 "inference",
                 "compute",
             ],
@@ -411,6 +432,7 @@ def build_pages():
         CALLS,
         tabular.GROUP,
         automatic.GROUP,
+        production.GROUP,
         history.GROUP,
         generation.GROUP,
         intelligence.GROUP,

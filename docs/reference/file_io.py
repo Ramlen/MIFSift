@@ -1,9 +1,37 @@
 """Standalone examples for bounded input, inference and read-only object storage."""
 
 GROUP = "Потоковая обработка и S3"
-API_KEYS = {"BatchSource", "select_stream", "resource_info"}
+API_KEYS = {"BatchSource", "select_stream", "resource_info", "STREAM_METHODS"}
 
 PAGES = {
+    "binned_methods": (
+        "Ранжирование в потоке",
+        "Для чисел и упорядоченных кодов доступны binned_roc_auc, binned_ap, binned_pr_auc, binned_ks, binned_cvm и binned_xi. Достаточно таблиц частот по уровням и классам.",
+        [
+            (
+                "Точный порядок",
+                "Если источник уже хранит упорядоченные коды uint8, задайте discrete=True. Все значения от 0 до 255 считаются наблюдениями. Коды номинальных категорий пометьте в categorical, чтобы избежать произвольного ранжирования.",
+            ),
+            (
+                "Порядок интервалов",
+                "Для обычных чисел границы фиксируются по префиксу fit_rows. Все пропуски предшествуют числам. Таблица оценивает порядок полученных групп и может потерять сигнал внутри группы. Сверяйте с raw_ap на подходящей выборке с исходной точностью.",
+            ),
+            (
+                "Условие и направления",
+                "ROC-AUC, AP и PR-AUC измеряют прямую маргинальную связь каждый в двух направлениях. KS, CvM и ξ учитывают смешанные страты при наличии conditional. Проверяйте representation и n_scored.",
+            ),
+        ],
+        """import mifsift as ms
+import pandas as pd
+
+x = pd.DataFrame({"score": [2, 1, 0, 2, 1, 0], "y": [1, 0, 0, 1, 1, 0]}, dtype="uint8")
+stream = lambda: iter([x[:2], x[2:]])
+r = ms.select_stream(stream, "y", method=["binned_ap", "binned_cvm"],
+                     discrete=True, batch_size=2)
+print(r[["method", "representation", "score", "n_scored"]])
+assert r.attrs["mifsift"]["passes"] == 1""",
+        "streaming STREAM_METHODS raw_ap ks xi",
+    ),
     "streaming": (
         "Потоковая обработка",
         "Для рейтинга готовых колонок используйте `select_stream`. Для выбора и генерации признаков обучите `AutoSelector`. Чтобы применять уже выбранные формулы порциями, вызовите `transform_batches`.",

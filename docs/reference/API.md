@@ -1,4 +1,4 @@
-# MIFSift 0.10.10 · Справочник API
+# MIFSift 0.10.11 · Справочник API
 
 <a id="contents"></a>
 
@@ -10,7 +10,7 @@
 
 **Потоковая обработка и S3**
 
-[Потоковая обработка](#streaming) · [S3 · подключение и авторизация](#s3) · [resource_info](#resource_info) · [BatchSource](#BatchSource) · [select_stream](#select_stream)
+[Ранжирование в потоке](#binned_methods) · [Потоковая обработка](#streaming) · [S3 · подключение и авторизация](#s3) · [resource_info](#resource_info) · [BatchSource](#BatchSource) · [select_stream](#select_stream) · [STREAM_METHODS](#STREAM_METHODS)
 
 **Функции**
 
@@ -23,6 +23,10 @@
 **Авторежим**
 
 [OperatingPolicy](#OperatingPolicy) · [auto_select](#auto_select) · [AutoSelector](#AutoSelector) · [AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status)
+
+**Применение модели**
+
+[allocate_alerts](#allocate_alerts) · [DecayFeatures](#DecayFeatures) · [DecayFeatures.save_checkpoint](#DecayFeatures.save_checkpoint) · [DecayFeatures.load_checkpoint](#DecayFeatures.load_checkpoint) · [DecayFeatures.fit](#DecayFeatures.fit) · [DecayFeatures.fit_batches](#DecayFeatures.fit_batches) · [DecayFeatures.partial_fit](#DecayFeatures.partial_fit) · [DecayFeatures.partial_fit_transform](#DecayFeatures.partial_fit_transform) · [DecayFeatures.fit_transform](#DecayFeatures.fit_transform) · [DecayFeatures.transform](#DecayFeatures.transform) · [DecayFeatures.transform_batches](#DecayFeatures.transform_batches) · [DecayFeatures.get_feature_names_out](#DecayFeatures.get_feature_names_out) · [DecayFeatures.get_params](#DecayFeatures.get_params) · [DecayFeatures.set_params](#DecayFeatures.set_params) · [DecayFeatures.get_metadata_routing](#DecayFeatures.get_metadata_routing) · [DecayFeatures.set_output](#DecayFeatures.set_output) · [ReductionSelector.validate_input](#ReductionSelector.validate_input) · [ReductionSelector.input_schema_](#ReductionSelector.input_schema_) · [ReductionSelector.export_plan](#ReductionSelector.export_plan) · [FeatureGenerator.validate_input](#FeatureGenerator.validate_input) · [FeatureGenerator.input_schema_](#FeatureGenerator.input_schema_) · [FeatureGenerator.export_plan](#FeatureGenerator.export_plan) · [MIFSiftSelector.validate_input](#MIFSiftSelector.validate_input) · [MIFSiftSelector.input_schema_](#MIFSiftSelector.input_schema_) · [MIFSiftSelector.export_plan](#MIFSiftSelector.export_plan) · [RuleSelector.validate_input](#RuleSelector.validate_input) · [RuleSelector.input_schema_](#RuleSelector.input_schema_) · [RuleSelector.export_plan](#RuleSelector.export_plan) · [AutoSelector.validate_input](#AutoSelector.validate_input) · [AutoSelector.input_schema_](#AutoSelector.input_schema_) · [AutoSelector.export_plan](#AutoSelector.export_plan) · [FeaturePlan](#FeaturePlan) · [FeaturePlan.report_](#FeaturePlan.report_) · [FeaturePlan.input_schema_](#FeaturePlan.input_schema_) · [FeaturePlan.required_features_](#FeaturePlan.required_features_) · [FeaturePlan.load](#FeaturePlan.load) · [FeaturePlan.to_json](#FeaturePlan.to_json) · [FeaturePlan.get_feature_names_out](#FeaturePlan.get_feature_names_out) · [FeaturePlan.transform](#FeaturePlan.transform) · [FeaturePlan.transform_batches](#FeaturePlan.transform_batches) · [ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path) · [ReductionSelector.fit](#ReductionSelector.fit) · [ReductionSelector.fit_transform](#ReductionSelector.fit_transform) · [ReductionSelector.transform](#ReductionSelector.transform) · [ReductionSelector.get_support](#ReductionSelector.get_support) · [ReductionSelector.get_feature_names_out](#ReductionSelector.get_feature_names_out) · [ReductionSelector.get_params](#ReductionSelector.get_params) · [ReductionSelector.set_params](#ReductionSelector.set_params) · [ReductionSelector.get_metadata_routing](#ReductionSelector.get_metadata_routing) · [ReductionSelector.set_fit_request](#ReductionSelector.set_fit_request) · [ReductionSelector.set_output](#ReductionSelector.set_output) · [compare_alerts](#compare_alerts)
 
 **История событий**
 
@@ -46,15 +50,15 @@
 
 **Распределения и связи**
 
-[pearson](#pearson) · [spearman](#spearman) · [kendall](#kendall) · [chi2](#chi2) · [g_test](#g_test) · [hellinger](#hellinger) · [anova](#anova) · [ks](#ks) · [partial_pearson](#partial_pearson) · [partial_spearman](#partial_spearman)
+[pearson](#pearson) · [spearman](#spearman) · [kendall](#kendall) · [chi2](#chi2) · [g_test](#g_test) · [hellinger](#hellinger) · [iv](#iv) · [balanced_js](#balanced_js) · [anova](#anova) · [ks](#ks) · [cvm](#cvm) · [xi](#xi) · [partial_pearson](#partial_pearson) · [partial_spearman](#partial_spearman)
+
+**Метрики прироста**
+
+[roc_auc](#roc_auc) · [ap](#ap) · [pr_auc](#pr_auc) · [precision_at_k](#precision_at_k) · [recall_at_fpr](#recall_at_fpr) · [oof_bins](#oof_bins)
 
 **Прямое ранжирование**
 
 [raw_roc_auc](#raw_roc_auc) · [raw_ap](#raw_ap) · [raw_pr_auc](#raw_pr_auc)
-
-**Метрики прироста**
-
-[roc_auc](#roc_auc) · [ap](#ap) · [pr_auc](#pr_auc) · [precision_at_k](#precision_at_k) · [recall_at_fpr](#recall_at_fpr)
 
 **Деревья и бустинг**
 
@@ -146,7 +150,47 @@ print(r.audit[["decision", "baseline", "score", "gain"]])
 
 ### См. также
 
-[Таблица и цель](#data) · [clean_features](#clean_features) · [generate_features](#generate_features) · [METHODS](#METHODS) · [Два формата истории](#sequence_data) · [Сегменты истории по категориям](#segments) · [Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
+[Таблица и цель](#data) · [clean_features](#clean_features) · [generate_features](#generate_features) · [METHODS](#METHODS) · [Два формата истории](#sequence_data) · [Сегменты истории по категориям](#segments) · [Как нормировать MI](#normalization) · [Информация набора и вклад каждого входа](#vector_mi) · [Вклад признаков в широкой таблице](#wide_mi) · [Пользовательские метрики](#custom_metrics) · [Стратегии выбора набора](#strategies) · [FeaturePlan](#FeaturePlan) · [DecayFeatures](#DecayFeatures) · [allocate_alerts](#allocate_alerts) · [compare_alerts](#compare_alerts) · [Значимость и интервалы](#inference) · [Устройства и ограничения](#compute)
+
+<a id="binned_methods"></a>
+
+## Ранжирование в потоке
+
+[К оглавлению](#contents)
+
+Для чисел и упорядоченных кодов доступны binned_roc_auc, binned_ap, binned_pr_auc, binned_ks, binned_cvm и binned_xi. Достаточно таблиц частот по уровням и классам.
+
+### Точный порядок
+
+Если источник уже хранит упорядоченные коды uint8, задайте discrete=True. Все значения от 0 до 255 считаются наблюдениями. Коды номинальных категорий пометьте в categorical, чтобы избежать произвольного ранжирования.
+
+### Порядок интервалов
+
+Для обычных чисел границы фиксируются по префиксу fit_rows. Все пропуски предшествуют числам. Таблица оценивает порядок полученных групп и может потерять сигнал внутри группы. Сверяйте с raw_ap на подходящей выборке с исходной точностью.
+
+### Условие и направления
+
+ROC-AUC, AP и PR-AUC измеряют прямую маргинальную связь каждый в двух направлениях. KS, CvM и ξ учитывают смешанные страты при наличии conditional. Проверяйте representation и n_scored.
+
+### Пример
+
+```python
+import mifsift as ms
+import pandas as pd
+
+x = pd.DataFrame({"score": [2, 1, 0, 2, 1, 0], "y": [1, 0, 0, 1, 1, 0]}, dtype="uint8")
+stream = lambda: iter([x[:2], x[2:]])
+r = ms.select_stream(stream, "y", method=["binned_ap", "binned_cvm"],
+                     discrete=True, batch_size=2)
+print(r[["method", "representation", "score", "n_scored"]])
+assert r.attrs["mifsift"]["passes"] == 1
+```
+
+### См. также
+
+[Потоковая обработка](../STREAMING.md) · [Подключение и авторизация в S3](../S3.md) · [Файлы](../SOURCES.md) · [Контрольные точки](../CHECKPOINTS.md)
+
+[Потоковая обработка](#streaming) · [STREAM_METHODS](#STREAM_METHODS) · [raw_ap](#raw_ap) · [ks](#ks) · [xi](#xi)
 
 <a id="streaming"></a>
 
@@ -419,7 +463,7 @@ mifsift.select_stream(data, target, *, features=None, conditional=None,
 | `target` | `str \| int \| array-like` | обязательный | Имя целевого столбца, его позиция в массиве или вектор меток в порядке строк. У Series индекс должен совпадать по порядку с индексами порций. Метки без пропусков, от 2 до 128 классов. Для `pearson` и `hellinger` нужны два класса. |
 | `features` | `Sequence[str \| int] \| None` | `None` | Кандидаты без повторов. При `None` берутся поля, кроме целевой колонки и `conditional`. Сами укажите список кандидатов, чтобы исключить служебные поля. |
 | `conditional` | `Sequence[str \| int] \| None` | `None` | Уже используемые поля. Для `conditional_mi` обязательны. Методы учитывают совместные группы их кодов, а mRMR оценивает попарную избыточность с каждым из них. |
-| `method` | `str \| list[str]` | `'mi'` | Поддержаны `mi`, `conditional_mi`, `entropy`, `chi2`, `g_test`, `hellinger`, `pearson`, `anova` и `mrmr`. Для жадного отбора задайте `top_k`. |
+| `method` | `str \| list[str]` | `'mi'` | Выберите методы из `STREAM_METHODS`. Для жадного отбора mrmr задайте `top_k`. Варианты binned_* работают с порядком кодов или корзин. |
 | `top_k` | `int \| None` | `None` | Положительный предел для каждого метода. Для `mrmr` обязателен, для других методов `None` снимает ограничение. |
 | `categorical` | `Sequence[Hashable] \| None` | `None` | Дополнительно объявляет номинальные признаки, например целочисленные коды. Строки, pandas category и логические значения распознаются автоматически. |
 | `positive_label` | `Hashable \| None` | `None` | Метка события при двух классах. По умолчанию второй класс в порядке кодирования. Указывайте явно, если событие обозначено нулём или строкой. |
@@ -456,7 +500,42 @@ print(report.attrs["mifsift"])
 
 [Потоковая обработка](../STREAMING.md) · [Подключение и авторизация в S3](../S3.md) · [Файлы](../SOURCES.md) · [Контрольные точки](../CHECKPOINTS.md)
 
-[select](#select) · [BatchSource](#BatchSource) · [Config](#Config)
+[select](#select) · [BatchSource](#BatchSource) · [Config](#Config) · [STREAM_METHODS](#STREAM_METHODS) · [Ранжирование в потоке](#binned_methods)
+
+<a id="STREAM_METHODS"></a>
+
+## STREAM_METHODS
+
+[К оглавлению](#contents)
+
+**Методы для потока**
+
+Список имён для select_stream. Его состав отличается от каталога обычного select.
+
+```python
+STREAM_METHODS
+```
+
+### Результат
+
+`tuple[str, ...]` — Имена оценок. Для mrmr нужны повторяемый источник и top_k. Остальным хватает одного чтения.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+print(ms.STREAM_METHODS)
+table = ms.select_stream(df, "fraud", features=["velocity", "amount"],
+                         method=["mi", "iv", "binned_ap", "binned_xi"])
+print(table[["method", "feature", "score", "reason"]])
+```
+
+### См. также
+
+[Потоковая обработка](../STREAMING.md) · [Подключение и авторизация в S3](../S3.md) · [Файлы](../SOURCES.md) · [Контрольные точки](../CHECKPOINTS.md)
+
+[select_stream](#select_stream) · [Потоковая обработка](#streaming) · [METHODS](#METHODS) · [Ранжирование в потоке](#binned_methods)
 
 <a id="quick_select"></a>
 
@@ -1337,7 +1416,7 @@ print(ms.information_loss(y, p, retained=[0,0,0,1,1]))
 
 ```python
 mifsift.decision_cost(y, score, threshold, *, fp_cost=0.0, fn_cost=1.0,
-    review_cost=0.0, sample_weight=None)
+    review_cost=0.0, sample_weight=None, feature_cost=0.0)
 ```
 
 ### Параметры
@@ -1351,6 +1430,7 @@ mifsift.decision_cost(y, score, threshold, *, fp_cost=0.0, fn_cost=1.0,
 | `fn_cost` | `float \| vector` | `1.0` | Потеря при пропуске положительного события. Одно неотрицательное конечное число или вектор по строкам. |
 | `review_cost` | `float \| vector` | `0.0` | Цена каждой проверки, включая верную. Одно неотрицательное конечное число или вектор по строкам. |
 | `sample_weight` | `vector \| None` | `None` | Неотрицательные конечные веса с положительной суммой применяются и к расходам, и к частотам ошибок. При None все веса равны единице. У всех Series должны совпадать индексы. |
+| `feature_cost` | `float` | `0.0` | Цена расчёта признаков для каждой строки, даже когда срабатывания нет. Суммарная стоимость равна цене, умноженной на сумму весов. При постоянном составе колонок эта цена одинакова для всех порогов. |
 
 ### Результат
 
@@ -1390,7 +1470,8 @@ assert future.savings.iat[0] == -9
 ```python
 mifsift.optimize_cutoff(y, score, *, max_fpr=1.0, min_recall=0.0,
     objective='recall', fp_cost=0.0, fn_cost=1.0, review_cost=0.0,
-    sample_weight=None)
+    sample_weight=None, max_alerts=None, max_alert_rate=None,
+    min_monetary_recall=0.0, feature_cost=0.0)
 ```
 
 ### Параметры
@@ -1401,15 +1482,19 @@ mifsift.optimize_cutoff(y, score, *, max_fpr=1.0, min_recall=0.0,
 | `score` | `vector` | обязательный | Конечные скоры в порядке меток. Более высокий скор означает больший риск. |
 | `max_fpr` | `float` | `1.0` | Наибольшая допустимая доля ложных срабатываний среди отрицательных объектов, от 0 до 1 включительно. |
 | `min_recall` | `float` | `0.0` | Минимальная доля обнаруженных положительных событий, от 0 до 1 включительно. |
-| `objective` | `str` | `'recall'` | `'recall'` максимизирует полноту, затем минимизирует расходы. `'cost'` минимизирует средние расходы, затем максимизирует полноту. При дальнейшем равенстве предпочтительны меньший FPR и более высокий порог. |
+| `objective` | `str` | `'recall'` | `'recall'` максимизирует полноту, затем минимизирует расходы. `'monetary_recall'` отдаёт приоритет доле обнаруженной суммы, затем полноте и экономии. `'cost'` минимизирует расходы, затем максимизирует полноту. При дальнейшем равенстве предпочтительны меньший FPR и более высокий порог. |
 | `fp_cost` | `float \| vector` | `0.0` | Дополнительная цена ложной тревоги. Одно неотрицательное конечное число или вектор по строкам. |
 | `fn_cost` | `float \| vector` | `1.0` | Потеря при пропуске положительного события. Одно неотрицательное конечное число или вектор по строкам. |
 | `review_cost` | `float \| vector` | `0.0` | Цена каждой проверки, включая верную. Одно неотрицательное конечное число или вектор по строкам. |
 | `sample_weight` | `vector \| None` | `None` | Неотрицательные конечные веса с положительной суммой применяются и к расходам, и к частотам ошибок. При None все веса равны единице. У всех Series должны совпадать индексы. |
+| `max_alerts` | `int \| None` | `None` | Целый лимит числа срабатываний. Считаются строки, включая строки с нулевым весом. |
+| `max_alert_rate` | `float \| None` | `None` | Предельная доля срабатываний от 0 до 1. При заданных весах ограничивает долю веса. |
+| `min_monetary_recall` | `float` | `0.0` | Минимальная доля обнаруженной суммы fn_cost среди положительных объектов с учётом весов, от 0 до 1. |
+| `feature_cost` | `float` | `0.0` | Цена расчёта признаков для каждой строки, даже когда срабатывания нет. Суммарная стоимость равна цене, умноженной на сумму весов. При постоянном составе колонок эта цена одинакова для всех порогов. |
 
 ### Результат
 
-`pandas.DataFrame` — Поля `decision_cost` и флаг `feasible`. При `status='ok'` оба ограничения выполнены. При `'infeasible'` возвращается порог с максимальной полнотой под лимитом FPR для диагностики. При `'insufficient'` один класс отсутствует или имеет нулевой вес, порог равен NaN.
+`pandas.DataFrame` — Поля `decision_cost` и флаг `feasible`. При `status='ok'` ограничения соблюдены на калибровке. При `'infeasible'` возвращается диагностический порог с наибольшей доступной полнотой под верхними лимитами. При `'insufficient'` нет класса с положительным весом либо требуемая денежная полнота не определена. Порог тогда равен NaN.
 
 ### Условия применения
 
@@ -1432,7 +1517,7 @@ for goal in ("recall", "cost"):
 
 [Стоимость ошибок и выбор порога](../COSTS.md)
 
-[decision_cost](#decision_cost) · [OperatingPolicy](#OperatingPolicy) · [calibrate_cutoff](#calibrate_cutoff) · [diagnose_drift](#diagnose_drift)
+[decision_cost](#decision_cost) · [OperatingPolicy](#OperatingPolicy) · [calibrate_cutoff](#calibrate_cutoff) · [diagnose_drift](#diagnose_drift) · [allocate_alerts](#allocate_alerts)
 
 <a id="diagnose_drift"></a>
 
@@ -1881,7 +1966,8 @@ mifsift.generate_features(data, target=None, features=None, conditional=None, *,
     categorical=None, effort='medium', feature_set='interpretable',
     operations=None, top_k=None, keep_original=False, time=None,
     label_available_at=None, n_blocks=16, max_per_class=None, budget=None,
-    batch_size=4096, random_state=42, config=None, return_report=False)
+    batch_size=4096, random_state=42, config=None, return_report=False,
+    pair_search='auto')
 ```
 
 ### Параметры
@@ -1907,6 +1993,7 @@ mifsift.generate_features(data, target=None, features=None, conditional=None, *,
 | `random_state` | `int` | `42` | Неотрицательное начальное значение генератора для выборки строк под MI и выбора опор каждого класса. |
 | `config` | `Config \| None` | `None` | Настройки оценки MI на CPU, включая нормировку. `feature_batch_size` управляет числом формул в порции, `threads` ограничивает число потоков, `pair_memory_mb` ограничивает рабочую память для расстояний в пределах 64 МБ. |
 | `return_report` | `bool` | `False` | Вернуть также таблицу всех проверенных формул. |
+| `pair_search` | `str` | `'auto'` | `'auto'` сравнивает пары по повторяемому выигрышу на более поздних строках. `'ordered'` пропускает этот предварительный поиск. `'guided'` запрашивает его явно и при редком классе разрешает дополнительно подобрать хвостовые границы и отдельные категории на ранних строках. Результаты видны в pair_report_. |
 
 ### Результат
 
@@ -1915,6 +2002,14 @@ mifsift.generate_features(data, target=None, features=None, conditional=None, *,
 ### Базовые операции
 
 `light` строит произведение `product`, разность `difference`, квадрат `square`, знаковый логарифм `log` по формуле `sign(x) × ln(1 + |x|)`, индикатор пропуска `missing` и индикаторы частых категорий `indicator`.
+
+### Поиск взаимодействий
+
+Для бинарной цели в режиме auto поиск пар активируется при top_k и более восьми очищенных входах или двух категориальных полях. В pair_report_ виден выигрыш логарифмического прогноза на второй части истории. Повторяемые пары получают приоритет в рамках budget. Столбцы без сильного одиночного эффекта также участвуют. Режим guided включает дополнительный поиск редких условий. Наиболее сильные пары не обязаны давать лучший набор для модели.
+
+### Явные операции над парами
+
+`xor` проверяет, что истинно ровно одно условие, `both` требует оба. Пропущенное значение не удовлетворяет условию. `same` сравнивает категории и даёт NaN при пропуске. `relative_gap` равен |x−y|/(|x|+|y|), `log_ratio` равен ln(1+|x|)−ln(1+|y|). Укажите их в operations. Предварительный поиск также может предложить xor и both автоматически.
 
 ### Дополнительные операции
 
@@ -1982,7 +2077,7 @@ mifsift.FeatureGenerator(features=None, *, conditional=None, categorical=None,
     effort='medium', feature_set='interpretable', operations=None, top_k=None,
     keep_original=False, time=None, label_available_at=None, n_blocks=16,
     max_per_class=None, budget=None, batch_size=4096, random_state=42,
-    config=None)
+    config=None, pair_search='auto')
 ```
 
 ### Параметры
@@ -2005,6 +2100,7 @@ mifsift.FeatureGenerator(features=None, *, conditional=None, categorical=None,
 | `batch_size` | `int` | `4096` | Число строк в порции `transform_batches` и верхний предел размера запроса при расчёте расстояний. Должно быть положительным. |
 | `random_state` | `int` | `42` | Неотрицательное начальное значение генератора для выборки строк под MI и выбора опор каждого класса. |
 | `config` | `Config \| None` | `None` | Настройки оценки MI на CPU, включая нормировку. `feature_batch_size` управляет числом формул в порции, `threads` ограничивает число потоков, `pair_memory_mb` ограничивает рабочую память для расстояний в пределах 64 МБ. |
+| `pair_search` | `str` | `'auto'` | `'auto'` сравнивает пары по повторяемому выигрышу на более поздних строках. `'ordered'` пропускает этот предварительный поиск. `'guided'` запрашивает его явно и при редком классе разрешает дополнительно подобрать хвостовые границы и отдельные категории на ранних строках. Результаты видны в pair_report_. |
 
 ### Результат
 
@@ -2017,6 +2113,14 @@ mifsift.FeatureGenerator(features=None, *, conditional=None, categorical=None,
 ### Базовые операции
 
 `light` строит произведение `product`, разность `difference`, квадрат `square`, знаковый логарифм `log` по формуле `sign(x) × ln(1 + |x|)`, индикатор пропуска `missing` и индикаторы частых категорий `indicator`.
+
+### Поиск взаимодействий
+
+Для бинарной цели в режиме auto поиск пар активируется при top_k и более восьми очищенных входах или двух категориальных полях. В pair_report_ виден выигрыш логарифмического прогноза на второй части истории. Повторяемые пары получают приоритет в рамках budget. Столбцы без сильного одиночного эффекта также участвуют. Режим guided включает дополнительный поиск редких условий. Наиболее сильные пары не обязаны давать лучший набор для модели.
+
+### Явные операции над парами
+
+`xor` проверяет, что истинно ровно одно условие, `both` требует оба. Пропущенное значение не удовлетворяет условию. `same` сравнивает категории и даёт NaN при пропуске. `relative_gap` равен |x−y|/(|x|+|y|), `log_ratio` равен ln(1+|x|)−ln(1+|y|). Укажите их в operations. Предварительный поиск также может предложить xor и both автоматически.
 
 ### Дополнительные операции
 
@@ -2074,7 +2178,7 @@ print(pipe.predict_proba(X.iloc[1800:])[:3, 1])
 
 ### См. также
 
-[FeatureGenerator.fit](#FeatureGenerator.fit) · [FeatureGenerator.fit_transform](#FeatureGenerator.fit_transform) · [FeatureGenerator.transform](#FeatureGenerator.transform) · [FeatureGenerator.transform_batches](#FeatureGenerator.transform_batches) · [FeatureGenerator.get_feature_names_out](#FeatureGenerator.get_feature_names_out) · [FeatureGenerator.get_metadata_routing](#FeatureGenerator.get_metadata_routing) · [FeatureGenerator.get_params](#FeatureGenerator.get_params) · [FeatureGenerator.set_output](#FeatureGenerator.set_output) · [FeatureGenerator.set_params](#FeatureGenerator.set_params) · [generate_features](#generate_features) · [clean_features](#clean_features) · [Config](#Config) · [MIFSiftSelector](#MIFSiftSelector)
+[FeatureGenerator.fit](#FeatureGenerator.fit) · [FeatureGenerator.fit_transform](#FeatureGenerator.fit_transform) · [FeatureGenerator.transform](#FeatureGenerator.transform) · [FeatureGenerator.transform_batches](#FeatureGenerator.transform_batches) · [FeatureGenerator.get_feature_names_out](#FeatureGenerator.get_feature_names_out) · [FeatureGenerator.get_metadata_routing](#FeatureGenerator.get_metadata_routing) · [FeatureGenerator.get_params](#FeatureGenerator.get_params) · [FeatureGenerator.set_output](#FeatureGenerator.set_output) · [FeatureGenerator.set_params](#FeatureGenerator.set_params) · [FeatureGenerator.validate_input](#FeatureGenerator.validate_input) · [FeatureGenerator.input_schema_](#FeatureGenerator.input_schema_) · [FeatureGenerator.export_plan](#FeatureGenerator.export_plan) · [generate_features](#generate_features) · [clean_features](#clean_features) · [Config](#Config) · [MIFSiftSelector](#MIFSiftSelector)
 
 <a id="FeatureGenerator.fit"></a>
 
@@ -2447,11 +2551,15 @@ print(gen.fit(train, y).selected_features_)
 
 **Выбор набора для заданных FPR, полноты и расходов**
 
-Добавляет к автоматическому отбору сравнение исходной рекомендации, отдельных признаков и финалистов поиска по AP. Поддерживается бинарная цель. Положительным считается второй из двух отсортированных классов.
+Добавляет к автоматическому отбору сравнение исходной рекомендации, отдельных признаков и финалистов поиска по AP. Поддерживается бинарная цель. Укажите событие через `positive_label` в вызове авторежима. По умолчанию это второй из двух отсортированных классов.
 
 ```python
 mifsift.OperatingPolicy(max_fpr, min_recall=0.0, objective='recall', fp_cost=0.0,
-    fn_cost=1.0, review_cost=0.0, max_candidates=8, protect_ap=True)
+    fn_cost=1.0, review_cost=0.0, max_candidates=8, protect_ap=True, *,
+    max_alerts=None, max_alert_rate=None, min_monetary_recall=0.0,
+    feature_costs=None, feature_resources=None, resource_costs=None,
+    generation_cost=0.0, max_feature_cost=None, validation_periods=1,
+    min_pass_fraction=1.0)
 ```
 
 ### Параметры
@@ -2460,12 +2568,22 @@ mifsift.OperatingPolicy(max_fpr, min_recall=0.0, objective='recall', fp_cost=0.0
 |---|---|---|---|
 | `max_fpr` | `float` | обязательный | Верхняя граница доли ложных срабатываний среди отрицательных объектов, от 0 до 1 включительно. |
 | `min_recall` | `float` | `0.0` | Нижняя граница доли обнаруженных положительных событий, от 0 до 1 включительно. |
-| `objective` | `str` | `'recall'` | `'recall'` отдаёт приоритет максимальной полноте, затем минимальным расходам. `'cost'` ставит на первое место минимальные средние расходы, затем полноту. |
+| `objective` | `str` | `'recall'` | `'recall'` отдаёт приоритет максимальной полноте, затем минимальным расходам. `'cost'` ставит на первое место минимальные средние расходы, затем полноту. `'monetary_recall'` максимизирует долю обнаруженной суммы, затем полноту и экономию. |
 | `fp_cost` | `float \| str` | `0.0` | Дополнительная цена ложной тревоги. Неотрицательное конечное число или имя столбца цен. |
 | `fn_cost` | `float \| str` | `1.0` | Потеря при пропуске события. Неотрицательное конечное число или имя столбца цен. |
 | `review_cost` | `float \| str` | `0.0` | Цена проверки для каждого срабатывания. Неотрицательное конечное число или имя столбца цен. |
 | `max_candidates` | `int` | `8` | Лимит сравниваемых наборов до очистки избыточности, от 1 до 64. В лимит входит исходная рекомендация. После устранения повторов и проверки памяти строк в отчёте может быть меньше. |
-| `protect_ap` | `bool` | `True` | Если исходный набор и замена проходят оба ограничения, по умолчанию действует защита ранжирования. При отсутствии роста полноты и доли пойманной суммы замена отклоняется, если AP на сравнении упала больше чем на одну парную блочную ошибку либо упала и ошибка недоступна. Это эвристика, имеющая приоритет даже перед экономией. False оставляет чистое сравнение по цели. |
+| `protect_ap` | `bool` | `True` | Если исходный набор и замена проходят все ограничения, по умолчанию действует защита ранжирования. При отсутствии роста полноты и доли пойманной суммы замена отклоняется, если AP на сравнении упала больше чем на одну парную блочную ошибку либо упала и ошибка недоступна. Это эвристика, имеющая приоритет даже перед экономией. False оставляет чистое сравнение по цели. |
+| `max_alerts` | `int \| None` | `None` | Верхняя граница числа срабатываний в проверяемой выборке. Считаются строки. Для наборов разного объёма удобнее max_alert_rate. |
+| `max_alert_rate` | `float \| None` | `None` | Предел доли веса срабатываний среди всех наблюдений, от 0 до 1. Для жёсткого ограничения очереди при применении используйте allocate_alerts. |
+| `min_monetary_recall` | `float` | `0.0` | Минимальная доля суммы потерь по событиям, покрытая выбранными срабатываниями, от 0 до 1. |
+| `feature_costs` | `mapping \| None` | `None` | Дополнительная цена исходного поля для каждой оцениваемой строки. Если словарь задан, каждому используемому полю нужна цена, включая бесплатные поля с ценой 0. Неоценённые наборы исключаются. |
+| `feature_resources` | `mapping \| None` | `None` | Связи исходных полей с одним или несколькими общими ресурсами. Стоимость ресурса в наборе учитывается один раз. |
+| `resource_costs` | `mapping \| None` | `None` | Стоимость каждого общего ресурса на одну строку. Укажите все ресурсы из feature_resources. |
+| `generation_cost` | `float` | `0.0` | Единая неотрицательная цена расчёта одной используемой производной колонки на строку. Сюда входят используемые выходы явных builders. |
+| `max_feature_cost` | `float \| None` | `None` | Жёсткий предел цены признаков на одну строку. При отсутствии доступного оценённого варианта непустого предложения обучение прерывается. |
+| `validation_periods` | `int` | `1` | От 1 до 32. На блоке сравнения и на аудите проверяются также последовательные периоды с целыми группами совпавших времён. Без часов используется порядок строк. |
+| `min_pass_fraction` | `float` | `1.0` | Требуемая доля успешных периодов в (0, 1]. Одновременно обязательна проверка на всём блоке. Период без обоих классов не проходит. |
 
 ### Результат
 
@@ -2473,15 +2591,19 @@ mifsift.OperatingPolicy(max_fpr, min_recall=0.0, objective='recall', fp_cost=0.0
 
 ### Два блока подбора
 
-На ранней части периода подбора `optimize_cutoff` проверяет для каждого набора до трёх лимитов FPR. Сначала используется заданный лимит, затем его половина и ноль. На следующей части `decision_cost` проверяет полученные пороги при исходных целях. Оба блока участвуют в выборе. Для окончательной проверки остаётся отдельный период аудита. При задержках разметки укажите `schema['label_available_at']` вместе со временем событий или передайте `split`.
+На ранней части периода подбора `optimize_cutoff` проверяет для каждого набора до трёх лимитов FPR. Сначала используется заданный лимит, затем его половина и ноль. Если есть ограничение очереди, дополнительно проверяется половинная вместимость. На следующей части `decision_cost` проверяет полученные пороги при исходных целях. Оба блока участвуют в выборе. Для окончательной проверки остаётся отдельный период аудита. При задержках разметки укажите `schema['label_available_at']` вместе со временем событий или передайте `split`.
 
 ### Как читать турнир
 
-В `operating_trials_` одна строка на проверенный набор. `calibration_limit` показывает выбранный лимит, `calibration_fpr` и `calibration_recall` относятся к ранней части. `fpr`, `recall`, `monetary_recall` и `mean_cost` измерены на следующей части. `feasible` требует выполнения обеих границ на обеих частях. По умолчанию `protect_ap=True` исключает из сравнения замены с `protected=True` по правилу защиты ранжирования. `validation_ap` измерена на второй части подбора. Среди оставшихся допустимых наборов побеждает лучший по `objective`. При равенстве двух критериев выигрывают меньший FPR, затем меньший набор. Если ни один вариант не подходит, `winner` указывает исходное предложение по AP без подтверждения. При нехватке данных для сравнения таблица пуста. В `attrs` смотрите размеры блоков, число исключённых строк `purged` и `status`.
+В `operating_trials_` одна строка на проверенный набор. `calibration_limit` показывает выбранный лимит, `calibration_fpr` и `calibration_recall` относятся к ранней части. `fpr`, `recall`, `monetary_recall` и `mean_cost` измерены на следующей части. `feasible` требует выполнения заданных ограничений на обеих частях. По умолчанию `protect_ap=True` исключает из сравнения замены с `protected=True` по правилу защиты ранжирования. `validation_ap` измерена на второй части подбора. Среди оставшихся допустимых наборов побеждает лучший по `objective`. При равенстве двух критериев выигрывают меньший FPR, затем меньший набор. Если ни один вариант не подходит, `winner` указывает первое допустимое по бюджету предложение без подтверждения. При нехватке данных для сравнения таблица пуста. В `attrs` смотрите размеры блоков, число исключённых строк `purged` и `status`.
+
+### Бюджет и периоды
+
+`pricing_` описывает стоимость исходных полей, общих ресурсов и производных колонок. Неоценённые варианты при явном словаре цен и варианты дороже max_feature_cost исключаются. `feature_cost_` относится ко всем оцениваемым строкам. На второй части подбора и аудите проверяются также периоды из `operating_periods_`. Поле passed относится к одному периоду. Для общего решения нужны выполнение ограничений на всей части и требуемая доля успешных периодов.
 
 ### Ограничения FPR, полноты и стоимости
 
-При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение обеих границ на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.
+При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение заданных ограничений на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.
 
 ### Пример
 
@@ -2504,7 +2626,7 @@ print(result.conclusion_)
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[auto_select](#auto_select) · [AutoSelector](#AutoSelector) · [optimize_cutoff](#optimize_cutoff) · [decision_cost](#decision_cost) · [diagnose_drift](#diagnose_drift) · [as_of_split](#as_of_split)
+[allocate_alerts](#allocate_alerts) · [auto_select](#auto_select) · [AutoSelector](#AutoSelector) · [optimize_cutoff](#optimize_cutoff) · [decision_cost](#decision_cost) · [diagnose_drift](#diagnose_drift) · [as_of_split](#as_of_split)
 
 <a id="auto_select"></a>
 
@@ -2519,7 +2641,8 @@ print(result.conclusion_)
 ```python
 mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
     generation='auto', on_unconfirmed='warn', review='auto', split=None,
-    builders=None, family_tournament='auto', policy=None)
+    builders=None, family_tournament='auto', policy=None, search_mode='adaptive',
+    positive_label=None, pair_search='auto')
 ```
 
 ### Параметры
@@ -2537,7 +2660,10 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
 | `split` | `AsOfSplit \| None` | `None` | Явный план для входной таблицы в пределах бюджета памяти. Без него работает автоматическая выборка. |
 | `builders` | `sequence \| None` | `None` | Целевые метки недоступны генераторам TemporalFeatures и EmbeddingFeatures. Для исходных столбцов задайте schema['features']. Используйте fit_transform для обучающей истории. |
 | `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. В heavy при малом числе примеров проверяется устойчивость замены к исключению блоков. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
-| `policy` | `OperatingPolicy \| None` | `None` | При None остаётся обычный отбор по AP. Для бинарной цели `OperatingPolicy` дополнительно сравнивает наборы по полноте или стоимости при заданных ограничениях FPR и полноты. Передайте цены числами или именами служебных колонок. |
+| `policy` | `OperatingPolicy \| None` | `None` | При None остаётся обычный отбор по AP. Для бинарной цели `OperatingPolicy` дополнительно сравнивает наборы по полноте, доле найденной суммы или стоимости с ограничениями на FPR, полноту, число проверок и бюджет расчёта. Передайте цены числами или именами служебных колонок. |
+| `search_mode` | `str` | `'adaptive'` | `'adaptive'` позволяет быстро отсеять часть дополнительных наборов при большом поиске heavy. `'full'` сравнивает варианты в пределах бюджета без предварительного отсева. В обоих режимах окончательные оценки и аудит используют полную проверку. |
+| `positive_label` | `scalar \| None` | `None` | Явно задаёт событие для бинарной цели на обучающем участке. По умолчанию используется второй из двух отсортированных классов. Сохраняется в positive_label_. |
+| `pair_search` | `str` | `'auto'` | `'auto'` сравнивает пары по повторяемому выигрышу на более поздних строках. `'ordered'` пропускает этот предварительный поиск. `'guided'` запрашивает его явно и при редком классе разрешает дополнительно подобрать хвостовые границы и отдельные категории на ранних строках. Результаты видны в pair_report_. |
 
 ### Результат
 
@@ -2545,7 +2671,15 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
 
 ### Ограничения FPR, полноты и стоимости
 
-При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение обеих границ на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.
+При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение заданных ограничений на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.
+
+### Как ограничивается поиск
+
+`pair_report_` сравнивает пары с лучшим одиночным разбиением на более позднем участке поиска. В heavy `nonlinear_report_` показывает устойчивые немонотонные кандидаты. В режиме adaptive `previews_` отражает предварительное сравнение дополнительных вариантов. Оценки этих малых моделей не попадают в итоговый score.
+
+### Смена направления
+
+При review='auto' и сильном развороте бинарного ранжирования на подборе возможна замена набора одним исходным полем с повторяемой пользой. Условие, сравнение AUC и AP и решение указаны в `reversal_`. Это эвристика до аудита. При заданном policy или взвешенной выборке замена отключена.
 
 ### Устойчивость и вклад
 
@@ -2594,7 +2728,7 @@ print(result.audit_)
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[AutoSelector](#AutoSelector) · [OperatingPolicy](#OperatingPolicy) · [optimize_cutoff](#optimize_cutoff) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+[AutoSelector](#AutoSelector) · [OperatingPolicy](#OperatingPolicy) · [optimize_cutoff](#optimize_cutoff) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs) · [DecayFeatures](#DecayFeatures) · [FeaturePlan](#FeaturePlan) · [allocate_alerts](#allocate_alerts)
 
 <a id="AutoSelector"></a>
 
@@ -2609,7 +2743,8 @@ print(result.audit_)
 ```python
 mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
     generation='auto', on_unconfirmed='warn', review='auto', split=None,
-    builders=None, family_tournament='auto', policy=None)
+    builders=None, family_tournament='auto', policy=None, search_mode='adaptive',
+    positive_label=None, pair_search='auto')
 ```
 
 ### Параметры
@@ -2625,7 +2760,10 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
 | `split` | `AsOfSplit \| None` | `None` | Явный план для входной таблицы в пределах бюджета памяти. Без него работает автоматическая выборка. |
 | `builders` | `sequence \| None` | `None` | Целевые метки недоступны генераторам TemporalFeatures и EmbeddingFeatures. Для исходных столбцов задайте schema['features']. Используйте fit_transform для обучающей истории. |
 | `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. В heavy при малом числе примеров проверяется устойчивость замены к исключению блоков. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
-| `policy` | `OperatingPolicy \| None` | `None` | При None остаётся обычный отбор по AP. Для бинарной цели `OperatingPolicy` дополнительно сравнивает наборы по полноте или стоимости при заданных ограничениях FPR и полноты. Передайте цены числами или именами служебных колонок. |
+| `policy` | `OperatingPolicy \| None` | `None` | При None остаётся обычный отбор по AP. Для бинарной цели `OperatingPolicy` дополнительно сравнивает наборы по полноте, доле найденной суммы или стоимости с ограничениями на FPR, полноту, число проверок и бюджет расчёта. Передайте цены числами или именами служебных колонок. |
+| `search_mode` | `str` | `'adaptive'` | `'adaptive'` позволяет быстро отсеять часть дополнительных наборов при большом поиске heavy. `'full'` сравнивает варианты в пределах бюджета без предварительного отсева. В обоих режимах окончательные оценки и аудит используют полную проверку. |
+| `positive_label` | `scalar \| None` | `None` | Явно задаёт событие для бинарной цели на обучающем участке. По умолчанию используется второй из двух отсортированных классов. Сохраняется в positive_label_. |
+| `pair_search` | `str` | `'auto'` | `'auto'` сравнивает пары по повторяемому выигрышу на более поздних строках. `'ordered'` пропускает этот предварительный поиск. `'guided'` запрашивает его явно и при редком классе разрешает дополнительно подобрать хвостовые границы и отдельные категории на ранних строках. Результаты видны в pair_report_. |
 
 ### Результат
 
@@ -2633,7 +2771,15 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
 
 ### Ограничения FPR, полноты и стоимости
 
-При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение обеих границ на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.
+При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение заданных ограничений на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.
+
+### Как ограничивается поиск
+
+`pair_report_` сравнивает пары с лучшим одиночным разбиением на более позднем участке поиска. В heavy `nonlinear_report_` показывает устойчивые немонотонные кандидаты. В режиме adaptive `previews_` отражает предварительное сравнение дополнительных вариантов. Оценки этих малых моделей не попадают в итоговый score.
+
+### Смена направления
+
+При review='auto' и сильном развороте бинарного ранжирования на подборе возможна замена набора одним исходным полем с повторяемой пользой. Условие, сравнение AUC и AP и решение указаны в `reversal_`. Это эвристика до аудита. При заданном policy или взвешенной выборке замена отключена.
 
 ### Устойчивость и вклад
 
@@ -2676,7 +2822,7 @@ print(fs.transform(X.iloc[1600:]).head())
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status) · [auto_select](#auto_select) · [OperatingPolicy](#OperatingPolicy) · [optimize_cutoff](#optimize_cutoff) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status) · [AutoSelector.validate_input](#AutoSelector.validate_input) · [AutoSelector.input_schema_](#AutoSelector.input_schema_) · [AutoSelector.export_plan](#AutoSelector.export_plan) · [auto_select](#auto_select) · [OperatingPolicy](#OperatingPolicy) · [optimize_cutoff](#optimize_cutoff) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs) · [DecayFeatures](#DecayFeatures) · [FeaturePlan](#FeaturePlan) · [allocate_alerts](#allocate_alerts)
 
 <a id="AutoSelector.fit"></a>
 
@@ -3199,6 +3345,2420 @@ with TemporaryDirectory() as folder:
 [Руководство по автоматическому отбору](../AUTO.md)
 
 [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector](#AutoSelector)
+
+<a id="allocate_alerts"></a>
+
+## allocate_alerts
+
+[К оглавлению](#contents)
+
+**Распределение ограниченной очереди**
+
+Выбирает объекты по убыванию скора среди уже доступных строк. Совмещает ограничения на число, долю срабатываний и консервативный предел FPR. Действует самое строгое ограничение.
+
+```python
+mifsift.allocate_alerts(score, *, max_alerts=None, max_alert_rate=None,
+    max_fpr=None, max_prevalence=None, threshold=-inf, groups=None,
+    tie_breaker=None, return_mask=False)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `score` | `array-like` | обязательный | Конечные действительные скоры. Чем выше, тем выше приоритет. |
+| `max_alerts` | `int \| mapping \| None` | `None` | Число мест на каждую группу или словарь со всеми наблюдаемыми ключами. Ноль полностью отключает проверки. |
+| `max_alert_rate` | `float \| None` | `None` | Максимальная доля всех строк группы, включая не прошедшие порог, от 0 до 1. Число мест округляется вниз. |
+| `max_fpr` | `float \| None` | `None` | От 0 до 1. Требует max_prevalence. Ограничение для невзвешенных долей в каждой полной группе, без использования меток. |
+| `max_prevalence` | `float \| None` | `None` | Заранее обоснованная верхняя граница фактической доли событий в каждой группе, от 0 включительно до 1 исключительно. Средняя доля в прошлом сама по себе этого не гарантирует. |
+| `threshold` | `float` | `-inf` | Нижняя граница допуска включительно. При +inf проверки отключены. |
+| `groups` | `array-like \| None` | `None` | Метки групп очереди без пропусков. Один бюджет на всю переданную таблицу при None. |
+| `tie_breaker` | `array-like \| None` | `None` | Дополнительный ключ без пропусков, уникальный внутри группы при равном скоре. Меньший ключ получает место первым. |
+| `return_mask` | `bool` | `False` | Вернуть только решения. В едином пуле без вторичного ключа используется частичное упорядочивание без расчёта всех рангов. |
+
+### Результат
+
+`DataFrame или Series[bool]` — Индекс сохраняется. `alert` означает допуск, `eligible` означает прохождение порога. `rank` начинается с 1. `tie_size` содержит размер совпадения, `limit` показывает число мест в группе. `reason` объясняет выбор. Если включён предел FPR, `min_negatives` показывает минимальное число отрицательных исходов по условию, `fpr_bound` верхнюю границу при выполнении условия. При `return_mask=True` остаётся только булева серия alert.
+
+### Равные скоры
+
+Если совпадение не помещается, весь блок получает boundary_tie. Более низкие скоры не занимают освободившиеся места. Заранее заданный независимый ключ разрешает совпадения по возрастанию.
+
+### Когда применять
+
+Внутри одной группы вся очередь должна быть доступна до принятия решения. Использовать оставшуюся часть дня для оценки утренней операции нельзя. Ограничение количества не гарантирует заданный FPR.
+
+### Консервативный предел
+
+Пусть n строк содержат не более floor(n × max_prevalence) положительных исходов. Тогда отрицательных не меньше N = n − floor(n × max_prevalence). Ложных срабатываний не больше размера очереди. При max_fpr < 1 достаточно ограничить очередь числом floor(N × max_fpr). Если доля событий в группе превысит заявленный предел, гарантия теряется.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+s = pd.Series([.9, .8, .8, .5], index=list("abcd"))
+r = ms.allocate_alerts(s, max_alerts=2, threshold=.6)
+assert r.alert.tolist() == [True, False, False, False]
+print(r)
+key = [1, 3, 2, 4]
+pick = ms.allocate_alerts(s, max_alerts=2, tie_breaker=key, return_mask=True)
+assert s.index[pick].tolist() == ["a", "c"]
+guard = ms.allocate_alerts(range(1000), max_fpr=.01, max_prevalence=.1)
+assert guard.alert.sum() == 9 and guard.min_negatives.iat[0] == 900
+```
+
+### См. также
+
+[optimize_cutoff](#optimize_cutoff) · [decision_cost](#decision_cost) · [compare_alerts](#compare_alerts) · [OperatingPolicy](#OperatingPolicy)
+
+<a id="DecayFeatures"></a>
+
+## DecayFeatures
+
+[К оглавлению](#contents)
+
+**История с экспоненциальным затуханием**
+
+Считает статистики прошлых значений отдельно для каждого ключа. Вес события равен 2 в степени −возраст/период полураспада. Возраст измеряется по времени события.
+
+```python
+mifsift.DecayFeatures(entity, time, values, *, half_lives=('1h', '1d'),
+    statistics=('mass', 'mean', 'std', 'zscore'), decision_time=None,
+    available_at=None, prefix='decay')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `entity` | `name \| sequence` | обязательный | Одна колонка или составной ключ, например клиент и канал. Пропуски ключа запрещены. |
+| `time` | `name` | обязательный | Время события. По умолчанию также время принятия решения. |
+| `values` | `name \| sequence` | обязательный | Числовые значения. Пропуски не меняют историю этого поля. |
+| `half_lives` | `duration \| sequence` | `('1h', '1d')` | Различные положительные интервалы реального времени с единицей, например ['15min', '1d']. |
+| `statistics` | `sequence[str]` | `('mass', 'mean', 'std', 'zscore')` | mass — сумма весов, sum — взвешенная сумма, mean — среднее, std — стандартное отклонение без поправки, effective_n — квадрат суммы весов, делённый на сумму квадратов. delta, ratio и zscore сравнивают текущую величину с историей. Деление на ноль даёт NaN. |
+| `decision_time` | `name \| None` | `None` | Время расчёта, не раньше времени события. Все даты должны быть согласованы по наличию часового пояса. |
+| `available_at` | `name \| None` | `None` | Момент фактической доступности значений операции. NaT означает, что событие не станет доступно. |
+| `prefix` | `str` | `'decay'` | Непустое начало имён выходных столбцов. |
+
+### Результат
+
+`DecayFeatures` — Трансформер scikit-learn без таргета. После обучения в report_ видны формулы и признак использования текущего значения. Сводка state_summary_ показывает число накопленных ключей, отложенных событий и последнюю границу времени.
+
+### Условие видимости
+
+Каждая строка представляет одно неизменяемое событие. История учитывает его строго после времени решения и публикации. Одновременные строки не видят друг друга. Для текущих отклонений значение самой операции может быть известно к моменту решения включительно.
+
+### Память
+
+Хранятся моменты для каждого ключа, значения и периода плюс очередь задержанных событий. Объём зависит от числа ключей и задержки. При распределении по частям держите полную историю ключа в одной части. Для версий событий используйте TemporalFeatures.
+
+### Пропуски
+
+Нечисловые значения требуют предварительной обработки. NaN и бесконечности не пополняют историю. При пустой истории масса и сумма равны нулю, остальные статистики не определены. При долгом простое масса может численно обратиться в ноль, относительные моменты сохраняются.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+out = decay.fit_transform(events)
+print(out)
+assert out.iloc[1, 0] == out.iloc[2, 0] == .5
+assert out.iloc[1, 1] == out.iloc[2, 1] == 10
+```
+
+### См. также
+
+[DecayFeatures.save_checkpoint](#DecayFeatures.save_checkpoint) · [DecayFeatures.load_checkpoint](#DecayFeatures.load_checkpoint) · [DecayFeatures.fit](#DecayFeatures.fit) · [DecayFeatures.fit_batches](#DecayFeatures.fit_batches) · [DecayFeatures.partial_fit](#DecayFeatures.partial_fit) · [DecayFeatures.partial_fit_transform](#DecayFeatures.partial_fit_transform) · [DecayFeatures.fit_transform](#DecayFeatures.fit_transform) · [DecayFeatures.transform](#DecayFeatures.transform) · [DecayFeatures.transform_batches](#DecayFeatures.transform_batches) · [DecayFeatures.get_feature_names_out](#DecayFeatures.get_feature_names_out) · [DecayFeatures.get_params](#DecayFeatures.get_params) · [DecayFeatures.set_params](#DecayFeatures.set_params) · [DecayFeatures.get_metadata_routing](#DecayFeatures.get_metadata_routing) · [DecayFeatures.set_output](#DecayFeatures.set_output) · [TemporalFeatures](#TemporalFeatures) · [auto_select](#auto_select)
+
+<a id="DecayFeatures.save_checkpoint"></a>
+
+## DecayFeatures.save_checkpoint
+
+[К оглавлению](#contents)
+
+**Сохранить историю и позицию потока**
+
+Записывает активные профили и ещё не видимые события в новый локальный файл с контрольной суммой. Выберите позицию следующей необработанной записи. Сохраняйте между порциями в единственном обработчике.
+
+```python
+DecayFeatures.save_checkpoint(path, *, position)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| Path` | обязательный | Локальный путь к новому файлу при записи или готовому снимку при чтении. |
+| `position` | `str \| int` | обязательный | Непустая строка или неотрицательное целое число, обозначающее следующую позицию источника. Тип имеет значение. При восстановлении нужна точная копия. |
+
+### Результат
+
+`DecayFeatures` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+from pathlib import Path
+from tempfile import TemporaryDirectory
+with TemporaryDirectory() as work:
+    path = Path(work) / "history.jsonl"
+    decay.fit(events[:2]).save_checkpoint(path, position=2)
+    assert path.is_file()
+    print(decay.state_summary_)
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.load_checkpoint"></a>
+
+## DecayFeatures.load_checkpoint
+
+[К оглавлению](#contents)
+
+**Восстановить историю с заданной позиции**
+
+Заменяет историю только после проверки конфигурации, позиции, структуры записей и контрольной суммы. Применяйте к доверенному локальному снимку. Приложение само перемещает источник к следующей порции.
+
+```python
+DecayFeatures.load_checkpoint(path, *, position)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| Path` | обязательный | Локальный путь к новому файлу при записи или готовому снимку при чтении. |
+| `position` | `str \| int` | обязательный | Непустая строка или неотрицательное целое число, обозначающее следующую позицию источника. Тип имеет значение. При восстановлении нужна точная копия. |
+
+### Результат
+
+`DecayFeatures` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from sklearn.base import clone
+with TemporaryDirectory() as work:
+    path = Path(work) / "history.jsonl"
+    decay.fit(events[:2]).save_checkpoint(path, position="partition-a/2")
+    resumed = clone(decay).load_checkpoint(path, position="partition-a/2")
+    out = resumed.partial_fit_transform(events[2:])
+    pd.testing.assert_frame_equal(out, decay.transform(events[2:]), check_exact=True)
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.fit"></a>
+
+## DecayFeatures.fit
+
+[К оглавлению](#contents)
+
+**Зафиксировать историю**
+
+Запоминает состояние на последней строке по времени. Не материализует тренировочную таблицу.
+
+```python
+DecayFeatures.fit(X, y=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame` | обязательный | Ключи, даты и значения с уникальными именами. Последовательность порций должна быть хронологической. |
+| `y` | `ignored` | `None` | Не используется. Расчёт зависит только от доступной истории. |
+
+### Результат
+
+`DecayFeatures` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+decay.fit(events)
+print(decay.state_summary_)
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.fit_batches"></a>
+
+## DecayFeatures.fit_batches
+
+[К оглавлению](#contents)
+
+**Обучить на порциях**
+
+Начинает с пустой истории. Проходит по порциям в порядке времени. Один момент может встретиться на обеих сторонах границы.
+
+```python
+DecayFeatures.fit_batches(X)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| iterable[DataFrame]` | обязательный | Ключи, даты и значения с уникальными именами. Последовательность порций должна быть хронологической. |
+
+### Результат
+
+`DecayFeatures` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+decay.fit_batches([events[:2], events[2:]])
+print(decay.state_summary_)
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.partial_fit"></a>
+
+## DecayFeatures.partial_fit
+
+[К оглавлению](#contents)
+
+**Продолжить сохранённую историю**
+
+Добавляет порцию в обученное состояние. При ошибке исходная история сохраняется. После изменения параметров начните с fit.
+
+```python
+DecayFeatures.partial_fit(X, y=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame` | обязательный | Ключи, даты и значения с уникальными именами. Последовательность порций должна быть хронологической. |
+| `y` | `ignored` | `None` | Не используется. Расчёт зависит только от доступной истории. |
+
+### Результат
+
+`DecayFeatures` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+decay.fit(events[:2]).partial_fit(events[2:])
+print(decay.state_summary_)
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.partial_fit_transform"></a>
+
+## DecayFeatures.partial_fit_transform
+
+[К оглавлению](#contents)
+
+**Рассчитать и продвинуть историю**
+
+Начинает с сохранённой истории или с пустой при первом вызове. После успешного расчёта признаки и новое состояние соответствуют одной порции. Не добавляйте эту порцию повторно. Один объект должен обновлять один обработчик.
+
+```python
+DecayFeatures.partial_fit_transform(X, y=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame` | обязательный | Ключи, даты и значения с уникальными именами. Последовательность порций должна быть хронологической. |
+| `y` | `ignored` | `None` | Не используется. Расчёт зависит только от доступной истории. |
+
+### Результат
+
+`DataFrame` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+print(decay.partial_fit_transform(events[:2]))
+print(decay.partial_fit_transform(events[2:]))
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.fit_transform"></a>
+
+## DecayFeatures.fit_transform
+
+[К оглавлению](#contents)
+
+**Получить обучающие признаки**
+
+Формирует признаки до добавления текущей операции в историю. Внутри таблицы допускается сортировка с возвратом к исходному порядку.
+
+```python
+DecayFeatures.fit_transform(X, y=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame` | обязательный | Ключи, даты и значения с уникальными именами. Последовательность порций должна быть хронологической. |
+| `y` | `ignored` | `None` | Не используется. Расчёт зависит только от доступной истории. |
+
+### Результат
+
+`DataFrame` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+print(decay.fit_transform(events))
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.transform"></a>
+
+## DecayFeatures.transform
+
+[К оглавлению](#contents)
+
+**Применить к следующему отрезку**
+
+Учитывает более ранние события из входной порции. Сохранённая история не меняется. Для последовательных порций передайте их в один transform_batches.
+
+```python
+DecayFeatures.transform(X)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame` | обязательный | Ключи, даты и значения с уникальными именами. Последовательность порций должна быть хронологической. |
+
+### Результат
+
+`DataFrame` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+decay.fit(events[:1])
+print(decay.transform(events[1:]))
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.transform_batches"></a>
+
+## DecayFeatures.transform_batches
+
+[К оглавлению](#contents)
+
+**Применить к потоку**
+
+Порции используют общую рабочую копию истории до конца итератора. Новый вызов снова начинается с сохранённой границы.
+
+```python
+DecayFeatures.transform_batches(X)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| iterable[DataFrame]` | обязательный | Ключи, даты и значения с уникальными именами. Последовательность порций должна быть хронологической. |
+
+### Результат
+
+`iterator[DataFrame]` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+decay.fit(events[:1])
+print(pd.concat(decay.transform_batches([events[1:2],events[2:]])))
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.get_feature_names_out"></a>
+
+## DecayFeatures.get_feature_names_out
+
+[К оглавлению](#contents)
+
+**Имена статистик**
+
+Показывает порядок столбцов после обучения.
+
+```python
+DecayFeatures.get_feature_names_out(input_features=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `input_features` | `array-like \| None` | `None` | Аргумент совместимости со scikit-learn. Имена определяются параметрами трансформера. |
+
+### Результат
+
+`ndarray` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+print(decay.fit(events).get_feature_names_out())
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.get_params"></a>
+
+## DecayFeatures.get_params
+
+[К оглавлению](#contents)
+
+**Параметры истории**
+
+Возвращает параметры конструктора без накопленных значений.
+
+```python
+DecayFeatures.get_params(deep=True)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `deep` | `bool` | `True` | Включить также параметры вложенных оценщиков, если они присутствуют. |
+
+### Результат
+
+`dict` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+print(decay.get_params())
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.set_params"></a>
+
+## DecayFeatures.set_params
+
+[К оглавлению](#contents)
+
+**Изменить параметры истории**
+
+После изменения параметров необходимо новое обучение.
+
+```python
+DecayFeatures.set_params(**params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `**params` | `keyword arguments` | `—` | Имена и новые значения параметров конструктора. Изменения учитываются при следующем обучении. |
+
+### Результат
+
+`DecayFeatures` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+print(decay.set_params(half_lives=['2h']).fit_transform(events))
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.get_metadata_routing"></a>
+
+## DecayFeatures.get_metadata_routing
+
+[К оглавлению](#contents)
+
+**Маршрутизация метаданных**
+
+Показывает запросы дополнительных данных в Pipeline.
+
+```python
+DecayFeatures.get_metadata_routing()
+```
+
+### Результат
+
+`MetadataRequest` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+print(decay.get_metadata_routing())
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="DecayFeatures.set_output"></a>
+
+## DecayFeatures.set_output
+
+[К оглавлению](#contents)
+
+**Формат выхода**
+
+Для встраивания в Pipeline с именованными колонками используйте pandas.
+
+```python
+DecayFeatures.set_output(*, transform=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `transform` | `str \| None` | `None` | `default` сохраняет стандартный вывод, `pandas` запрашивает DataFrame. `None` оставляет прежнюю настройку. Для `polars` нужна поддержка соответствующей версии scikit-learn и установленный Polars. |
+
+### Результат
+
+`DecayFeatures` — Результат соответствует настройкам объекта DecayFeatures.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+events = pd.DataFrame({
+    "client": [1, 1, 1, 1],
+    "at": pd.to_datetime(["2025-01-01 09:00", "2025-01-01 10:00",
+                          "2025-01-01 10:00", "2025-01-01 11:00"]),
+    "amount": [10., 20., 30., 7.],
+})
+decay = ms.DecayFeatures("client", "at", "amount", half_lives=["1h"],
+                         statistics=["mass", "mean", "delta"])
+print(decay.set_output(transform='pandas').fit_transform(events))
+```
+
+### См. также
+
+[DecayFeatures](#DecayFeatures)
+
+<a id="ReductionSelector.validate_input"></a>
+
+## ReductionSelector.validate_input
+
+[К оглавлению](#contents)
+
+**Сверка входных данных**
+
+Сравнивает типы, заполненность и распределения нужных входов с зафиксированным профилем. Не переобучает модель и не меняет историю.
+
+```python
+ReductionSelector.validate_input(X, *, max_missing_increase=0.1, max_psi=0.25,
+    max_unknown_rate=0.1, sample_size=8192, strict=False)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Новая порция без меток в том же входном формате. Для трансформеров с заданными источниками сохраните исходные ключи и время. |
+| `max_missing_increase` | `float` | `0.1` | Допустимый абсолютный рост доли пропусков. Значение 0.1 означает десять процентных пунктов. |
+| `max_psi` | `float` | `0.25` | Порог Population Stability Index для зафиксированных групп признака. Минимум 0. Порог зависит от приложения. |
+| `max_unknown_rate` | `float` | `0.1` | Порог доли ранее не виденных значений среди непустых. Применяется только при полном словаре опорной выборки. |
+| `sample_size` | `int` | `8192` | Максимум проверяемых строк в новой порции, от 1 до 65 536. Профиль обучения хранит статистики максимум по 8192 строкам. |
+| `strict` | `bool` | `False` | При True вызывает ValueError при любом предупреждении или ошибке. По умолчанию возвращает таблицу. |
+
+### Результат
+
+`DataFrame` — Для каждого поля смотрите status (ok, warning или error), reasons, n_checked, psi, missing и unknown_rate. Отсутствие колонки и несовместимый тип считаются ошибками.
+
+### Границы диагностики
+
+Опора содержит агрегаты обучения. В авторежиме это строки этапа поиска, до подбора и аудита. Для чисел фиксируются децили, для массивов проверяется длина, для категорий сохраняются до 64 частых значений в виде хешей. Остальные попадают в общую группу. Хеширование не обеспечивает анонимность.
+
+### Как читать отчёт
+
+PSI использует сглаживание ½ на группу и отдельную группу пропусков. outside_rate измеряет долю значений вне частого словаря, unknown_rate остаётся NaN при неполном словаре. Диагностика по подвыборке может пропустить редкую ошибку. Для старого объекта без профиля потребуется новое обучение.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+op = ms.ReductionSelector(classifier, sizes=()).fit(train, y.iloc[:1800])
+checks = op.validate_input(future, max_psi=.3)
+print(checks[["feature", "status", "reasons", "n_checked"]])
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [ReductionSelector.input_schema_](#ReductionSelector.input_schema_) · [ReductionSelector.export_plan](#ReductionSelector.export_plan)
+
+<a id="ReductionSelector.input_schema_"></a>
+
+## ReductionSelector.input_schema_
+
+[К оглавлению](#contents)
+
+**Входной профиль**
+
+Показывает исходные поля, необходимые для применения текущего набора.
+
+```python
+ReductionSelector.input_schema_
+```
+
+### Результат
+
+`DataFrame` — Имя, тип, вид профиля, размерность, объём опоры и доля пропусков.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+op = ms.ReductionSelector(classifier, sizes=()).fit(train, y.iloc[:1800])
+print(op.input_schema_)
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [ReductionSelector.validate_input](#ReductionSelector.validate_input)
+
+<a id="ReductionSelector.export_plan"></a>
+
+## ReductionSelector.export_plan
+
+[К оглавлению](#contents)
+
+**Сохранение вычислений без модели**
+
+Выделяет замороженные формулы, индикаторы правил и исходные столбцы. Если нужен исторический банк, эмбеддинги или состояние, используйте обученный трансформер.
+
+```python
+ReductionSelector.export_plan(path=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| PathLike \| None` | `None` | Дополнительно создать новый файл UTF-8. Существующий файл не заменяется. |
+
+### Результат
+
+`FeaturePlan` — План повторяет выходные имена и порядок для именованного DataFrame. Пустой и неподдерживаемый планы отклоняются.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+op = ms.ReductionSelector(classifier, sizes=()).fit(train, y.iloc[:1800])
+plan = op.export_plan()
+print(plan.report_)
+pd.testing.assert_frame_equal(plan.transform(future), op.transform(future))
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [FeaturePlan](#FeaturePlan) · [FeaturePlan.load](#FeaturePlan.load)
+
+<a id="FeatureGenerator.validate_input"></a>
+
+## FeatureGenerator.validate_input
+
+[К оглавлению](#contents)
+
+**Сверка входных данных**
+
+Сравнивает типы, заполненность и распределения нужных входов с зафиксированным профилем. Не переобучает модель и не меняет историю.
+
+```python
+FeatureGenerator.validate_input(X, *, max_missing_increase=0.1, max_psi=0.25,
+    max_unknown_rate=0.1, sample_size=8192, strict=False)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Новая порция без меток в том же входном формате. Для трансформеров с заданными источниками сохраните исходные ключи и время. |
+| `max_missing_increase` | `float` | `0.1` | Допустимый абсолютный рост доли пропусков. Значение 0.1 означает десять процентных пунктов. |
+| `max_psi` | `float` | `0.25` | Порог Population Stability Index для зафиксированных групп признака. Минимум 0. Порог зависит от приложения. |
+| `max_unknown_rate` | `float` | `0.1` | Порог доли ранее не виденных значений среди непустых. Применяется только при полном словаре опорной выборки. |
+| `sample_size` | `int` | `8192` | Максимум проверяемых строк в новой порции, от 1 до 65 536. Профиль обучения хранит статистики максимум по 8192 строкам. |
+| `strict` | `bool` | `False` | При True вызывает ValueError при любом предупреждении или ошибке. По умолчанию возвращает таблицу. |
+
+### Результат
+
+`DataFrame` — Для каждого поля смотрите status (ok, warning или error), reasons, n_checked, psi, missing и unknown_rate. Отсутствие колонки и несовместимый тип считаются ошибками.
+
+### Границы диагностики
+
+Опора содержит агрегаты обучения. В авторежиме это строки этапа поиска, до подбора и аудита. Для чисел фиксируются децили, для массивов проверяется длина, для категорий сохраняются до 64 частых значений в виде хешей. Остальные попадают в общую группу. Хеширование не обеспечивает анонимность.
+
+### Как читать отчёт
+
+PSI использует сглаживание ½ на группу и отдельную группу пропусков. outside_rate измеряет долю значений вне частого словаря, unknown_rate остаётся NaN при неполном словаре. Диагностика по подвыборке может пропустить редкую ошибку. Для старого объекта без профиля потребуется новое обучение.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product","log"]).fit(train, y.iloc[:1800])
+checks = op.validate_input(future, max_psi=.3)
+print(checks[["feature", "status", "reasons", "n_checked"]])
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [FeatureGenerator.input_schema_](#FeatureGenerator.input_schema_) · [FeatureGenerator.export_plan](#FeatureGenerator.export_plan)
+
+<a id="FeatureGenerator.input_schema_"></a>
+
+## FeatureGenerator.input_schema_
+
+[К оглавлению](#contents)
+
+**Входной профиль**
+
+Показывает исходные поля, необходимые для применения текущего набора.
+
+```python
+FeatureGenerator.input_schema_
+```
+
+### Результат
+
+`DataFrame` — Имя, тип, вид профиля, размерность, объём опоры и доля пропусков.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product","log"]).fit(train, y.iloc[:1800])
+print(op.input_schema_)
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [FeatureGenerator.validate_input](#FeatureGenerator.validate_input)
+
+<a id="FeatureGenerator.export_plan"></a>
+
+## FeatureGenerator.export_plan
+
+[К оглавлению](#contents)
+
+**Сохранение вычислений без модели**
+
+Выделяет замороженные формулы, индикаторы правил и исходные столбцы. Если нужен исторический банк, эмбеддинги или состояние, используйте обученный трансформер.
+
+```python
+FeatureGenerator.export_plan(path=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| PathLike \| None` | `None` | Дополнительно создать новый файл UTF-8. Существующий файл не заменяется. |
+
+### Результат
+
+`FeaturePlan` — План повторяет выходные имена и порядок для именованного DataFrame. Пустой и неподдерживаемый планы отклоняются.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product","log"]).fit(train, y.iloc[:1800])
+plan = op.export_plan()
+print(plan.report_)
+pd.testing.assert_frame_equal(plan.transform(future), op.transform(future))
+```
+
+### См. также
+
+[FeatureGenerator](#FeatureGenerator) · [FeaturePlan](#FeaturePlan) · [FeaturePlan.load](#FeaturePlan.load)
+
+<a id="MIFSiftSelector.validate_input"></a>
+
+## MIFSiftSelector.validate_input
+
+[К оглавлению](#contents)
+
+**Сверка входных данных**
+
+Сравнивает типы, заполненность и распределения нужных входов с зафиксированным профилем. Не переобучает модель и не меняет историю.
+
+```python
+MIFSiftSelector.validate_input(X, *, max_missing_increase=0.1, max_psi=0.25,
+    max_unknown_rate=0.1, sample_size=8192, strict=False)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Новая порция без меток в том же входном формате. Для трансформеров с заданными источниками сохраните исходные ключи и время. |
+| `max_missing_increase` | `float` | `0.1` | Допустимый абсолютный рост доли пропусков. Значение 0.1 означает десять процентных пунктов. |
+| `max_psi` | `float` | `0.25` | Порог Population Stability Index для зафиксированных групп признака. Минимум 0. Порог зависит от приложения. |
+| `max_unknown_rate` | `float` | `0.1` | Порог доли ранее не виденных значений среди непустых. Применяется только при полном словаре опорной выборки. |
+| `sample_size` | `int` | `8192` | Максимум проверяемых строк в новой порции, от 1 до 65 536. Профиль обучения хранит статистики максимум по 8192 строкам. |
+| `strict` | `bool` | `False` | При True вызывает ValueError при любом предупреждении или ошибке. По умолчанию возвращает таблицу. |
+
+### Результат
+
+`DataFrame` — Для каждого поля смотрите status (ok, warning или error), reasons, n_checked, psi, missing и unknown_rate. Отсутствие колонки и несовместимый тип считаются ошибками.
+
+### Границы диагностики
+
+Опора содержит агрегаты обучения. В авторежиме это строки этапа поиска, до подбора и аудита. Для чисел фиксируются децили, для массивов проверяется длина, для категорий сохраняются до 64 частых значений в виде хешей. Остальные попадают в общую группу. Хеширование не обеспечивает анонимность.
+
+### Как читать отчёт
+
+PSI использует сглаживание ½ на группу и отдельную группу пропусков. outside_rate измеряет долю значений вне частого словаря, unknown_rate остаётся NaN при неполном словаре. Диагностика по подвыборке может пропустить редкую ошибку. Для старого объекта без профиля потребуется новое обучение.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.MIFSiftSelector(method="mi", top_k=2).fit(train, y.iloc[:1800])
+checks = op.validate_input(future, max_psi=.3)
+print(checks[["feature", "status", "reasons", "n_checked"]])
+```
+
+### См. также
+
+[MIFSiftSelector](#MIFSiftSelector) · [MIFSiftSelector.input_schema_](#MIFSiftSelector.input_schema_) · [MIFSiftSelector.export_plan](#MIFSiftSelector.export_plan)
+
+<a id="MIFSiftSelector.input_schema_"></a>
+
+## MIFSiftSelector.input_schema_
+
+[К оглавлению](#contents)
+
+**Входной профиль**
+
+Показывает исходные поля, необходимые для применения текущего набора.
+
+```python
+MIFSiftSelector.input_schema_
+```
+
+### Результат
+
+`DataFrame` — Имя, тип, вид профиля, размерность, объём опоры и доля пропусков.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.MIFSiftSelector(method="mi", top_k=2).fit(train, y.iloc[:1800])
+print(op.input_schema_)
+```
+
+### См. также
+
+[MIFSiftSelector](#MIFSiftSelector) · [MIFSiftSelector.validate_input](#MIFSiftSelector.validate_input)
+
+<a id="MIFSiftSelector.export_plan"></a>
+
+## MIFSiftSelector.export_plan
+
+[К оглавлению](#contents)
+
+**Сохранение вычислений без модели**
+
+Выделяет замороженные формулы, индикаторы правил и исходные столбцы. Если нужен исторический банк, эмбеддинги или состояние, используйте обученный трансформер.
+
+```python
+MIFSiftSelector.export_plan(path=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| PathLike \| None` | `None` | Дополнительно создать новый файл UTF-8. Существующий файл не заменяется. |
+
+### Результат
+
+`FeaturePlan` — План повторяет выходные имена и порядок для именованного DataFrame. Пустой и неподдерживаемый планы отклоняются.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.MIFSiftSelector(method="mi", top_k=2).fit(train, y.iloc[:1800])
+plan = op.export_plan()
+print(plan.report_)
+pd.testing.assert_frame_equal(plan.transform(future), op.transform(future))
+```
+
+### См. также
+
+[MIFSiftSelector](#MIFSiftSelector) · [FeaturePlan](#FeaturePlan) · [FeaturePlan.load](#FeaturePlan.load)
+
+<a id="RuleSelector.validate_input"></a>
+
+## RuleSelector.validate_input
+
+[К оглавлению](#contents)
+
+**Сверка входных данных**
+
+Сравнивает типы, заполненность и распределения нужных входов с зафиксированным профилем. Не переобучает модель и не меняет историю.
+
+```python
+RuleSelector.validate_input(X, *, max_missing_increase=0.1, max_psi=0.25,
+    max_unknown_rate=0.1, sample_size=8192, strict=False)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Новая порция без меток в том же входном формате. Для трансформеров с заданными источниками сохраните исходные ключи и время. |
+| `max_missing_increase` | `float` | `0.1` | Допустимый абсолютный рост доли пропусков. Значение 0.1 означает десять процентных пунктов. |
+| `max_psi` | `float` | `0.25` | Порог Population Stability Index для зафиксированных групп признака. Минимум 0. Порог зависит от приложения. |
+| `max_unknown_rate` | `float` | `0.1` | Порог доли ранее не виденных значений среди непустых. Применяется только при полном словаре опорной выборки. |
+| `sample_size` | `int` | `8192` | Максимум проверяемых строк в новой порции, от 1 до 65 536. Профиль обучения хранит статистики максимум по 8192 строкам. |
+| `strict` | `bool` | `False` | При True вызывает ValueError при любом предупреждении или ошибке. По умолчанию возвращает таблицу. |
+
+### Результат
+
+`DataFrame` — Для каждого поля смотрите status (ok, warning или error), reasons, n_checked, psi, missing и unknown_rate. Отсутствие колонки и несовместимый тип считаются ошибками.
+
+### Границы диагностики
+
+Опора содержит агрегаты обучения. В авторежиме это строки этапа поиска, до подбора и аудита. Для чисел фиксируются децили, для массивов проверяется длина, для категорий сохраняются до 64 частых значений в виде хешей. Остальные попадают в общую группу. Хеширование не обеспечивает анонимность.
+
+### Как читать отчёт
+
+PSI использует сглаживание ½ на группу и отдельную группу пропусков. outside_rate измеряет долю значений вне частого словаря, unknown_rate остаётся NaN при неполном словаре. Диагностика по подвыборке может пропустить редкую ошибку. Для старого объекта без профиля потребуется новое обучение.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.RuleSelector(budget=96, top_k=3, min_positives=1).fit(train, y.iloc[:1800])
+checks = op.validate_input(future, max_psi=.3)
+print(checks[["feature", "status", "reasons", "n_checked"]])
+```
+
+### См. также
+
+[RuleSelector](#RuleSelector) · [RuleSelector.input_schema_](#RuleSelector.input_schema_) · [RuleSelector.export_plan](#RuleSelector.export_plan)
+
+<a id="RuleSelector.input_schema_"></a>
+
+## RuleSelector.input_schema_
+
+[К оглавлению](#contents)
+
+**Входной профиль**
+
+Показывает исходные поля, необходимые для применения текущего набора.
+
+```python
+RuleSelector.input_schema_
+```
+
+### Результат
+
+`DataFrame` — Имя, тип, вид профиля, размерность, объём опоры и доля пропусков.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.RuleSelector(budget=96, top_k=3, min_positives=1).fit(train, y.iloc[:1800])
+print(op.input_schema_)
+```
+
+### См. также
+
+[RuleSelector](#RuleSelector) · [RuleSelector.validate_input](#RuleSelector.validate_input)
+
+<a id="RuleSelector.export_plan"></a>
+
+## RuleSelector.export_plan
+
+[К оглавлению](#contents)
+
+**Сохранение вычислений без модели**
+
+Выделяет замороженные формулы, индикаторы правил и исходные столбцы. Если нужен исторический банк, эмбеддинги или состояние, используйте обученный трансформер.
+
+```python
+RuleSelector.export_plan(path=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| PathLike \| None` | `None` | Дополнительно создать новый файл UTF-8. Существующий файл не заменяется. |
+
+### Результат
+
+`FeaturePlan` — План повторяет выходные имена и порядок для именованного DataFrame. Пустой и неподдерживаемый планы отклоняются.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.RuleSelector(budget=96, top_k=3, min_positives=1).fit(train, y.iloc[:1800])
+plan = op.export_plan()
+print(plan.report_)
+pd.testing.assert_frame_equal(plan.transform(future), op.transform(future))
+```
+
+### См. также
+
+[RuleSelector](#RuleSelector) · [FeaturePlan](#FeaturePlan) · [FeaturePlan.load](#FeaturePlan.load)
+
+<a id="AutoSelector.validate_input"></a>
+
+## AutoSelector.validate_input
+
+[К оглавлению](#contents)
+
+**Сверка входных данных**
+
+Сравнивает типы, заполненность и распределения нужных входов с зафиксированным профилем. Не переобучает модель и не меняет историю.
+
+```python
+AutoSelector.validate_input(X, *, max_missing_increase=0.1, max_psi=0.25,
+    max_unknown_rate=0.1, sample_size=8192, strict=False)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Новая порция без меток в том же входном формате. Для трансформеров с заданными источниками сохраните исходные ключи и время. |
+| `max_missing_increase` | `float` | `0.1` | Допустимый абсолютный рост доли пропусков. Значение 0.1 означает десять процентных пунктов. |
+| `max_psi` | `float` | `0.25` | Порог Population Stability Index для зафиксированных групп признака. Минимум 0. Порог зависит от приложения. |
+| `max_unknown_rate` | `float` | `0.1` | Порог доли ранее не виденных значений среди непустых. Применяется только при полном словаре опорной выборки. |
+| `sample_size` | `int` | `8192` | Максимум проверяемых строк в новой порции, от 1 до 65 536. Профиль обучения хранит статистики максимум по 8192 строкам. |
+| `strict` | `bool` | `False` | При True вызывает ValueError при любом предупреждении или ошибке. По умолчанию возвращает таблицу. |
+
+### Результат
+
+`DataFrame` — Для каждого поля смотрите status (ok, warning или error), reasons, n_checked, psi, missing и unknown_rate. Отсутствие колонки и несовместимый тип считаются ошибками.
+
+### Границы диагностики
+
+Опора содержит агрегаты обучения. В авторежиме это строки этапа поиска, до подбора и аудита. Для чисел фиксируются децили, для массивов проверяется длина, для категорий сохраняются до 64 частых значений в виде хешей. Остальные попадают в общую группу. Хеширование не обеспечивает анонимность.
+
+### Как читать отчёт
+
+PSI использует сглаживание ½ на группу и отдельную группу пропусков. outside_rate измеряет долю значений вне частого словаря, unknown_rate остаётся NaN при неполном словаре. Диагностика по подвыборке может пропустить редкую ошибку. Для старого объекта без профиля потребуется новое обучение.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.AutoSelector(effort="light", generation="off").fit(train, y.iloc[:1800])
+checks = op.validate_input(future, max_psi=.3)
+print(checks[["feature", "status", "reasons", "n_checked"]])
+```
+
+### См. также
+
+[AutoSelector](#AutoSelector) · [AutoSelector.input_schema_](#AutoSelector.input_schema_) · [AutoSelector.export_plan](#AutoSelector.export_plan)
+
+<a id="AutoSelector.input_schema_"></a>
+
+## AutoSelector.input_schema_
+
+[К оглавлению](#contents)
+
+**Входной профиль**
+
+Показывает исходные поля, необходимые для применения текущего набора.
+
+```python
+AutoSelector.input_schema_
+```
+
+### Результат
+
+`DataFrame` — Имя, тип, вид профиля, размерность, объём опоры и доля пропусков.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.AutoSelector(effort="light", generation="off").fit(train, y.iloc[:1800])
+print(op.input_schema_)
+```
+
+### См. также
+
+[AutoSelector](#AutoSelector) · [AutoSelector.validate_input](#AutoSelector.validate_input)
+
+<a id="AutoSelector.export_plan"></a>
+
+## AutoSelector.export_plan
+
+[К оглавлению](#contents)
+
+**Сохранение вычислений без модели**
+
+Выделяет замороженные формулы, индикаторы правил и исходные столбцы. Если нужен исторический банк, эмбеддинги или состояние, используйте обученный трансформер.
+
+```python
+AutoSelector.export_plan(path=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| PathLike \| None` | `None` | Дополнительно создать новый файл UTF-8. Существующий файл не заменяется. |
+
+### Результат
+
+`FeaturePlan` — План повторяет выходные имена и порядок для именованного DataFrame. Пустой и неподдерживаемый планы отклоняются.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.AutoSelector(effort="light", generation="off").fit(train, y.iloc[:1800])
+plan = op.export_plan()
+print(plan.report_)
+pd.testing.assert_frame_equal(plan.transform(future), op.transform(future))
+```
+
+### См. также
+
+[AutoSelector](#AutoSelector) · [FeaturePlan](#FeaturePlan) · [FeaturePlan.load](#FeaturePlan.load)
+
+<a id="FeaturePlan"></a>
+
+## FeaturePlan
+
+[К оглавлению](#contents)
+
+**Переносимый план признаков**
+
+Читает описание формул из текста JSON. Объект не обучается. Для локального файла используйте FeaturePlan.load.
+
+```python
+mifsift.FeaturePlan(json_text)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `json_text` | `str` | обязательный | Строка UTF-8 в формате плана. Не путь к файлу. |
+
+### Результат
+
+`FeaturePlan` — Неизменяемый план формата mifsift-features/1. Требует MIFSift и основные зависимости для расчёта.
+
+### Что хранится
+
+План содержит имена, типы, операции, пороги и значения категорий. Обработчик разрешает только известные операции и не исполняет выражения. Размер JSON ограничен 8 МиБ. Проверяйте происхождение файла и ограничивайте доступ к содержимому.
+
+### Что остаётся отдельно
+
+План не содержит модель классификации, калибровку, историю, обучающие строки и профиль мониторинга. Для validate_input сохраните обученный объект. Используйте тот же словарь категорий и формат пропусков при загрузке исходных данных.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product", "log"]).fit(train)
+plan = op.export_plan()
+other = ms.FeaturePlan(plan.to_json())
+cols = other.required_features_
+out = other.transform(future[cols])
+pd.testing.assert_frame_equal(out, op.transform(future))
+print(other.report_)
+```
+
+### См. также
+
+[FeaturePlan.report_](#FeaturePlan.report_) · [FeaturePlan.input_schema_](#FeaturePlan.input_schema_) · [FeaturePlan.required_features_](#FeaturePlan.required_features_) · [FeaturePlan.load](#FeaturePlan.load) · [FeaturePlan.to_json](#FeaturePlan.to_json) · [FeaturePlan.get_feature_names_out](#FeaturePlan.get_feature_names_out) · [FeaturePlan.transform](#FeaturePlan.transform) · [FeaturePlan.transform_batches](#FeaturePlan.transform_batches) · [AutoSelector.export_plan](#AutoSelector.export_plan) · [FeatureGenerator.export_plan](#FeatureGenerator.export_plan) · [MIFSiftSelector.export_plan](#MIFSiftSelector.export_plan) · [RuleSelector.export_plan](#RuleSelector.export_plan)
+
+<a id="FeaturePlan.report_"></a>
+
+## FeaturePlan.report_
+
+[К оглавлению](#contents)
+
+**Формулы плана**
+
+Для каждого результата показывает имя поля, операцию, источники и формулу для чтения человеком.
+
+```python
+FeaturePlan.report_
+```
+
+### Результат
+
+`DataFrame` — Для каждого результата показывает имя поля, операцию, источники и формулу для чтения человеком.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product", "log"]).fit(train)
+plan = op.export_plan()
+print(plan.report_)
+```
+
+### См. также
+
+[FeaturePlan](#FeaturePlan)
+
+<a id="FeaturePlan.input_schema_"></a>
+
+## FeaturePlan.input_schema_
+
+[К оглавлению](#contents)
+
+**Типы плана**
+
+Имена, типы и флаг числового преобразования. Статистика распределений сюда не входит.
+
+```python
+FeaturePlan.input_schema_
+```
+
+### Результат
+
+`DataFrame` — Имена, типы и флаг числового преобразования. Статистика распределений сюда не входит.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product", "log"]).fit(train)
+plan = op.export_plan()
+print(plan.input_schema_)
+```
+
+### См. также
+
+[FeaturePlan](#FeaturePlan)
+
+<a id="FeaturePlan.required_features_"></a>
+
+## FeaturePlan.required_features_
+
+[К оглавлению](#contents)
+
+**Зависимости плана**
+
+Минимальный список исходных полей для расчёта формул.
+
+```python
+FeaturePlan.required_features_
+```
+
+### Результат
+
+`list` — Минимальный список исходных полей для расчёта формул.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product", "log"]).fit(train)
+plan = op.export_plan()
+print(plan.required_features_)
+```
+
+### См. также
+
+[FeaturePlan](#FeaturePlan)
+
+<a id="FeaturePlan.load"></a>
+
+## FeaturePlan.load
+
+[К оглавлению](#contents)
+
+**Прочитать файл с планом**
+
+Проверяет формат, аргументы, уникальность ключей JSON, имена и зависимости перед использованием.
+
+```python
+FeaturePlan.load(path)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| PathLike` | обязательный | Путь к локальному JSON. |
+
+### Результат
+
+`FeaturePlan` — Проверяет формат, аргументы, уникальность ключей JSON, имена и зависимости перед использованием.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product", "log"]).fit(train)
+plan = op.export_plan()
+from pathlib import Path
+from tempfile import TemporaryDirectory
+with TemporaryDirectory() as work:
+    path = Path(work) / "features.json"
+    plan.to_json(path)
+    restored = ms.FeaturePlan.load(path)
+    print(restored.transform(future).shape)
+```
+
+### См. также
+
+[FeaturePlan](#FeaturePlan)
+
+<a id="FeaturePlan.to_json"></a>
+
+## FeaturePlan.to_json
+
+[К оглавлению](#contents)
+
+**Сериализация в JSON**
+
+Возвращает текст плана. При передаче пути одновременно записывает файл.
+
+```python
+FeaturePlan.to_json(path=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `path` | `str \| PathLike \| None` | `None` | Необязательный путь к новому файлу. Существующий файл защищён от перезаписи. |
+
+### Результат
+
+`str` — Возвращает текст плана. При передаче пути одновременно записывает файл.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product", "log"]).fit(train)
+plan = op.export_plan()
+print(plan.to_json()[:120])
+```
+
+### См. также
+
+[FeaturePlan](#FeaturePlan)
+
+<a id="FeaturePlan.get_feature_names_out"></a>
+
+## FeaturePlan.get_feature_names_out
+
+[К оглавлению](#contents)
+
+**Имена на выходе**
+
+Имена расположены в точном порядке столбцов, ожидаемом моделью.
+
+```python
+FeaturePlan.get_feature_names_out()
+```
+
+### Результат
+
+`ndarray` — Имена расположены в точном порядке столбцов, ожидаемом моделью.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product", "log"]).fit(train)
+plan = op.export_plan()
+print(plan.get_feature_names_out())
+```
+
+### См. также
+
+[FeaturePlan](#FeaturePlan)
+
+<a id="FeaturePlan.transform"></a>
+
+## FeaturePlan.transform
+
+[К оглавлению](#contents)
+
+**Вычислить по плану**
+
+Применяет зафиксированные операции. Сохраняет индекс строк и порядок выходных столбцов.
+
+```python
+FeaturePlan.transform(X)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame` | обязательный | Исходные поля с уникальными именами и совместимыми типами. Дополнительные столбцы игнорируются. |
+
+### Результат
+
+`DataFrame` — Применяет зафиксированные операции. Сохраняет индекс строк и порядок выходных столбцов.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product", "log"]).fit(train)
+plan = op.export_plan()
+print(plan.transform(future).head())
+```
+
+### См. также
+
+[FeaturePlan](#FeaturePlan)
+
+<a id="FeaturePlan.transform_batches"></a>
+
+## FeaturePlan.transform_batches
+
+[К оглавлению](#contents)
+
+**Вычислить по плану частями**
+
+Даёт порции до batch_size строк. Передавайте их следующему обработчику по мере чтения.
+
+```python
+FeaturePlan.transform_batches(X, *, batch_size=32768)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| iterable[DataFrame]` | обязательный | Одна таблица или поток порций. Каждая порция обязана содержать все входы плана. |
+| `batch_size` | `int` | `32768` | Верхняя граница числа строк выходной порции. Должна быть положительной. |
+
+### Результат
+
+`iterator[DataFrame]` — Даёт порции до batch_size строк. Передавайте их следующему обработчику по мере чтения.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+X = df[["velocity", "amount", "channel", "noise"]]
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+op = ms.FeatureGenerator(operations=["product", "log"]).fit(train)
+plan = op.export_plan()
+for part in plan.transform_batches(future, batch_size=256):
+    print(len(part))
+```
+
+### См. также
+
+[FeaturePlan](#FeaturePlan)
+
+<a id="ReductionSelector"></a>
+
+## ReductionSelector
+
+[К оглавлению](#contents)
+
+**Сокращение с проверкой полной модели**
+
+Строит путь рекурсивного исключения столбцов с переоценкой важностей. Проверяет меньшие наборы против всех разрешённых полей на той же модели. Поддерживает бинарные задачи.
+
+```python
+mifsift.ReductionSelector(estimator, *, features=None, conditional=None,
+    sizes='auto', proposals=None, importance_getter=None, positive_label=None,
+    max_ap_loss=0.0, safety=1.0, on_unconfirmed='warn')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `estimator` | `estimator` | обязательный | Клонируемый бинарный классификатор с fit, classes_ и predict_proba. Получает таблицу в исходных типах и ответы 0/1. Фиксируйте начальное состояние генераторов. Для автоматического пути нужны важности. |
+| `features` | `sequence \| None` | `None` | Разрешённые исходные столбцы без обязательных. По умолчанию все поля кроме цели, условных и метаданных явного временного плана. Исключите идентификаторы и недоступные атрибуты. |
+| `conditional` | `sequence \| None` | `None` | Обязательные столбцы, сохраняемые на каждом шаге. Они входят в размеры наборов и в выход трансформера. |
+| `sizes` | `'auto' \| sequence[int]` | `'auto'` | Размеры с учётом обязательных полей. По умолчанию ширина уменьшается вдвое с округлением вверх, не более 8 шагов. Вручную можно перечислить до 16 размеров. Пустая последовательность отключает рекурсивное сокращение. |
+| `proposals` | `mapping \| None` | `None` | До 16 дополнительных именованных наборов, определённых без меток подбора и аудита. Обязательные поля добавляются автоматически, дубликаты наборов пропускаются. |
+| `importance_getter` | `callable \| None` | `None` | Функция от обученного классификатора, возвращающая одну важность на каждое входное поле в том же порядке. Используются модули. По умолчанию feature_importances_, иначе coef_. Для расширения числа столбцов внутри модели агрегируйте важности сами. |
+| `positive_label` | `scalar \| None` | `None` | Класс события на первом отрезке. По умолчанию последний после сортировки двух обучающих классов. |
+| `max_ap_loss` | `float` | `0.0` | Допустимая абсолютная потеря AP в диапазоне от 0 до 1. Используется в сравнении с полным набором и при выборе по близости к лучшей допустимой AP. |
+| `safety` | `float` | `1.0` | Неотрицательный множитель стандартной ошибки парной разности AP при удалении блоков. Ноль оставляет сравнение точечных оценок. Это эвристический запас. |
+| `on_unconfirmed` | `str` | `'warn'` | `'warn'` оставляет результат подбора с предупреждением при отказе на аудите. `'raise'` прерывает обучение, без повторного выбора. |
+
+### Результат
+
+`ReductionSelector` — После fit доступны report_ с результатами на подборе, audit_ с единственным решением, n_fits_, split_sizes_, positive_label_, selected_features_ и confirmed_features_. Модель классификации для дальнейшего применения обучите отдельно.
+
+### Правило выбора
+
+Оставляются варианты, для которых ΔAP + max_ap_loss ≥ safety × paired_se по сравнению с полным набором. Выбирается самый узкий в пределах max_ap_loss от лучшей допустимой AP. Сравнение парное и служит правилом устойчивости. Заключения о статистической эквивалентности из него не следуют.
+
+### Контроль
+
+Только победитель и полный набор переобучаются на том же первом отрезке. Требуется точное совпадение прогнозов подбора. reference оставляет полный набор. confirmed означает, что сокращение прошло контроль. При insufficient или unconfirmed подтверждённый список пуст.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+fs.fit(train, y.iloc[:1800])
+print(fs.report_[["source", "width", "ap", "delta", "paired_se", "eligible", "selected"]])
+print(fs.audit_.T)
+```
+
+### См. также
+
+[ReductionSelector.validate_input](#ReductionSelector.validate_input) · [ReductionSelector.input_schema_](#ReductionSelector.input_schema_) · [ReductionSelector.export_plan](#ReductionSelector.export_plan) · [ReductionSelector.fit](#ReductionSelector.fit) · [ReductionSelector.fit_transform](#ReductionSelector.fit_transform) · [ReductionSelector.transform](#ReductionSelector.transform) · [ReductionSelector.get_support](#ReductionSelector.get_support) · [ReductionSelector.get_feature_names_out](#ReductionSelector.get_feature_names_out) · [ReductionSelector.get_params](#ReductionSelector.get_params) · [ReductionSelector.set_params](#ReductionSelector.set_params) · [ReductionSelector.get_metadata_routing](#ReductionSelector.get_metadata_routing) · [ReductionSelector.set_fit_request](#ReductionSelector.set_fit_request) · [ReductionSelector.set_output](#ReductionSelector.set_output) · [FeaturePlan](#FeaturePlan) · [as_of_split](#as_of_split)
+
+<a id="reduction_path"></a>
+
+## reduction_path
+
+[К оглавлению](#contents)
+
+**Сокращение с проверкой полной модели**
+
+Строит путь рекурсивного исключения столбцов с переоценкой важностей. Проверяет меньшие наборы против всех разрешённых полей на той же модели. Поддерживает бинарные задачи.
+
+```python
+mifsift.reduction_path(data, target, *, estimator, features=None,
+    conditional=None, sizes='auto', proposals=None, importance_getter=None,
+    positive_label=None, max_ap_loss=0.0, safety=1.0, on_unconfirmed='warn',
+    split=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `data` | `DataFrame \| array-like` | обязательный | Непустая двумерная таблица с уникальными именами столбцов, массив или объект с `to_pandas()`. Для массива используйте целочисленные позиции от нуля. |
+| `target` | `Hashable \| array-like` | обязательный | Имя столбца или одномерный вектор меток без пропусков. Индекс Series должен совпадать с индексом таблицы в том же порядке. |
+| `estimator` | `estimator` | обязательный | Клонируемый бинарный классификатор с fit, classes_ и predict_proba. Получает таблицу в исходных типах и ответы 0/1. Фиксируйте начальное состояние генераторов. Для автоматического пути нужны важности. |
+| `features` | `sequence \| None` | `None` | Разрешённые исходные столбцы без обязательных. По умолчанию все поля кроме цели, условных и метаданных явного временного плана. Исключите идентификаторы и недоступные атрибуты. |
+| `conditional` | `sequence \| None` | `None` | Обязательные столбцы, сохраняемые на каждом шаге. Они входят в размеры наборов и в выход трансформера. |
+| `sizes` | `'auto' \| sequence[int]` | `'auto'` | Размеры с учётом обязательных полей. По умолчанию ширина уменьшается вдвое с округлением вверх, не более 8 шагов. Вручную можно перечислить до 16 размеров. Пустая последовательность отключает рекурсивное сокращение. |
+| `proposals` | `mapping \| None` | `None` | До 16 дополнительных именованных наборов, определённых без меток подбора и аудита. Обязательные поля добавляются автоматически, дубликаты наборов пропускаются. |
+| `importance_getter` | `callable \| None` | `None` | Функция от обученного классификатора, возвращающая одну важность на каждое входное поле в том же порядке. Используются модули. По умолчанию feature_importances_, иначе coef_. Для расширения числа столбцов внутри модели агрегируйте важности сами. |
+| `positive_label` | `scalar \| None` | `None` | Класс события на первом отрезке. По умолчанию последний после сортировки двух обучающих классов. |
+| `max_ap_loss` | `float` | `0.0` | Допустимая абсолютная потеря AP в диапазоне от 0 до 1. Используется в сравнении с полным набором и при выборе по близости к лучшей допустимой AP. |
+| `safety` | `float` | `1.0` | Неотрицательный множитель стандартной ошибки парной разности AP при удалении блоков. Ноль оставляет сравнение точечных оценок. Это эвристический запас. |
+| `on_unconfirmed` | `str` | `'warn'` | `'warn'` оставляет результат подбора с предупреждением при отказе на аудите. `'raise'` прерывает обучение, без повторного выбора. |
+| `split` | `AsOfSplit \| tuple \| None` | `None` | Три непустые последовательные части для обучения, подбора и контроля. По умолчанию по порядку строк 60%, 20%, 20%. Передайте as_of_split для общих дат и созревания исходов или три отсортированных массива позиций. |
+
+### Результат
+
+`ReductionSelector` — После fit доступны report_ с результатами на подборе, audit_ с единственным решением, n_fits_, split_sizes_, positive_label_, selected_features_ и confirmed_features_. Модель классификации для дальнейшего применения обучите отдельно.
+
+### Правило выбора
+
+Оставляются варианты, для которых ΔAP + max_ap_loss ≥ safety × paired_se по сравнению с полным набором. Выбирается самый узкий в пределах max_ap_loss от лучшей допустимой AP. Сравнение парное и служит правилом устойчивости. Заключения о статистической эквивалентности из него не следуют.
+
+### Контроль
+
+Только победитель и полный набор переобучаются на том же первом отрезке. Требуется точное совпадение прогнозов подбора. reference оставляет полный набор. confirmed означает, что сокращение прошло контроль. При insufficient или unconfirmed подтверждённый список пуст.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.reduction_path(train, y.iloc[:1800], estimator=classifier, max_ap_loss=.005)
+print(fs.report_[["source", "width", "ap", "delta", "paired_se", "eligible", "selected"]])
+print(fs.audit_.T)
+```
+
+### См. также
+
+[ReductionSelector.fit](#ReductionSelector.fit) · [ReductionSelector.transform](#ReductionSelector.transform) · [ReductionSelector.get_support](#ReductionSelector.get_support) · [ReductionSelector.validate_input](#ReductionSelector.validate_input) · [FeaturePlan](#FeaturePlan) · [as_of_split](#as_of_split)
+
+<a id="ReductionSelector.fit"></a>
+
+## ReductionSelector.fit
+
+[К оглавлению](#contents)
+
+**Построить путь сокращения**
+
+Обучает модели только на ранней части. Следующие две части используются для выбора и контроля.
+
+```python
+ReductionSelector.fit(X, y, *, split=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+| `y` | `array-like` | обязательный | Метки классификации для строк X. Обязательны при обучении, в том числе в `fit_transform`. |
+| `split` | `AsOfSplit \| tuple \| None` | `None` | Три непустые последовательные части для обучения, подбора и контроля. По умолчанию по порядку строк 60%, 20%, 20%. Передайте as_of_split для общих дат и созревания исходов или три отсортированных массива позиций. |
+
+### Результат
+
+`ReductionSelector` — Обучает модели только на ранней части. Следующие две части используются для выбора и контроля.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+fs.fit(train, y.iloc[:1800])
+print(fs.n_fits_, fs.split_sizes_)
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="ReductionSelector.fit_transform"></a>
+
+## ReductionSelector.fit_transform
+
+[К оглавлению](#contents)
+
+**Получить сокращённые данные**
+
+Выбирает набор и применяет маску ко всем переданным строкам. Для внешней проверки оставьте отдельный период.
+
+```python
+ReductionSelector.fit_transform(X, y=None, **fit_params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Двумерная матрица признаков без цели. Для DataFrame используйте исходные имена, для плотного NumPy-массива — позиции от нуля. |
+| `y` | `array-like` | `None` | Метки классификации для строк X. Обязательны при обучении, в том числе в `fit_transform`. |
+| `**fit_params` | `keyword arguments` | `—` | Дополнительные аргументы fit. Допускается split с позициями текущей обучающей части. |
+
+### Результат
+
+`DataFrame | ndarray` — Выбирает набор и применяет маску ко всем переданным строкам. Для внешней проверки оставьте отдельный период.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+print(fs.fit_transform(train, y.iloc[:1800]).shape)
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="ReductionSelector.transform"></a>
+
+## ReductionSelector.transform
+
+[К оглавлению](#contents)
+
+**Применить сокращение**
+
+Сохраняет порядок исходных полей и типы колонок DataFrame. Не требует повторного обучения.
+
+```python
+ReductionSelector.transform(X)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `X` | `DataFrame \| array-like` | обязательный | Для именованной таблицы достаточно выбранных полей. Массиву нужен исходный порядок и ширина. |
+
+### Результат
+
+`DataFrame | ndarray` — Сохраняет порядок исходных полей и типы колонок DataFrame. Не требует повторного обучения.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+fs.fit(train,y.iloc[:1800])
+print(fs.transform(future).head())
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="ReductionSelector.get_support"></a>
+
+## ReductionSelector.get_support
+
+[К оглавлению](#contents)
+
+**Маска исходных столбцов**
+
+Показывает маску или позиции всех сохранённых полей, включая условные.
+
+```python
+ReductionSelector.get_support(indices=False)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `indices` | `bool` | `False` | `True` возвращает позиции сохранённых столбцов вместо массива логических значений. |
+
+### Результат
+
+`ndarray` — Показывает маску или позиции всех сохранённых полей, включая условные.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+fs.fit(train,y.iloc[:1800])
+print(fs.get_support(indices=True))
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="ReductionSelector.get_feature_names_out"></a>
+
+## ReductionSelector.get_feature_names_out
+
+[К оглавлению](#contents)
+
+**Имена сокращённого набора**
+
+Показывает возвращаемые поля в исходном порядке.
+
+```python
+ReductionSelector.get_feature_names_out(input_features=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `input_features` | `array-like \| None` | `None` | Исходные имена в обучающем порядке. Для NumPy можно задать имена вместо позиций. |
+
+### Результат
+
+`ndarray` — Показывает возвращаемые поля в исходном порядке.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+fs.fit(train,y.iloc[:1800])
+print(fs.get_feature_names_out())
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="ReductionSelector.get_params"></a>
+
+## ReductionSelector.get_params
+
+[К оглавлению](#contents)
+
+**Параметры сокращения**
+
+Возвращает параметры конструктора и при deep=True вложенной модели.
+
+```python
+ReductionSelector.get_params(deep=True)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `deep` | `bool` | `True` | Включить также параметры вложенных оценщиков, если они присутствуют. |
+
+### Результат
+
+`dict` — Возвращает параметры конструктора и при deep=True вложенной модели.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+print(fs.get_params(deep=False))
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="ReductionSelector.set_params"></a>
+
+## ReductionSelector.set_params
+
+[К оглавлению](#contents)
+
+**Изменить параметры**
+
+Задаёт новые параметры модели или пути перед следующим fit.
+
+```python
+ReductionSelector.set_params(**params)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `**params` | `keyword arguments` | `—` | Имена и новые значения параметров конструктора. Изменения учитываются при следующем обучении. |
+
+### Результат
+
+`ReductionSelector` — Задаёт новые параметры модели или пути перед следующим fit.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+print(fs.set_params(estimator__C=.5, sizes=[2]))
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="ReductionSelector.get_metadata_routing"></a>
+
+## ReductionSelector.get_metadata_routing
+
+[К оглавлению](#contents)
+
+**Запрос метаданных**
+
+Описывает передачу метаданных при обучении в Pipeline.
+
+```python
+ReductionSelector.get_metadata_routing()
+```
+
+### Результат
+
+`MetadataRequest` — Описывает передачу метаданных при обучении в Pipeline.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="ReductionSelector.set_fit_request"></a>
+
+## ReductionSelector.set_fit_request
+
+[К оглавлению](#contents)
+
+**Передача разбиения**
+
+Настраивает маршрутизацию параметра split в совместимом пайплайне.
+
+```python
+ReductionSelector.set_fit_request(*, split='$UNCHANGED$')
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `split` | `bool \| None \| str` | `'$UNCHANGED$'` | Запрос метаданных split в scikit-learn. Внутренние индексы должны соответствовать текущему фолду. |
+
+### Результат
+
+`ReductionSelector` — Настраивает маршрутизацию параметра split в совместимом пайплайне.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+from sklearn import config_context
+with config_context(enable_metadata_routing=True):
+    fs.set_fit_request(split=True)
+    print(fs.get_metadata_routing())
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="ReductionSelector.set_output"></a>
+
+## ReductionSelector.set_output
+
+[К оглавлению](#contents)
+
+**Формат выхода**
+
+Включает именованные выходы pandas внутри пайплайна.
+
+```python
+ReductionSelector.set_output(*, transform=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `transform` | `str \| None` | `None` | `default` сохраняет стандартный вывод, `pandas` запрашивает DataFrame. `None` оставляет прежнюю настройку. Для `polars` нужна поддержка соответствующей версии scikit-learn и установленный Polars. |
+
+### Результат
+
+`ReductionSelector` — Включает именованные выходы pandas внутри пайплайна.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+from sklearn.linear_model import LogisticRegression
+X = df[["velocity", "amount", "noise"]].fillna(0)
+y = df["fraud"]
+train, future = X.iloc[:1800], X.iloc[1800:]
+classifier = LogisticRegression(random_state=7)
+fs = ms.ReductionSelector(classifier, max_ap_loss=.005)
+fs.set_output(transform='pandas')
+print(fs.fit_transform(train, y.iloc[:1800]).shape)
+```
+
+### См. также
+
+[ReductionSelector](#ReductionSelector) · [reduction_path](#reduction_path)
+
+<a id="compare_alerts"></a>
+
+## compare_alerts
+
+[К оглавлению](#contents)
+
+**Парное сравнение решений при неизвестных исходах**
+
+Для двух зафиксированных очередей на одних строках определяет, насколько сильно запоздалые метки ещё могут поменять разницу качества и расходов.
+
+```python
+mifsift.compare_alerts(y, baseline, candidate, *, available_at=None, cutoff=None,
+    blocks=None, fp_cost=0.0, fn_cost=1.0, review_cost=0.0,
+    baseline_feature_cost=0.0, candidate_feature_cost=0.0, sample_weight=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `y` | `array-like` | обязательный | Общие метки 0 или 1. Пропуски остаются неизвестными, но строки участвуют в расчёте. |
+| `baseline` | `array-like` | обязательный | Замороженные решения действующей модели, 1 означает проверку, 0 означает пропуск. |
+| `candidate` | `array-like` | обязательный | Решения новой модели 0/1 по тем же операциям в том же порядке. |
+| `available_at` | `array-like \| None` | `None` | Когда исход стал известен. NaT считается неизвестным. Передавайте вместе с cutoff. |
+| `cutoff` | `datetime-like \| None` | `None` | Строгая верхняя граница появления меток. Очереди должны быть уже сформированы к этому моменту. |
+| `blocks` | `array-like \| None` | `None` | Идентификаторы групп без пропусков. При None получается один блок. Группы выводятся в порядке первого появления. |
+| `fp_cost` | `float \| array-like` | `0.0` | Дополнительная цена ложной тревоги, общая или по строкам. |
+| `fn_cost` | `float \| array-like` | `1.0` | Цена пропущенного положительного события, общая или по строкам. Для денежной полноты задаёт дополнительный вес положительных случаев. |
+| `review_cost` | `float \| array-like` | `0.0` | Стоимость любой проверки независимо от исхода, одна или по строкам. |
+| `baseline_feature_cost` | `float` | `0.0` | Цена расчёта признаков исходной модели на каждую строку. |
+| `candidate_feature_cost` | `float` | `0.0` | Цена расчёта признаков новой модели на каждую строку. |
+| `sample_weight` | `array-like \| None` | `None` | Известные неотрицательные веса строк для метрик и расходов. В каждом блоке сумма положительна, по умолчанию везде единицы. |
+
+### Результат
+
+`DataFrame` — По четыре строки на блок. Поле `metric` содержит total_cost, recall, fpr или monetary_recall. Колонки `baseline_lower`, `baseline_upper`, `candidate_lower`, `candidate_upper` ограничивают показатели каждой модели. `delta_lower` и `delta_upper` ограничивают парную разницу candidate минус baseline. Поля rows, known, pending, baseline_alerts, candidate_alerts, baseline_only, candidate_only, changed_pending содержат невзвешенные количества.
+
+### Как читать status
+
+observed означает отсутствие неизвестной массы для показателя. bounded допускает неизвестные исходы. may_be_undefined ограничивает только варианты с ненулевым знаменателем. При undefined дробь не определена ни при одном варианте и границы пусты.
+
+### Границы применимости
+
+Для каждой метрики перебираются допустимые крайние исходы по четырём парам решений на одной группе объектов. Метка одной строки одинакова для двух очередей. Требуются фиксированные решения, цены и веса. Это диапазон на заданных строках, без доверительного уровня, оценки будущего риска или причинного эффекта.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+early = ms.compare_alerts(
+    [1, 0, None, None], [1, 1, 1, 1], [1, 0, 1, 0],
+    fn_cost=[20, 2, 1, 9], fp_cost=1, review_cost=1,
+).set_index("metric")
+print(early[["status", "changed_pending", "delta_lower", "delta_upper"]])
+assert early.loc["total_cost", ["delta_lower", "delta_upper"]].tolist() == [-4, 6]
+assert early.loc["recall", "delta_lower"] == -0.5
+```
+
+### См. также
+
+[allocate_alerts](#allocate_alerts) · [decision_cost](#decision_cost) · [audit_cutoff](#audit_cutoff) · [diagnose_drift](#diagnose_drift)
 
 <a id="sequence_data"></a>
 
@@ -4582,7 +7142,7 @@ print(fs.report_.head(3))
 
 [Правила](../RULES.md) · [Цепочки и интервалы](../PATTERNS.md)
 
-[RuleSelector.fit](#RuleSelector.fit) · [RuleSelector.fit_transform](#RuleSelector.fit_transform) · [RuleSelector.transform](#RuleSelector.transform) · [RuleSelector.get_params](#RuleSelector.get_params) · [RuleSelector.set_params](#RuleSelector.set_params) · [RuleSelector.set_fit_request](#RuleSelector.set_fit_request) · [RuleSelector.get_feature_names_out](#RuleSelector.get_feature_names_out) · [RuleSelector.set_output](#RuleSelector.set_output) · [RuleSelector.get_metadata_routing](#RuleSelector.get_metadata_routing) · [RuleSelector.to_sql](#RuleSelector.to_sql) · [discover_rules](#discover_rules) · [recommend](#recommend) · [select](#select) · [visualize](#visualize)
+[RuleSelector.fit](#RuleSelector.fit) · [RuleSelector.fit_transform](#RuleSelector.fit_transform) · [RuleSelector.transform](#RuleSelector.transform) · [RuleSelector.get_params](#RuleSelector.get_params) · [RuleSelector.set_params](#RuleSelector.set_params) · [RuleSelector.set_fit_request](#RuleSelector.set_fit_request) · [RuleSelector.get_feature_names_out](#RuleSelector.get_feature_names_out) · [RuleSelector.set_output](#RuleSelector.set_output) · [RuleSelector.get_metadata_routing](#RuleSelector.get_metadata_routing) · [RuleSelector.to_sql](#RuleSelector.to_sql) · [RuleSelector.validate_input](#RuleSelector.validate_input) · [RuleSelector.input_schema_](#RuleSelector.input_schema_) · [RuleSelector.export_plan](#RuleSelector.export_plan) · [discover_rules](#discover_rules) · [recommend](#recommend) · [select](#select) · [visualize](#visualize)
 
 <a id="RuleSelector.fit"></a>
 
@@ -6821,6 +9381,14 @@ with config_context(enable_metadata_routing=True):
 
 [`hellinger`](#hellinger) · Расстояние Хеллингера · классов 2
 
+[`balanced_js`](#balanced_js) · Дивергенция Йенсена — Шеннона при равных долях классов · классов 2
+
+[`iv`](#iv) · Information Value с поправкой на нулевые частоты · классов 2
+
+[`cvm`](#cvm) · Интегральное различие распределений · классов 2
+
+[`xi`](#xi) · Ранговый коэффициент Чаттерджи · классов 2
+
 [`ks`](#ks) · Двухвыборочное расстояние Колмогорова–Смирнова · классов 2
 
 [`anova`](#anova) · Межклассовые различия средних · классов 2–128
@@ -6835,15 +9403,9 @@ with config_context(enable_metadata_routing=True):
 
 [`partial_spearman`](#partial_spearman) · Частная ранговая корреляция Спирмена · классов 2
 
-### Прямое ранжирование
-
-[`raw_roc_auc`](#raw_roc_auc) · Прямой ROC-AUC · классов 2
-
-[`raw_ap`](#raw_ap) · Average Precision по значению входа · классов 2
-
-[`raw_pr_auc`](#raw_pr_auc) · Площадь под PR-кривой по значению входа · классов 2
-
 ### Метрики прироста
+
+[`oof_bins`](#oof_bins) · Прирост по сглаженным частотам на отложенных частях · классов 2–128
 
 [`roc_auc`](#roc_auc) · Прирост ROC-AUC · классов 2
 
@@ -6854,6 +9416,14 @@ with config_context(enable_metadata_routing=True):
 [`precision_at_k`](#precision_at_k) · Точность при бюджете проверок · классов 2
 
 [`recall_at_fpr`](#recall_at_fpr) · Полнота при ограничении ложных тревог · классов 2
+
+### Прямое ранжирование
+
+[`raw_roc_auc`](#raw_roc_auc) · Прямой ROC-AUC · классов 2
+
+[`raw_ap`](#raw_ap) · Average Precision по значению входа · классов 2
+
+[`raw_pr_auc`](#raw_pr_auc) · Площадь под PR-кривой по значению входа · классов 2
 
 ### Деревья и бустинг
 
@@ -7777,6 +10347,112 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 [select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [chi2](#chi2) · [ks](#ks) · [raw_ap](#raw_ap) · [Config](#Config)
 
+<a id="iv"></a>
+
+## iv
+
+[К оглавлению](#contents)
+
+**Information Value с поправкой на нулевые частоты**
+
+Измеряет различия долей классов в корзинах числового или категориального признака.
+
+2 класса · CPU · таблицы на ускорителе · association
+
+### Как вычисляется score
+
+Добавляем ½ к частоте каждого класса на каждом наблюдаемом уровне. Нормируем отдельно по классам. Для частот p и q вычисляем Σ(p−q) ln(p/q). Это симметричная сумма двух KL в натах без фиксированного верхнего предела.
+
+### Роль условных признаков
+
+Обозначим через Z совместные группы фиксированных признаков либо группы риска. При пустой базе Z имеет один уровень. Смотрите `conditioning`, `strata` и фактическое `n_scored`. Оценки усредняются с весами долей страт. При одном классе вклад равен нулю.
+
+### Что проверяет p-value
+
+Нулевая гипотеза — независимость в стратах. Используется тест Фишера для одной информативной таблицы 2×2, χ²-аппроксимация для плотных таблиц Пирсона и G либо моделирование при фиксированных полях.
+
+### Как интерпретировать
+
+Пустые уровни не участвуют. Результат зависит от дробления на корзины и малого числа событий. Сравнивайте на одной схеме и проверяйте повторяемость на следующих периодах.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="iv", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `conditioning` | `joint` сохраняет совместные состояния дискретизированной базы и проверяет лимит. `risk` группирует по риску для бинарной цели. `auto` начинает с совместного условия и при необходимости переходит к приближению. |
+| `max_strata` | Верхняя граница числа совместных страт условия. При превышении автоматический режим может перейти к группам риска. Более мелкое разбиение оставляет меньше событий в каждой группе. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [balanced_js](#balanced_js) · [chi2](#chi2) · [hellinger](#hellinger) · [Config](#Config)
+
+<a id="balanced_js"></a>
+
+## balanced_js
+
+[К оглавлению](#contents)
+
+**Дивергенция Йенсена — Шеннона при равных долях классов**
+
+Сравнивает частоты состояний признака в двух классах с весами ½ и ½. Помогает увидеть различия при редком событии.
+
+2 класса · CPU · таблицы на ускорителе · association
+
+### Как вычисляется score
+
+Для распределений P и Q по уровням X в двух классах задаём M = (P+Q)/2. Оценка равна половине суммы KL(P‖M) и KL(Q‖M) в битах. От 0 для одинаковых распределений до 1 для непересекающихся. Корень не берётся.
+
+### Роль условных признаков
+
+Обозначим через Z совместные группы фиксированных признаков либо группы риска. При пустой базе Z имеет один уровень. Смотрите `conditioning`, `strata` и фактическое `n_scored`. Вес страты равен её доле во всей выборке. Чистые страты дают нулевой вклад.
+
+### Что проверяет p-value
+
+Нулевая гипотеза — независимость в стратах. Используется тест Фишера для одной информативной таблицы 2×2, χ²-аппроксимация для плотных таблиц Пирсона и G либо моделирование при фиксированных полях.
+
+### Как интерпретировать
+
+Это MI при фиксированной доле ½ внутри каждой смешанной страты. Для другого заданного приора используйте prior_information. Редкий класс по-прежнему может быть оценён неточно.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="balanced_js", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `conditioning` | `joint` сохраняет совместные состояния дискретизированной базы и проверяет лимит. `risk` группирует по риску для бинарной цели. `auto` начинает с совместного условия и при необходимости переходит к приближению. |
+| `max_strata` | Верхняя граница числа совместных страт условия. При превышении автоматический режим может перейти к группам риска. Более мелкое разбиение оставляет меньше событий в каждой группе. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [mi](#mi) · [iv](#iv) · [hellinger](#hellinger) · [prior_information](#prior_information) · [Config](#Config)
+
 <a id="anova"></a>
 
 ## anova
@@ -7880,6 +10556,108 @@ print(table[['feature', 'score', 'selected', 'reason']])
 
 [select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [raw_roc_auc](#raw_roc_auc) · [hellinger](#hellinger) · [chi2](#chi2) · [Config](#Config)
 
+<a id="cvm"></a>
+
+## cvm
+
+[К оглавлению](#contents)
+
+**Интегральное различие распределений**
+
+Симметричная адаптация критерия Крамера — фон Мизеса для упорядоченных признаков. Учитывает отличия вдоль всей шкалы.
+
+2 класса · CPU · association
+
+### Как вычисляется score
+
+В каждой точке берутся квадраты разностей эмпирических функций распределения двух классов перед скачком и после него. Их полусумма взвешивается долей строк с этим значением. Переворот порядка сохраняет оценку.
+
+### Роль условных признаков
+
+Обозначим через Z совместные группы фиксированных признаков либо группы риска. При пустой базе Z имеет один уровень. Смотрите `conditioning`, `strata` и фактическое `n_scored`. Веса смешанных страт нормированы до единицы. Пропуски предшествуют всем значениям.
+
+### Что проверяет p-value
+
+При обменности внутри групп выполняются перестановки меток. Интервал использует одновременные границы Дворецкого — Кифера — Вольфовица и может быть широким.
+
+### Как интерпретировать
+
+Значение от 0 до 1. Учитываются полные группы совпадений. При отсутствии естественного порядка используйте balanced_js.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="cvm", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `conditioning` | `joint` сохраняет совместные состояния дискретизированной базы и проверяет лимит. `risk` группирует по риску для бинарной цели. `auto` начинает с совместного условия и при необходимости переходит к приближению. |
+| `max_strata` | Верхняя граница числа совместных страт условия. При превышении автоматический режим может перейти к группам риска. Более мелкое разбиение оставляет меньше событий в каждой группе. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [ks](#ks) · [xi](#xi) · [balanced_js](#balanced_js) · [Config](#Config)
+
+<a id="xi"></a>
+
+## xi
+
+[К оглавлению](#contents)
+
+**Ранговый коэффициент Чаттерджи**
+
+Выявляет немонотонную зависимость бинарного отклика от упорядоченного признака.
+
+2 класса · CPU · association
+
+### Как вычисляется score
+
+После сортировки по X считаем ожидаемое число соседних смен класса D при равномерных перестановках внутри совпадений. Для n объектов с n₁ событиями и n₀ отрицательными ответами ξ = 1 − nD/(2n₁n₀). Совпадения усредняются аналитически.
+
+### Роль условных признаков
+
+Обозначим через Z совместные группы фиксированных признаков либо группы риска. При пустой базе Z имеет один уровень. Смотрите `conditioning`, `strata` и фактическое `n_scored`. Только смешанные страты с весами их долей среди сравнимых строк. Пропуски идут первыми.
+
+### Что проверяет p-value
+
+Перестановки проверяют независимость внутри групп. При независимых наблюдениях в ячейках и фиксированных числах классов граница Макдиармида относится к математическому ожиданию конечновыборочной оценки.
+
+### Как интерпретировать
+
+Оценка может быть отрицательной на конечной выборке. Большие значения указывают на предсказуемость класса по X, в том числе при чередовании нескольких зон риска. Для номинальных категорий порядок не определён.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="xi", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `conditioning` | `joint` сохраняет совместные состояния дискретизированной базы и проверяет лимит. `risk` группирует по риску для бинарной цели. `auto` начинает с совместного условия и при необходимости переходит к приближению. |
+| `max_strata` | Верхняя граница числа совместных страт условия. При превышении автоматический режим может перейти к группам риска. Более мелкое разбиение оставляет меньше событий в каждой группе. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [cvm](#cvm) · [mi](#mi) · [raw_ap](#raw_ap) · [Config](#Config)
+
 <a id="partial_pearson"></a>
 
 ## partial_pearson
@@ -7981,6 +10759,338 @@ print(table[['feature', 'score', 'selected', 'reason']])
 ### См. также
 
 [select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [partial_pearson](#partial_pearson) · [pearson](#pearson) · [spearman](#spearman) · [Config](#Config)
+
+<a id="roc_auc"></a>
+
+## roc_auc
+
+[К оглавлению](#contents)
+
+**Прирост ROC-AUC**
+
+Изменение общей вероятности верного порядка положительного и отрицательного наблюдения.
+
+2 класса · CPU · таблицы на ускорителе · newton
+
+### Как вычисляется score
+
+Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `roc_auc − base_roc_auc` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
+
+### Роль условных признаков
+
+При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
+
+### Что проверяет p-value
+
+Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
+
+### Как интерпретировать
+
+Для прямой оценки признака без модели выберите `raw_roc_auc`. Сравнение приростов имеет смысл на одинаковых разбиениях.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="roc_auc", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
+| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
+| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [raw_roc_auc](#raw_roc_auc) · [Config](#Config)
+
+<a id="ap"></a>
+
+## ap
+
+[К оглавлению](#contents)
+
+**Прирост Average Precision**
+
+Изменение суммы точностей с весами по приращениям полноты. Допустимы псевдонимы `apr` и `average_precision`.
+
+2 класса · CPU · таблицы на ускорителе · newton
+
+### Как вычисляется score
+
+Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `ap − base_ap` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
+
+### Роль условных признаков
+
+При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
+
+### Что проверяет p-value
+
+Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
+
+### Как интерпретировать
+
+Для прямой оценки признака без модели выберите `raw_ap`. Сравнение приростов имеет смысл на одинаковых разбиениях.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="ap", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
+| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
+| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [raw_ap](#raw_ap) · [Config](#Config)
+
+<a id="pr_auc"></a>
+
+## pr_auc
+
+[К оглавлению](#contents)
+
+**Прирост площади под PR-кривой**
+
+Изменение площади трапеций под кривой точность–полнота. Между порогами используется линейная интерполяция.
+
+2 класса · CPU · таблицы на ускорителе · newton
+
+### Как вычисляется score
+
+Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `pr_auc − base_pr_auc` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
+
+### Роль условных признаков
+
+При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
+
+### Что проверяет p-value
+
+Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
+
+### Как интерпретировать
+
+Для прямой оценки признака без модели выберите `raw_pr_auc`. Сравнение приростов имеет смысл на одинаковых разбиениях.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="pr_auc", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
+| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
+| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [raw_pr_auc](#raw_pr_auc) · [Config](#Config)
+
+<a id="precision_at_k"></a>
+
+## precision_at_k
+
+[К оглавлению](#contents)
+
+**Точность при бюджете проверок**
+
+Изменение доли событий в первых `ceil(alert_fraction × n)` строках. Если граница попадает внутрь группы равных скоров, используется ожидаемая доля положительных в ней.
+
+2 класса · CPU · таблицы на ускорителе · newton
+
+### Как вычисляется score
+
+Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `precision_at_k − base_precision_at_k` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
+
+### Роль условных признаков
+
+При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
+
+### Что проверяет p-value
+
+Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
+
+### Как интерпретировать
+
+Бюджет операций задаётся в `Config`. Параметр `top_k` ограничивает число признаков и не влияет на порог принятия операционного решения.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="precision_at_k", device="cpu",
+    config=ms.Config(alert_fraction=0.02),
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
+| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
+| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
+| `alert_fraction` | Доля наблюдений с самыми высокими оценками риска для `precision_at_k`, больше 0 и не больше 1. Например, `0.005` задаёт бюджет 0,5% строк. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [ap](#ap) · [Config](#Config)
+
+<a id="recall_at_fpr"></a>
+
+## recall_at_fpr
+
+[К оглавлению](#contents)
+
+**Полнота при ограничении ложных тревог**
+
+Изменение полноты при последнем достижимом пороге с FPR не выше `max_fpr`. Малые проверочные выборки дают грубую сетку порогов.
+
+2 класса · CPU · таблицы на ускорителе · newton
+
+### Как вычисляется score
+
+Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `recall_at_fpr − base_recall_at_fpr` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
+
+### Роль условных признаков
+
+При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
+
+### Что проверяет p-value
+
+Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
+
+### Как интерпретировать
+
+Бюджет операций задаётся в `Config`. Параметр `top_k` ограничивает число признаков и не влияет на порог принятия операционного решения.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="recall_at_fpr", device="cpu",
+    config=ms.Config(max_fpr=0.02),
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
+| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
+| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
+| `max_fpr` | Максимальная доля ложноположительных срабатываний для `recall_at_fpr`, больше 0 и не больше 1. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [ap](#ap) · [Config](#Config)
+
+<a id="oof_bins"></a>
+
+## oof_bins
+
+[К оглавлению](#contents)
+
+**Прирост по сглаженным частотам на отложенных частях**
+
+Оценивает пользу признака с помощью частотной модели. Для каждого разбиения заново обучает корзины, словари и базовый риск.
+
+2–128 классов · CPU · таблицы на ускорителе · newton
+
+### Как вычисляется score
+
+Средний проверочный прирост по частям `cv`. Для log-loss это потеря базы минус новая потеря. Для метрик качества — значение после добавления минус исходное. Положительный знак означает улучшение. Вероятности в ячейке X,Z сглаживаются к распределению своей группы Z с силой l2. Сама группа сглаживается к долям классов обучающей части. При неизвестной группе используется общий приор.
+
+### Роль условных признаков
+
+Без базы оценивается прирост к обучающим долям классов. С базой используются совместные корзины или группы по прогнозу риска. Внешний прогноз задаёт корзины риска. Сравнение идёт с базой этих же корзин.
+
+### Что проверяет p-value
+
+Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
+
+### Как интерпретировать
+
+active_fraction показывает долю строк, где новая ячейка встречалась при обучении и различала уровни внутри группы. У редких категорий полезно увеличивать l2. Для нескольких классов доступны logloss и функция. Модельные группы риска требуют двух классов.
+
+### Собственная шкала
+
+Задайте `metric=fn` и передайте дополнительные данные через `metric_data`. Для минимизации установите `greater_is_better=False`. Значение `score` совпадает с направленным выигрышем `delta_custom`. Для этой проверки доступен парный бутстреп.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+table = ms.select(
+    df, "fraud", features=new, conditional=["amount"],
+    method="oof_bins", device="cpu",
+)
+print(table[['feature', 'score', 'selected', 'reason']])
+```
+
+### Параметры Config
+
+| Имя | Интерпретация |
+|---|---|
+| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
+| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
+| `conditioning` | `joint` сохраняет совместные состояния дискретизированной базы и проверяет лимит. `risk` группирует по риску для бинарной цели. `auto` начинает с совместного условия и при необходимости переходит к приближению. |
+| `max_strata` | Верхняя граница числа совместных страт условия. При превышении автоматический режим может перейти к группам риска. Более мелкое разбиение оставляет меньше событий в каждой группе. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
+
+### См. также
+
+[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [mi](#mi) · [tree](#tree) · [boost](#boost) · [Пользовательские метрики](#custom_metrics) · [Config](#Config)
 
 <a id="raw_roc_auc"></a>
 
@@ -8113,280 +11223,6 @@ print(table[['feature', 'score', 'score_up', 'score_down', 'direction']])
 ### См. также
 
 [select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [pr_auc](#pr_auc) · [raw_ap](#raw_ap) · [ks](#ks)
-
-<a id="roc_auc"></a>
-
-## roc_auc
-
-[К оглавлению](#contents)
-
-**Прирост ROC-AUC**
-
-Изменение общей вероятности верного порядка положительного и отрицательного наблюдения.
-
-2 класса · CPU · таблицы на ускорителе · newton
-
-### Как вычисляется score
-
-Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `roc_auc − base_roc_auc` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
-
-### Роль условных признаков
-
-При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
-
-### Что проверяет p-value
-
-Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
-
-### Как интерпретировать
-
-Для прямой оценки признака без модели выберите `raw_roc_auc`. Сравнение приростов имеет смысл на одинаковых разбиениях.
-
-### Пример
-
-Используется [таблица из примера](#data).
-
-```python
-table = ms.select(
-    df, "fraud", features=new, conditional=["amount"],
-    method="roc_auc", device="cpu",
-)
-print(table[['feature', 'score', 'selected', 'reason']])
-```
-
-### Параметры Config
-
-| Имя | Интерпретация |
-|---|---|
-| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
-| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
-| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
-| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
-
-### См. также
-
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [raw_roc_auc](#raw_roc_auc) · [Config](#Config)
-
-<a id="ap"></a>
-
-## ap
-
-[К оглавлению](#contents)
-
-**Прирост Average Precision**
-
-Изменение суммы точностей с весами по приращениям полноты. Допустимы псевдонимы `apr` и `average_precision`.
-
-2 класса · CPU · таблицы на ускорителе · newton
-
-### Как вычисляется score
-
-Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `ap − base_ap` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
-
-### Роль условных признаков
-
-При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
-
-### Что проверяет p-value
-
-Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
-
-### Как интерпретировать
-
-Для прямой оценки признака без модели выберите `raw_ap`. Сравнение приростов имеет смысл на одинаковых разбиениях.
-
-### Пример
-
-Используется [таблица из примера](#data).
-
-```python
-table = ms.select(
-    df, "fraud", features=new, conditional=["amount"],
-    method="ap", device="cpu",
-)
-print(table[['feature', 'score', 'selected', 'reason']])
-```
-
-### Параметры Config
-
-| Имя | Интерпретация |
-|---|---|
-| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
-| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
-| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
-| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
-
-### См. также
-
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [raw_ap](#raw_ap) · [Config](#Config)
-
-<a id="pr_auc"></a>
-
-## pr_auc
-
-[К оглавлению](#contents)
-
-**Прирост площади под PR-кривой**
-
-Изменение площади трапеций под кривой точность–полнота. Между порогами используется линейная интерполяция.
-
-2 класса · CPU · таблицы на ускорителе · newton
-
-### Как вычисляется score
-
-Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `pr_auc − base_pr_auc` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
-
-### Роль условных признаков
-
-При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
-
-### Что проверяет p-value
-
-Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
-
-### Как интерпретировать
-
-Для прямой оценки признака без модели выберите `raw_pr_auc`. Сравнение приростов имеет смысл на одинаковых разбиениях.
-
-### Пример
-
-Используется [таблица из примера](#data).
-
-```python
-table = ms.select(
-    df, "fraud", features=new, conditional=["amount"],
-    method="pr_auc", device="cpu",
-)
-print(table[['feature', 'score', 'selected', 'reason']])
-```
-
-### Параметры Config
-
-| Имя | Интерпретация |
-|---|---|
-| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
-| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
-| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
-| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
-
-### См. также
-
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [raw_pr_auc](#raw_pr_auc) · [Config](#Config)
-
-<a id="precision_at_k"></a>
-
-## precision_at_k
-
-[К оглавлению](#contents)
-
-**Точность при бюджете проверок**
-
-Изменение доли событий в первых `ceil(alert_fraction × n)` строках. Если граница попадает внутрь группы равных скоров, используется ожидаемая доля положительных в ней.
-
-2 класса · CPU · таблицы на ускорителе · newton
-
-### Как вычисляется score
-
-Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `precision_at_k − base_precision_at_k` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
-
-### Роль условных признаков
-
-При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
-
-### Что проверяет p-value
-
-Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
-
-### Как интерпретировать
-
-Бюджет операций задаётся в `Config`. Параметр `top_k` ограничивает число признаков и не влияет на порог принятия операционного решения.
-
-### Пример
-
-Используется [таблица из примера](#data).
-
-```python
-table = ms.select(
-    df, "fraud", features=new, conditional=["amount"],
-    method="precision_at_k", device="cpu",
-    config=ms.Config(alert_fraction=0.02),
-)
-print(table[['feature', 'score', 'selected', 'reason']])
-```
-
-### Параметры Config
-
-| Имя | Интерпретация |
-|---|---|
-| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
-| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
-| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
-| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
-| `alert_fraction` | Доля наблюдений с самыми высокими оценками риска для `precision_at_k`, больше 0 и не больше 1. Например, `0.005` задаёт бюджет 0,5% строк. |
-
-### См. также
-
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [ap](#ap) · [Config](#Config)
-
-<a id="recall_at_fpr"></a>
-
-## recall_at_fpr
-
-[К оглавлению](#contents)
-
-**Полнота при ограничении ложных тревог**
-
-Изменение полноты при последнем достижимом пороге с FPR не выше `max_fpr`. Малые проверочные выборки дают грубую сетку порогов.
-
-2 класса · CPU · таблицы на ускорителе · newton
-
-### Как вычисляется score
-
-Для каждого кандидата обучается поправка `newton`. Итог — среднее разностей `recall_at_fpr − base_recall_at_fpr` на проверочных частях. Смена `metric` не переопределяет этот именованный критерий.
-
-### Роль условных признаков
-
-При пустой базе используется оценка класса на обучающей части. Если заданы условные входы, строится базовая модель. Внешний прогноз задаёт готовую базу. Подробный режим смотрите в `conditioning` и `comparison`.
-
-### Что проверяет p-value
-
-Односторонняя проверка неположительного прироста по парным прогнозам. Для независимых наблюдений при log-loss обычно используется t-аппроксимация, при ROC-AUC доступен метод DeLong. Остальные критерии используют центрированный бутстреп. При наличии групп или повторной проверке одних и тех же строк применяется кластерный бутстреп. Обученные модели фиксированы.
-
-### Как интерпретировать
-
-Бюджет операций задаётся в `Config`. Параметр `top_k` ограничивает число признаков и не влияет на порог принятия операционного решения.
-
-### Пример
-
-Используется [таблица из примера](#data).
-
-```python
-table = ms.select(
-    df, "fraud", features=new, conditional=["amount"],
-    method="recall_at_fpr", device="cpu",
-    config=ms.Config(max_fpr=0.02),
-)
-print(table[['feature', 'score', 'selected', 'reason']])
-```
-
-### Параметры Config
-
-| Имя | Интерпретация |
-|---|---|
-| `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
-| `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
-| `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
-| `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
-| `max_fpr` | Максимальная доля ложноположительных срабатываний для `recall_at_fpr`, больше 0 и не больше 1. |
-
-### См. также
-
-[select](#select) · [report](#report) · [Значимость и интервалы](#inference) · [newton](#newton) · [ap](#ap) · [Config](#Config)
 
 <a id="extra_trees"></a>
 
@@ -8552,7 +11388,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 |---|---|
 | `iterations` | Положительное число деревьев или итераций бустинга для соответствующей модели. При расширении CatBoost задаёт размер новой части. |
 | `learning_rate` | Положительный коэффициент шага бустинга. Сравнивайте его при фиксированном бюджете деревьев. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
 | `depth` | Положительная максимальная глубина деревьев. Ограничивает сложность взаимодействий и стоимость проверки. |
 | `min_leaf` | Положительный минимум строк в листе в моделях, использующих этот порог. Большие значения ограничивают разбиения по редким категориям. |
 | `cat_encoding` | `native` сохраняет стандартную обработку конкретного метода. `auto` сравнивает кодировки по колонкам на обучающей части. `ordered`, `frequency` и `onehot` фиксируют конкретную схему для совместимых моделей. |
@@ -8615,7 +11451,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 |---|---|
 | `bins` | Число квантильных групп для чисел, от 2 до 254. Совпадающие границы уменьшают фактическое число групп. Меньшее значение делает таблицы плотнее. |
 | `max_categories` | Лимит категориальных состояний от 2 до 254. В дискретных фильтрах частые уровни сохраняются, длинный хвост объединяется. Пропуски кодируются отдельно. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
 | `feature_batch_size` | Положительное число признаков в вычислительном пакете. Уменьшите при нехватке памяти устройства. Не ограничивает общее число оцениваемых колонок. |
 | `row_batch_size` | Положительное число строк в пакете вычислительных ядер. Не переводит хранение исходной таблицы в потоковый режим. |
 | `extra_metrics` | Считать дополнительные модельные метрики вместе с основной. Отключите для ускорения, если интересует только основной критерий. Явно запрошенные метрики сохраняются. |
@@ -8676,7 +11512,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 | `iterations` | Положительное число деревьев или итераций бустинга для соответствующей модели. При расширении CatBoost задаёт размер новой части. |
 | `depth` | Положительная максимальная глубина деревьев. Ограничивает сложность взаимодействий и стоимость проверки. |
 | `learning_rate` | Положительный коэффициент шага бустинга. Сравнивайте его при фиксированном бюджете деревьев. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
 | `threads` | Положительный лимит потоков для вычислителей, принимающих эту настройку. Не задаёт количество устройств. |
 
 ### См. также
@@ -8735,7 +11571,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 | `iterations` | Положительное число деревьев или итераций бустинга для соответствующей модели. При расширении CatBoost задаёт размер новой части. |
 | `depth` | Положительная максимальная глубина деревьев. Ограничивает сложность взаимодействий и стоимость проверки. |
 | `learning_rate` | Положительный коэффициент шага бустинга. Сравнивайте его при фиксированном бюджете деревьев. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
 | `threads` | Положительный лимит потоков для вычислителей, принимающих эту настройку. Не задаёт количество устройств. |
 | `repeats` | Положительное число перестановок входа на проверочных данных для оценки важности. Отдельно от числа повторов для доверительных интервалов. |
 
@@ -8794,7 +11630,7 @@ print(table[['feature', 'score', 'selected', 'reason']])
 |---|---|
 | `iterations` | Положительное число деревьев или итераций бустинга для соответствующей модели. При расширении CatBoost задаёт размер новой части. |
 | `learning_rate` | Положительный коэффициент шага бустинга. Сравнивайте его при фиксированном бюджете деревьев. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
 | `depth` | Положительная максимальная глубина деревьев. Ограничивает сложность взаимодействий и стоимость проверки. |
 | `min_leaf` | Положительный минимум строк в листе в моделях, использующих этот порог. Большие значения ограничивают разбиения по редким категориям. |
 | `cat_encoding` | `native` сохраняет стандартную обработку конкретного метода. `auto` сравнивает кодировки по колонкам на обучающей части. `ordered`, `frequency` и `onehot` фиксируют конкретную схему для совместимых моделей. |
@@ -8859,7 +11695,7 @@ print(table[['feature', 'score', 'logloss', 'base_logloss', 'batch_delta_logloss
 | `loco_model` | Какую модель переобучать при исключении каждого входа в `loco`. По умолчанию `boost` использует HistGradientBoostingClassifier. Для более дешёвой проверки задайте `tree`, чтобы использовать одно дерево решений. Параметр не меняет модель итогового контроля в `recommend`. |
 | `iterations` | Положительное число деревьев или итераций бустинга для соответствующей модели. При расширении CatBoost задаёт размер новой части. |
 | `learning_rate` | Положительный коэффициент шага бустинга. Сравнивайте его при фиксированном бюджете деревьев. |
-| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
+| `l2` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
 | `depth` | Положительная максимальная глубина деревьев. Ограничивает сложность взаимодействий и стоимость проверки. |
 | `min_leaf` | Положительный минимум строк в листе в моделях, использующих этот порог. Большие значения ограничивают разбиения по редким категориям. |
 | `cat_encoding` | `native` сохраняет стандартную обработку конкретного метода. `auto` сравнивает кодировки по колонкам на обучающей части. `ordered`, `frequency` и `onehot` фиксируют конкретную схему для совместимых моделей. |
@@ -9098,7 +11934,7 @@ mifsift.Config(bins=16, max_categories=64, bin_sample=200000, max_strata=128,
 | `iterations` | `int` | `24` | Положительное число деревьев или итераций бустинга для соответствующей модели. При расширении CatBoost задаёт размер новой части. |
 | `learning_rate` | `float` | `0.12` | Положительный коэффициент шага бустинга. Сравнивайте его при фиксированном бюджете деревьев. |
 | `min_leaf` | `int` | `20` | Положительный минимум строк в листе в моделях, использующих этот порог. Большие значения ограничивают разбиения по редким категориям. |
-| `l2` | `float` | `5.0` | Положительная квадратичная регуляризация оценок листьев и поправок. Снижает амплитуду поправок в малых группах. |
+| `l2` | `float` | `5.0` | Положительная квадратичная регуляризация оценок листьев и поправок. В oof_bins задаёт число псевдонаблюдений из родительского распределения на каждом уровне. |
 | `repeats` | `int` | `3` | Положительное число перестановок входа на проверочных данных для оценки важности. Отдельно от числа повторов для доверительных интервалов. |
 | `threads` | `int` | `2` | Положительный лимит потоков для вычислителей, принимающих эту настройку. Не задаёт количество устройств. |
 | `alert_fraction` | `float` | `0.01` | Доля наблюдений с самыми высокими оценками риска для `precision_at_k`, больше 0 и не больше 1. Например, `0.005` задаёт бюджет 0,5% строк. |
@@ -9856,7 +12692,7 @@ print(pipe.predict_proba(X.iloc[1900:])[:3, 1])
 
 ### См. также
 
-[Пользовательские метрики](#custom_metrics) · [MIFSiftSelector.fit](#MIFSiftSelector.fit) · [MIFSiftSelector.fit_transform](#MIFSiftSelector.fit_transform) · [MIFSiftSelector.transform](#MIFSiftSelector.transform) · [MIFSiftSelector.get_support](#MIFSiftSelector.get_support) · [MIFSiftSelector.get_feature_names_out](#MIFSiftSelector.get_feature_names_out) · [MIFSiftSelector.inverse_transform](#MIFSiftSelector.inverse_transform) · [MIFSiftSelector.get_params](#MIFSiftSelector.get_params) · [MIFSiftSelector.set_params](#MIFSiftSelector.set_params) · [MIFSiftSelector.set_output](#MIFSiftSelector.set_output) · [MIFSiftSelector.get_metadata_routing](#MIFSiftSelector.get_metadata_routing) · [MIFSiftSelector.set_fit_request](#MIFSiftSelector.set_fit_request) · [select](#select) · [recommend](#recommend) · [quick_select](#quick_select) · [clean_features](#clean_features) · [generate_features](#generate_features) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
+[Пользовательские метрики](#custom_metrics) · [MIFSiftSelector.fit](#MIFSiftSelector.fit) · [MIFSiftSelector.fit_transform](#MIFSiftSelector.fit_transform) · [MIFSiftSelector.transform](#MIFSiftSelector.transform) · [MIFSiftSelector.get_support](#MIFSiftSelector.get_support) · [MIFSiftSelector.get_feature_names_out](#MIFSiftSelector.get_feature_names_out) · [MIFSiftSelector.inverse_transform](#MIFSiftSelector.inverse_transform) · [MIFSiftSelector.get_params](#MIFSiftSelector.get_params) · [MIFSiftSelector.set_params](#MIFSiftSelector.set_params) · [MIFSiftSelector.set_output](#MIFSiftSelector.set_output) · [MIFSiftSelector.get_metadata_routing](#MIFSiftSelector.get_metadata_routing) · [MIFSiftSelector.set_fit_request](#MIFSiftSelector.set_fit_request) · [MIFSiftSelector.validate_input](#MIFSiftSelector.validate_input) · [MIFSiftSelector.input_schema_](#MIFSiftSelector.input_schema_) · [MIFSiftSelector.export_plan](#MIFSiftSelector.export_plan) · [select](#select) · [recommend](#recommend) · [quick_select](#quick_select) · [clean_features](#clean_features) · [generate_features](#generate_features) · [select_sequences](#select_sequences) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences)
 
 <a id="MIFSiftSelector.fit"></a>
 
@@ -10352,6 +13188,9 @@ print(r.attrs["mifsift"])
 | `null_mi` | Ожидание при случайной связи для применённой дискретизации. В векторных методах это поправка вклада конкретной колонки. При отключённой поправке поле может содержать NaN. |
 | `feature_entropy` `target_entropy` | Энтропии входа и меток в натах на используемой области. При условии смотрите также `conditioning`. |
 | `strata` | Число фактических групп условия. |
+| `active_fraction` | Средняя по фолдам доля строк с доступным различающим уровнем признака в oof_bins. |
+| `conditioning_by_fold` | Схема построения групп условия в каждой проверочной части oof_bins. |
+| `prior_strength` | Сила сглаживания частот к родительскому распределению в oof_bins. |
 | `mi_fallback_strata` | Число страт, в которых стандартная оценка MI по соседям потребовала резервного варианта. |
 | `pair_partner` | Второй вход лучшей пары. Проверьте, что при использовании взаимодействия доступны обе колонки. |
 | `pair_mi` `pair_gain` | MI объединённого состояния пары и знаковый избыток над суммой отдельных MI в натах. |
@@ -10507,14 +13346,14 @@ print(r.ranking[['feature', 'combined_rank', 'family_support', 'recommended']])
 
 | Имя | Интерпретация |
 |---|---|
-| `association` | `chi2` · `hellinger` · `ks` |
+| `association` | `chi2` · `hellinger` · `iv` · `balanced_js` · `ks` · `cvm` · `xi` |
 | `catboost` | `catboost` · `catboost_batch` |
 | `correlation` | `pearson` · `spearman` · `kendall` · `anova` · `partial_pearson` · `partial_spearman` |
 | `direct` | `raw_roc_auc` · `raw_ap` · `raw_pr_auc` |
 | `information` | `mi` · `stats` · `g_test` · `sklearn_mi` |
 | `interaction` | `pair_mi` · `unique_mi` · `shapley_mi` |
 | `neural` | `mine` · `minerva` · `masked_mine` |
-| `newton` | `newton` · `ap` · `roc_auc` · `pr_auc` · `precision_at_k` · `recall_at_fpr` |
+| `newton` | `newton` · `oof_bins` · `ap` · `roc_auc` · `pr_auc` · `precision_at_k` · `recall_at_fpr` |
 | `sequential` | `mrmr` · `cmim` · `jmi` |
 | `trees` | `tree` · `boost` · `extra_trees` · `permutation` · `loco` |
 
