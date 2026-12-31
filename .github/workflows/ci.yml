@@ -45,7 +45,7 @@ jobs:
           python -m pip install ".[${{ matrix.extras }}]" pytest
           python -m pip check
       - name: Test installed package
-        run: python -m pytest -c /dev/null --import-mode=importlib -q tests
+        run: python -m pytest -c /dev/null -p no:cacheprovider --import-mode=importlib -q tests
       - name: Check plan transfer and restart with the installed package in separate processes
         run: |
           python -I examples/verify_handoff.py write "$RUNNER_TEMP/handoff"
