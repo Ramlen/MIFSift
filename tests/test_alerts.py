@@ -182,3 +182,93 @@ def test_mask_avoids_sort_for_a_single_pool(monkeypatch):
         ms.allocate_alerts(x, max_alerts=2, return_mask=1)
     with pytest.raises(ValueError, match="max_alerts"):
         ms.allocate_alerts([], max_alerts=-1, return_mask=True)
+
+
+@pytest.mark.parametrize("dtype", ["uint64", "UInt64", "int64", "Int64"])
+def test_alerts_keep_exact_priorities_at_integer_extremes(dtype):
+    lo, hi = (0, 2**64 - 1) if dtype.lower() == "uint64" else (-(2**63), 2**63 - 1)
+    s = pd.Series([hi - 1, hi, lo, lo + 1, hi - 2], dtype=dtype)
+    for cutoff, choices in [
+        (hi, [1]),
+        (hi - 1, [0, 1]),
+        (hi + 1, []),
+        (lo, [0, 1, 4]),
+        (lo - 1, [0, 1, 4]),
+    ]:
+        z = ms.allocate_alerts(s, max_alerts=3, threshold=cutoff)
+        assert np.flatnonzero(z.alert).tolist() == choices
+        assert z["rank"].tolist() == [2, 1, 5, 4, 3]
+        pd.testing.assert_series_equal(
+            z.alert, ms.allocate_alerts(s, max_alerts=3, threshold=cutoff, return_mask=True)
+        )
+    assert ms.allocate_alerts(s, max_alerts=1).alert.tolist() == [False, True, False, False, False]
+    with pytest.raises(ValueError):
+        ms.allocate_alerts(pd.Series([hi, None], dtype="UInt64"), max_alerts=1)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        dict(max_fpr=0.1),
+        dict(max_prevalence=0.1),
+        dict(max_prevalence=1, max_fpr=0.1),
+        dict(max_fpr=-1, max_prevalence=0.1),
+        dict(max_fpr=True, max_prevalence=0),
+        dict(max_fpr=0.1, max_prevalence=np.nan),
+    ],
+)
+def test_conditional_queue_requires_explicit_premise(options):
+    with pytest.raises(ValueError):
+        ms.allocate_alerts([0.0, 1.0], max_alerts=1, **options)
+
+
+def test_fpr_bound_for_every_admissible_labeling_including_tied_scores():
+    # The rule only uses the scores. Enumerate every admissible binary
+    # labelling afterwards, including perfectly reversed scores.
+    for n in range(1, 11):
+        y = (np.arange(2**n)[:, None] >> np.arange(n)) % 2
+        scores = (np.arange(n) ** 2) % 5
+        for pi in [0, 0.3, 0.58, 0.9]:
+            eligible = y[y.mean(axis=1) <= pi]
+            negatives = 1 - eligible
+            for rate in [0, 0.15, 0.5, 1.0]:
+                kw = dict(max_prevalence=pi, max_fpr=rate)
+                r = ms.allocate_alerts(scores, **kw)
+                expected = ms.allocate_alerts(scores, return_mask=True, **kw)
+                pd.testing.assert_series_equal(expected, r.alert)
+                assert r.min_negatives.eq(negatives.sum(axis=1).min()).all()
+                fprs = negatives @ r.alert.to_numpy(dtype=int) / negatives.sum(axis=1)
+                assert np.all(fprs <= r.fpr_bound.iloc[0]) and r.fpr_bound.iloc[0] <= rate
+                assert r.fpr_bound.eq(r.fpr_bound.iloc[0]).all()
+                assert r.fpr_bound.iloc[0] == pytest.approx(fprs.max())
+
+
+def test_python_priority_list_across_signed_boundary():
+    v = [2**64 - 1, 2**64 - 2, 0]
+    for priorities in [v, np.asarray(v, dtype=object)]:
+        assert ms.allocate_alerts(priorities, max_alerts=1).alert.tolist() == [True, False, False]
+    with pytest.raises(ValueError, match="64-bit"):
+        ms.allocate_alerts([-1, 2**64 - 1], max_alerts=1)
+
+
+def test_each_group_has_its_own_floor_and_capacity():
+    opts = dict(
+        max_alerts={"a": 12, "b": 1},
+        max_fpr=0.1,
+        max_prevalence=0.1,
+        max_alert_rate=0.2,
+        groups=["a"] * 100 + ["b"] * 42,
+    )
+    scores = np.arange(142)
+    r = ms.allocate_alerts(scores, **opts)
+    assert r.limit.unique().tolist() == [9, 1]
+    assert r.min_negatives.unique().tolist() == [90, 38]
+    assert r.fpr_bound.unique().tolist() == [0.1, 1 / 38]
+    pd.testing.assert_series_equal(r.alert, ms.allocate_alerts(scores, return_mask=True, **opts))
+    z = ms.allocate_alerts(scores, threshold=140, max_prevalence=0.1, max_fpr=0.1)
+    assert z.fpr_bound.unique().tolist() == [2 / 128]
+    assert ms.allocate_alerts([], max_prevalence=0.9, max_fpr=0.1).empty
+    # Below the assumed negative floor the bound can fail.
+    positive = np.r_[np.ones(70), np.zeros(30)]
+    fp = r.alert.iloc[:100].to_numpy() @ (1 - positive)
+    assert fp / 30 > 0.1
