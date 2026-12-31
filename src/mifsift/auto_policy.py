@@ -10,6 +10,7 @@ from scipy.special import ndtri
 
 from .auto_schema import numeric
 from .auto_search import _metric, _paired_error
+from .pair_guide import guide
 
 _SIGNAL = ["feature", "log_gain", "partner", "joint_gain", "extra_gain", "supported", "trend"]
 _CHECK = [
@@ -212,9 +213,10 @@ class GenerationPolicy:
         self.supported = []
         self.trends = []
         self.pair = []
+        self.pair_plan = (pd.DataFrame(), {})
         self.saturated = False
 
-    def assess(self, search, raw, clock, released, memory):
+    def assess(self, search, raw, clock, released, memory, *, pair_effort=None):
         if self.mode != "auto" or not raw or not search.probe.valid:
             return
         self.evidence, self.kind = _evidence(search, raw, clock, released, memory)
@@ -226,6 +228,22 @@ class GenerationPolicy:
                 self.pair = [best.feature, best.partner]
         if search.best is not None:
             self.saturated = search.best["tune_ap"] >= 1 - 1e-12
+        if (
+            pair_effort
+            and len(raw) > 1
+            and not self.saturated
+            and search.probe.train_weight is None
+        ):
+            self.pair_plan = guide(
+                search.values, raw, search.y, pair_effort, memory, clock=clock, released=released
+            )
+            pairs, _ = self.pair_plan
+            if not pairs.empty and pairs.supported.iloc[0]:
+                best = pairs.iloc[0]
+                if not self.pair or best.extra_gain > self.evidence.extra_gain.max():
+                    self.pair = [best.left, best.right]
+                    self.kind = "interaction"
+                    self.supported = list(dict.fromkeys([*self.pair, *self.supported]))
 
     def allow(self, stage, family, search):
         run, reason = True, self.kind

@@ -15,6 +15,8 @@ from .data import Config, _names
 from .geometry import Geometry
 from .history import _NAT, time_ns
 from .memory_guard import guard
+from .pair_guide import guide
+from .resources import memory_budget
 from .rules import _frame
 from .sampling import take_rows
 from .sequence_labels import _release
@@ -143,7 +145,12 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
     transform and transform_batches use a frozen bank for subsequent observations.
     Without time, input order defines the training clock. Replaying geometry
     on new batches requires explicit timestamps in both fit and transform.
+    pair_search="auto" prioritizes replicated interactions for supervised
+    top-k on wider inputs. "ordered" uses the original enumeration and
+    "guided" runs the binary proposal pass even for small data frames.
     """
+
+    pair_search = "auto"  # Legacy fitted objects lack the constructor field.
 
     def __init__(
         self,
@@ -164,6 +171,7 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
         batch_size=4096,
         random_state=42,
         config=None,
+        pair_search="auto",
     ):
         self.features = features
         self.conditional = conditional
@@ -181,8 +189,11 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
         self.batch_size = batch_size
         self.random_state = random_state
         self.config = config
+        self.pair_search = pair_search
 
     def _validate(self):
+        if self.pair_search not in ("auto", "ordered", "guided"):
+            raise ValueError("pair_search must be auto, ordered or guided")
         if not isinstance(self.effort, str) or self.effort not in LEVELS:
             raise ValueError("effort must be light, medium or heavy")
         if self.feature_set not in ("interpretable", "all"):
@@ -207,7 +218,7 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
         """Return the chronological training representation, never in-sample neighbors."""
         return self._learn(X, y, True)
 
-    def _learn(self, X, y, build):
+    def _learn(self, X, y, build, *, pair_plan=None):
         for attr in list(vars(self)):
             if attr.endswith("_"):
                 delattr(self, attr)
@@ -243,6 +254,37 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
         cats.update(
             c for c in inputs if not numeric(frame[c]) or pd.api.types.is_bool_dtype(frame[c])
         )
+        priority, switches = [], {}
+        self.pair_report_ = pd.DataFrame()
+        self.pair_report_.attrs["reason"] = "ordered"
+        requested = self.pair_search == "guided"
+        if requested and codes is None:
+            raise ValueError("pair_search='guided' requires a target")
+        auto = (
+            self.pair_search == "auto"
+            and self.top_k is not None
+            and (len(inputs) > 8 or len(cats) >= 2)
+        )
+        if pair_plan is not None:
+            self.pair_report_, switches = pair_plan
+        elif (requested or auto) and codes is not None:
+            with threadpool_limits(limits=cfg.threads):
+                self.pair_report_, switches = guide(
+                    frame,
+                    inputs,
+                    codes,
+                    self.effort,
+                    memory_budget(),
+                    eligible=eligible,
+                    clock=ticks,
+                    released=dates,
+                    cats=cats,
+                )
+        for item in self.pair_report_.itertuples():
+            if item.supported and item.left in inputs and item.right in inputs:
+                # Canonical order also prevents duplicates in the lazy fallback.
+                pair = tuple(sorted((item.left, item.right), key=inputs.index))
+                priority.append(pair)
         specs, truncated = plan(
             frame,
             inputs,
@@ -252,6 +294,8 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
             self.feature_set,
             self.operations,
             self.budget,
+            priority=priority,
+            switches=switches,
         )
         if self.operations is not None and not specs:
             raise ValueError("No compatible columns for requested operations after cleaning")
@@ -309,6 +353,8 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
                 )
         report.attrs.update(
             n_evaluated=len(specs),
+            pair_search=self.pair_search,
+            prioritized_pairs=tuple(priority),
             n_scored=evaluated,
             truncated=truncated,
             effort=self.effort,
@@ -388,9 +434,10 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
                 else pd.DataFrame(index=pd.RangeIndex(len(rows)))
             )
             fields = {c: sub[c] for c in fixed}
+            workspace = {}
             for s in group:
                 name = s["feature"]
-                a = values[:, coords[name]] if name in coords else formula_values(sub, s)
+                a = values[:, coords[name]] if name in coords else formula_values(sub, s, workspace)
                 fields[name] = a
             z = pd.DataFrame(fields, index=sub.index, copy=False)
             scores = select(
@@ -435,9 +482,10 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
             len(frame) * (16 * len(recipes) + 16 * len(geo) + 64),
         )
         fields = {c: frame[c] for c in self._original_}
+        workspace = {}
         for s in recipes:
             if "label_index" not in s:
-                fields[s["feature"]] = formula_values(frame, s)
+                fields[s["feature"]] = formula_values(frame, s, workspace)
         if geo and cached is not None:
             for s in geo:
                 name = s["feature"]
@@ -524,6 +572,7 @@ def generate_features(
     random_state=42,
     config=None,
     return_report=False,
+    pair_search="auto",
 ):
     """Generate training features, optionally returning their formula and score table."""
     if not isinstance(return_report, (bool, np.bool_)):
@@ -545,6 +594,7 @@ def generate_features(
         batch_size=batch_size,
         random_state=random_state,
         config=config,
+        pair_search=pair_search,
     )
     result = op.fit_transform(data, target)
     return (result, op.report_) if return_report else result

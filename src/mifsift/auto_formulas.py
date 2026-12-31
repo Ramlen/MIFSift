@@ -31,6 +31,7 @@ def formulas(
     *,
     tabular=True,
     geometry=True,
+    pair_plan=None,
 ):
     width, budget, top = _LIMITS[stage]
     cols = screen.sources(raw, stage, width)
@@ -43,7 +44,9 @@ def formulas(
         op = FeatureGenerator(
             effort=stage, budget=budget, top_k=top, config=replace(cfg, feature_batch_size=batch)
         )
-        op.fit(narrow(df, cols).iloc[train], labels)
+        # Reuse the time- and maturity-purged screen from the outer training
+        # segment. A second split by row position would lose that contract.
+        op._learn(narrow(df, cols).iloc[train], labels, False, pair_plan=pair_plan)
         gen = Generator("tabular_" + stage, op, tuple(cols))
         yield gen, gen.run(df)
     if stage == "light" or not geometry:

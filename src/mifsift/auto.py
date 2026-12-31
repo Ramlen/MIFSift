@@ -429,7 +429,12 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 search.stage_search(stage, new)
                 if stage == "light":
                     policy.assess(
-                        search, inputs, None if clock is None else clock[:a], release, memory
+                        search,
+                        inputs,
+                        None if clock is None else clock[:a],
+                        release,
+                        memory,
+                        pair_effort=self.effort if self.tabular else None,
                     )
                 elapsed = perf_counter() - before
                 make_table = make_geometry = False
@@ -461,6 +466,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                         search.cfg,
                         tabular=make_table,
                         geometry=make_geometry,
+                        pair_plan=policy.pair_plan,
                     ):
                         if gen is None:
                             self.geometry_[stage] = result
@@ -711,6 +717,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.generated_cleaning_ = screening.report()
         self.generation_plan_, self.selection_checks_ = policy.finish()
         self.signal_report_ = policy.evidence
+        self.pair_report_ = policy.pair_plan[0]
         for c, family in omitted.items():
             self.report_.loc[self.report_.feature == c, "source"] = family
         for c in screening.alternatives:
