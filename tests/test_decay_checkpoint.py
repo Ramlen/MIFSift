@@ -198,3 +198,57 @@ def test_large_release_stops_before_materializing_the_backlog(monkeypatch):
             next(op.transform_batches(later))
     expected = clone(op).fit(data).transform(later)
     pd.testing.assert_frame_equal(op.partial_fit_transform(later), expected, check_exact=True)
+
+
+@pytest.mark.parametrize("seed", [901, 902, 903])
+def test_unseen_values_arrive_as_separate_messages_without_double_counting(tmp_path, seed):
+    rng = np.random.default_rng(seed)
+    n = 1801
+    time = pd.Timestamp("2025-11-02", tz="US/Eastern") + pd.to_timedelta(
+        np.arange(n) // 4, unit="min"
+    )
+    delay = rng.choice([0, 0, 1, 4, 600], size=n)
+    original = pd.DataFrame(
+        dict(
+            at=time,
+            account=rng.integers(16, size=n),
+            receipt=time + pd.to_timedelta(delay, unit="min"),
+            amount=rng.normal(size=n),
+            count=1.0,
+        )
+    )
+    # Each source has its own availability. The event count is immediate.
+    specs = dict(
+        entity="account",
+        time="at",
+        half_lives=["6min", "4h"],
+        statistics=["mass", "sum", "std", "mean", "zscore", "ratio"],
+    )
+    amount = ms.DecayFeatures(**specs, values="amount", available_at="receipt")
+    count = ms.DecayFeatures(**specs, values="count")
+    expected = pd.concat([amount.fit_transform(original), count.fit_transform(original)], axis=1)
+    later = (delay > 0) & (original.receipt <= time[-1])
+    q = original.drop(columns="receipt").assign(
+        amount=original.amount.where(delay == 0), seen=time, query=True
+    )
+    updates = q.loc[later].assign(
+        amount=original.amount[later], count=np.nan, seen=original.receipt[later], query=False
+    )
+    stream = pd.concat([q, updates]).reset_index().sort_values(["seen", "index"])
+    stream = stream.reset_index(drop=True)
+    live = ms.DecayFeatures(**specs, values=["amount", "count"], decision_time="seen")
+    results = []
+    pos = 0
+    while pos < len(stream):
+        end = min(len(stream), pos + int(rng.integers(12, 118)))
+        block = stream.iloc[pos:end]
+        fields = block.drop(columns=["query", "index"])
+        value = live.partial_fit_transform(fields)
+        results.append(value.loc[block["query"]])
+        if pos < len(stream) // 2 <= end:
+            path = tmp_path / "live.jsonl"
+            live.save_checkpoint(path, position=end)
+            live = clone(live).load_checkpoint(path, position=end)
+        pos = end
+    actual = pd.concat(results, ignore_index=True)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
