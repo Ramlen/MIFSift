@@ -1,0 +1,133 @@
+{
+  "summary": [
+    {
+      "scenario": "immediate",
+      "size": 1,
+      "entities": 249999,
+      "pending": 1,
+      "branch": "one_pass",
+      "p50": 0.420333,
+      "p95": 0.436979,
+      "p99": 6.747123099999999
+    },
+    {
+      "scenario": "immediate",
+      "size": 1,
+      "entities": 249999,
+      "pending": 1,
+      "branch": "two_calls",
+      "p50": 0.7675624999999999,
+      "p95": 0.80241675,
+      "p99": 0.9925060999999992
+    },
+    {
+      "scenario": "immediate",
+      "size": 128,
+      "entities": 249999,
+      "pending": 1,
+      "branch": "one_pass",
+      "p50": 0.933438,
+      "p95": 0.971823,
+      "p99": 1.2206399499999991
+    },
+    {
+      "scenario": "immediate",
+      "size": 128,
+      "entities": 249999,
+      "pending": 1,
+      "branch": "two_calls",
+      "p50": 1.5979375,
+      "p95": 1.8966984999999998,
+      "p99": 8.359256399999998
+    },
+    {
+      "scenario": "mixed",
+      "size": 1,
+      "entities": 199792,
+      "pending": 50208,
+      "branch": "one_pass",
+      "p50": 0.4409375,
+      "p95": 0.5010835,
+      "p99": 2.028195799999969
+    },
+    {
+      "scenario": "mixed",
+      "size": 1,
+      "entities": 199792,
+      "pending": 50208,
+      "branch": "two_calls",
+      "p50": 0.793938,
+      "p95": 0.8605002500000001,
+      "p99": 0.9437581499999994
+    },
+    {
+      "scenario": "mixed",
+      "size": 128,
+      "entities": 199792,
+      "pending": 50208,
+      "branch": "one_pass",
+      "p50": 1.3646455,
+      "p95": 2.11833325,
+      "p99": 6.233045649999926
+    },
+    {
+      "scenario": "mixed",
+      "size": 128,
+      "entities": 199792,
+      "pending": 50208,
+      "branch": "two_calls",
+      "p50": 2.1117295,
+      "p95": 2.9541665,
+      "p99": 10.891541549999996
+    },
+    {
+      "scenario": "waiting",
+      "size": 1,
+      "entities": 0,
+      "pending": 250000,
+      "branch": "one_pass",
+      "p50": 0.4112705,
+      "p95": 0.43161475000000005,
+      "p99": 0.6369664499999999
+    },
+    {
+      "scenario": "waiting",
+      "size": 1,
+      "entities": 0,
+      "pending": 250000,
+      "branch": "two_calls",
+      "p50": 0.7503124999999999,
+      "p95": 0.7810625,
+      "p99": 0.9022084499999992
+    },
+    {
+      "scenario": "waiting",
+      "size": 128,
+      "entities": 0,
+      "pending": 250000,
+      "branch": "one_pass",
+      "p50": 0.707333,
+      "p95": 0.8276775000000001,
+      "p99": 1.0409453499999997
+    },
+    {
+      "scenario": "waiting",
+      "size": 128,
+      "entities": 0,
+      "pending": 250000,
+      "branch": "two_calls",
+      "p50": 1.2039795,
+      "p95": 1.35160475,
+      "p99": 7.572921199999998
+    }
+  ],
+  "seed": 114002,
+  "history": 250000,
+  "requests": 256,
+  "warmup": 16,
+  "version": "0.10.11",
+  "source_sha256": "74e632c400f53a2aae7449a2923b76b30728fdbf42aaae9d63f7b16f231eedbc",
+  "runner_sha256": "b5a0bdfc995a4df822cc74e8c0db94b1c1ca5a476b83c827d6ed5dabe0b89cfc",
+  "exposure": "Engineering benchmark on synthetic events. Development probes used similar sizes.",
+  "unit": "milliseconds per local request. Two calls = transform then partial_fit. One pass = partial_fit_transform."
+}

@@ -1,0 +1,43 @@
+{
+  "version": "0.10.11",
+  "source_sha256": "74e632c400f53a2aae7449a2923b76b30728fdbf42aaae9d63f7b16f231eedbc",
+  "protocol_sha256": "21b16422bee4bedbb10f7dc41691b0afaa5f8a74171111eb7e97044ca89ff5ec",
+  "exposure": "Post-hoc input and checkpoint parity on the existing serving cohorts",
+  "runner_sha256": "13eb155144bd1040f7d5734fbf586bb23ef300bd06bf4fbc7a30cab8294bb3f3",
+  "serving_sha256": "5b8d0d9b8e1de4eab958ac24f9b5537aad143980d0d7d8f028a81ade92c6325b",
+  "results": [
+    {
+      "cohort": 3,
+      "decisions": 168396,
+      "columns": 15,
+      "messages": 173352,
+      "late_messages": 4956,
+      "not_delivered": 10,
+      "absent_at_restart": 9,
+      "exact": true,
+      "seconds": 1.2696261249948293
+    },
+    {
+      "cohort": 6,
+      "decisions": 172742,
+      "columns": 15,
+      "messages": 177964,
+      "late_messages": 5222,
+      "not_delivered": 7,
+      "absent_at_restart": 15,
+      "exact": true,
+      "seconds": 1.3004674999974668
+    },
+    {
+      "cohort": 9,
+      "decisions": 173734,
+      "columns": 15,
+      "messages": 178848,
+      "late_messages": 5114,
+      "not_delivered": 10,
+      "absent_at_restart": 13,
+      "exact": true,
+      "seconds": 1.3595788748934865
+    }
+  ]
+}

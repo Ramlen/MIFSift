@@ -224,9 +224,13 @@ def _tasks(args):
     for repeat in range(1, args.repeats + 1):
         for key in ("mask", "full_queue") if repeat % 2 else ("full_queue", "mask"):
             yield key, NEW, args.queue_rows, repeat
-    yield "history", NEW, args.history_rows, 1
-    for key, version in [("stream2", OLD), ("stream2", NEW), ("stream8", NEW)]:
-        yield key, version, args.stream_rows, 1
+    for repeat in range(1, args.repeats + 1):
+        yield "history", NEW, args.history_rows, repeat
+        # A single large stream is particularly sensitive to unrelated host load.
+        # Repeat it in fresh processes, alternating the order of the matched pair.
+        for version in (OLD, NEW) if repeat % 2 else (NEW, OLD):
+            yield "stream2", version, args.stream_rows, repeat
+        yield "stream8", NEW, args.stream_rows, repeat
 
 
 def main():
