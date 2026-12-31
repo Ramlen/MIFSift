@@ -14,6 +14,7 @@ from .cleaning import same_values, screen_columns
 from .data import Config, _names
 from .geometry import Geometry
 from .history import _NAT, time_ns
+from .input_checks import CheckedInputs, capture
 from .memory_guard import guard
 from .pair_guide import guide
 from .resources import memory_budget
@@ -138,7 +139,7 @@ def _report(specs, classes):
     )
 
 
-class FeatureGenerator(TransformerMixin, BaseEstimator):
+class FeatureGenerator(TransformerMixin, CheckedInputs, BaseEstimator):
     """Learn a bounded list of tabular recipes. Use fit_transform on training rows.
 
     With class geometry, training queries only use earlier labelled blocks.
@@ -366,6 +367,17 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
         self.n_features_in_ = len(self._predictors_)
         self.feature_names_in_ = np.asarray(self._predictors_, dtype=object)
         self._recipes_ = chosen
+        needed = set(self._original_).union(*(s["sources"] for s in chosen))
+        if self._references_ is not None and self.time is not None:
+            needed.add(self.time)
+        self.required_features_ = [c for c in frame if c in needed]
+        self._input_profile_ = capture(
+            frame,
+            self.required_features_,
+            eligible,
+            categorical=cats,
+            clocks=[self.time],
+        )
         self.selected_features_ = [s["feature"] for s in chosen]
         self.report_ = report
         return result if build else None
@@ -500,7 +512,7 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
                 fields[s["feature"]] = v
         return pd.DataFrame(fields, index=frame.index, copy=False)
 
-    def _future(self, X):
+    def _validation_frame(self, X):
         check_is_fitted(self, "report_")
         frame = _frame(X)
         if not hasattr(X, "columns") and not hasattr(X, "to_pandas"):
@@ -509,6 +521,10 @@ class FeatureGenerator(TransformerMixin, BaseEstimator):
             if frame.shape[1] != self.n_features_in_:
                 raise ValueError("Array must match number and order of training columns")
             frame.columns = self._predictors_
+        return frame
+
+    def _future(self, X):
+        frame = self._validation_frame(X)
         required = set(self._original_).union(*(s["sources"] for s in self._recipes_))
         if required.difference(frame.columns):
             raise ValueError("Missing columns needed for tabular formulas")

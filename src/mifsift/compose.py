@@ -10,6 +10,7 @@ from .auto import AutoSelector, _labelled
 from .auto_schema import memory_limit
 from .data import _names
 from .decay import DecayFeatures
+from .input_checks import capture
 from .intervals import TemporalFeatures
 from .vectors import EmbeddingFeatures
 
@@ -122,6 +123,7 @@ def build(op, X, y, training=False):
         name: tuple(_columns(builder)) for builder, cols in zip(builders, outputs) for name in cols
     }
     inner._fit_frame(table, target, builder_info=info, builder_sources=dependencies)
+    discovery = vars(inner).pop("_profile_rows_")
     transform = inner.transform(table) if training else None
     for name in vars(inner):
         if name.endswith("_"):
@@ -145,6 +147,28 @@ def build(op, X, y, training=False):
                 op.passport_.at[i, "family"] = type(b).__name__
                 op.passport_.at[i, "family_seconds"] = np.nan
     op.required_features_ = [c for c in frame if c in required]
+    clocks = []
+    identifiers = []
+    vectors = {}
+    for builder in op.builders_:
+        identifiers.extend(_names(builder.entity))
+        clocks.append(builder.time)
+        if isinstance(builder, EmbeddingFeatures):
+            for name, spec in builder.specs.items():
+                vectors[name] = spec.dim
+                clocks.extend([spec.available_at, spec.encoder_at])
+        else:
+            clocks.extend([builder.decision_time, builder.available_at])
+            if isinstance(builder, TemporalFeatures):
+                identifiers.append(builder.event_id)
+    op._input_profile_ = capture(
+        frame,
+        op.required_features_,
+        discovery,
+        identifiers=identifiers,
+        clocks=clocks,
+        vectors=vectors,
+    )
     return transform
 
 

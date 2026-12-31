@@ -14,6 +14,7 @@ from .decay import DecayFeatures
 from .decision import OperatingPolicy
 from .devices import device_info
 from .event_tests import event_tests
+from .feature_plan import FeaturePlan
 from .graphs import GraphSelector, discover_graphs
 from .intervals import TemporalFeatures
 from .knockoffs import gaussian_knockoffs
@@ -46,6 +47,7 @@ __all__ = [
     "DecayFeatures",
     "EmbeddingFeatures",
     "FeatureGenerator",
+    "FeaturePlan",
     "FeatureReport",
     "GraphSelector",
     "HistoricalNeighbors",

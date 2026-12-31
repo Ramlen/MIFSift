@@ -10,6 +10,7 @@ from sklearn.utils.validation import check_is_fitted
 from .data import _names
 from .devices import row_workers
 from .discovery import DiscoveryScorer, target_proxy
+from .input_checks import CheckedInputs, capture
 from .rule_atoms import PackedBank, atoms, popcount
 from .rule_search import search
 
@@ -154,7 +155,7 @@ def _rank(bank, candidates, scorer, options):
     return (pd.DataFrame(rows) if rows else pd.DataFrame(columns=columns)), locked
 
 
-class RuleSelector(TransformerMixin, BaseEstimator):
+class RuleSelector(TransformerMixin, CheckedInputs, BaseEstimator):
     """Find interpretable conjunctions, freeze their thresholds and emit uint8 indicators.
 
     Only training data may be passed to fit. Scores rank discovery candidates,
@@ -289,13 +290,15 @@ class RuleSelector(TransformerMixin, BaseEstimator):
         )
         self.report_ = report
         self.rules_ = locked
+        needed = {atom.column for rule in locked.values() for atom in rule}
+        self.required_features_ = [c for c in X if c in needed]
+        self._input_profile_ = capture(X, self.required_features_, categorical=scorer.data.cats)
         self.selected_features_ = list(locked)
         self.n_features_in_ = X.shape[1]
         self.feature_names_in_ = np.asarray(X.columns, dtype=object).copy()
         return self
 
-    def transform(self, X):
-        """Apply selected predicates without looking at outcomes or recomputing quantiles."""
+    def _validation_frame(self, X):
         check_is_fitted(self, "rules_")
         frame = _frame(X)
         if (
@@ -304,6 +307,11 @@ class RuleSelector(TransformerMixin, BaseEstimator):
             and frame.shape[1] != self.n_features_in_
         ):
             raise ValueError("Unnamed arrays must match the fitted number of columns")
+        return frame
+
+    def transform(self, X):
+        """Apply selected predicates without looking at outcomes or recomputing quantiles."""
+        frame = self._validation_frame(X)
         output = {}
         for name, rule in self.rules_.items():
             mask = np.ones(len(frame), dtype=bool)

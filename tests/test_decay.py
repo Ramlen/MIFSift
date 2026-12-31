@@ -217,6 +217,11 @@ def test_target_free_builder_in_automatic_pipeline():
         model = ms.AutoSelector(effort="light", builders=[builder]).fit(x.iloc[:1400], y[:1400])
     assert model.selected_features_ == ["decay__v__5min__mean"]
     assert model.required_features_ == ["id", "t", "v"]
+    assert model.input_schema_.profile.tolist() == ["identifier", "clock", "quantile"]
+    assert not hasattr(model._inner_, "_profile_rows_")
+    assert model.validate_input(x.iloc[1400:]).status.eq("ok").all()
+    with pytest.raises(ValueError, match="builders require fitted transform"):
+        model.export_plan()
     result = model.transform(x.iloc[1400:])
     pd.testing.assert_frame_equal(result, clone(builder).fit_transform(x).iloc[1400:])
     pd.testing.assert_frame_equal(

@@ -34,6 +34,7 @@ from .cleaning import screen_columns
 from .decision import OperatingPolicy, _Contest
 from .discovery import target_proxy
 from .history import time_ns
+from .input_checks import CheckedInputs, capture
 from .redundancy import _auto_prune
 from .resources import automatic_resources, worker_count
 from .sources import BatchSource, staged
@@ -151,7 +152,7 @@ def _screen_table(search, origins, omitted, chosen, ignored):
     return table
 
 
-class AutoSelector(TransformerMixin, BaseEstimator):
+class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
     """Choose and replay original and generated columns.
 
     effort adds nested discovery and model comparison stages. A schema resolves
@@ -703,6 +704,18 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             else:
                 needed.update(gen.columns)
         self.required_features_ = [c for c in full if c in needed]
+        if builder_info is None:
+            self._input_profile_ = capture(
+                full,
+                self.required_features_,
+                sample.positions[train],
+                identifiers=[schema["entity"], *schema["links"]],
+                clocks=[schema["time"]],
+                arrays=[*schema["sequences"], *schema["symbols"]],
+            )
+        else:
+            # compose.build immediately consumes these positions on the original input.
+            self._profile_rows_ = sample.positions[train]
         self._graph_days_ = 7 if "paths" in used else int("degrees" in used)
         self._counts_ = any(g.history and g.family not in {"paths", "degrees"} for g in generators)
         self._keys_ = (schema["entity"], schema["time"])
@@ -928,6 +941,11 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 raise ValueError("Arrays must preserve the fitted number and order of columns")
             frame.columns = self.feature_names_in_
         return frame
+
+    def _validation_frame(self, X):
+        if hasattr(self, "builders_") and not isinstance(X, pd.DataFrame):
+            raise ValueError("Explicit feature builders require a DataFrame")
+        return self._input(X)
 
     def transform_batches(
         self, X, *, context=None, batch_size=32768, checkpoint=None, resume=False

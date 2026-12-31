@@ -491,6 +491,26 @@ def _comparison(s, metric):
         parts.append(
             f"<p>Входные поля для transform с DataFrame · {_text(_value(tuple(s.required_features_)))}</p></article>"
         )
+    if hasattr(s, "_input_profile_") and s.required_features_:
+        parts.append(
+            "<article><h2>Проверка входных данных</h2>"
+            "<p>Профили построены на поисковой части. Перед расчётом на новых данных вызовите "
+            "<code>selector.validate_input(X)</code>. Проверка по выборке может пропустить редкие изменения.</p>"
+        )
+        parts.append(
+            _grid(
+                s.input_schema_,
+                dict(
+                    name="Поле",
+                    kind="Тип",
+                    profile="Профиль",
+                    dim="Размерность",
+                    n_reference="Строк в профиле",
+                    reference_missing="Доля пропусков",
+                ),
+            )
+        )
+        parts.append("</article>")
     if hasattr(s, "funnel_"):
         funnel = s.funnel_.copy()
         funnel["stage"] = funnel.stage.map(
