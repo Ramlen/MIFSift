@@ -173,6 +173,7 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
     policy = None
     search_mode = "full"
     positive_label = None
+    pair_search = "ordered"
 
     def __init__(
         self,
@@ -189,6 +190,7 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
         policy=None,
         search_mode="adaptive",
         positive_label=None,
+        pair_search="auto",
     ):
         self.effort = effort
         self.schema = schema
@@ -202,6 +204,7 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
         self.policy = policy
         self.search_mode = search_mode
         self.positive_label = positive_label
+        self.pair_search = pair_search
 
     def __sklearn_is_fitted__(self):
         return hasattr(self, "audit_")
@@ -214,6 +217,12 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
             raise ValueError("effort must be light, medium or heavy")
         if not isinstance(self.tabular, (bool, np.bool_)):
             raise ValueError("tabular must be boolean")
+        if not isinstance(self.pair_search, str) or self.pair_search not in (
+            "auto",
+            "ordered",
+            "guided",
+        ):
+            raise ValueError("pair_search must be auto, ordered or guided")
         if not isinstance(self.generation, str) or self.generation not in ("auto", "always", "off"):
             raise ValueError("generation must be auto, always or off")
         if not isinstance(self.on_unconfirmed, str) or self.on_unconfirmed not in ("warn", "raise"):
@@ -459,7 +468,10 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
                         None if clock is None else clock[:a],
                         release,
                         memory,
-                        pair_effort=self.effort if self.tabular else None,
+                        pair_effort=self.effort
+                        if self.tabular and self.pair_search != "ordered"
+                        else None,
+                        tails=self.pair_search == "guided",
                     )
                 elapsed = perf_counter() - before
                 make_table = make_geometry = False
@@ -1073,6 +1085,7 @@ def auto_select(
     policy=None,
     search_mode="adaptive",
     positive_label=None,
+    pair_search="auto",
 ):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
     return AutoSelector(
@@ -1088,4 +1101,5 @@ def auto_select(
         policy=policy,
         search_mode=search_mode,
         positive_label=positive_label,
+        pair_search=pair_search,
     ).fit(data, target)

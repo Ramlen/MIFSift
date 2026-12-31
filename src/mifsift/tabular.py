@@ -193,7 +193,11 @@ class FeatureGenerator(TransformerMixin, CheckedInputs, BaseEstimator):
         self.pair_search = pair_search
 
     def _validate(self):
-        if self.pair_search not in ("auto", "ordered", "guided"):
+        if not isinstance(self.pair_search, str) or self.pair_search not in (
+            "auto",
+            "ordered",
+            "guided",
+        ):
             raise ValueError("pair_search must be auto, ordered or guided")
         if not isinstance(self.effort, str) or self.effort not in LEVELS:
             raise ValueError("effort must be light, medium or heavy")
@@ -255,7 +259,7 @@ class FeatureGenerator(TransformerMixin, CheckedInputs, BaseEstimator):
         cats.update(
             c for c in inputs if not numeric(frame[c]) or pd.api.types.is_bool_dtype(frame[c])
         )
-        priority, switches = [], {}
+        priority, switches = {}, {}
         self.pair_report_ = pd.DataFrame()
         self.pair_report_.attrs["reason"] = "ordered"
         requested = self.pair_search == "guided"
@@ -280,12 +284,14 @@ class FeatureGenerator(TransformerMixin, CheckedInputs, BaseEstimator):
                     clock=ticks,
                     released=dates,
                     cats=cats,
+                    tails=requested,
                 )
         for item in self.pair_report_.itertuples():
             if item.supported and item.left in inputs and item.right in inputs:
                 # Canonical order also prevents duplicates in the lazy fallback.
-                pair = tuple(sorted((item.left, item.right), key=inputs.index))
-                priority.append(pair)
+                key = (item.left, item.right)
+                pair = tuple(sorted(key, key=inputs.index))
+                priority[pair] = switches[key] if pair == key else switches[key][::-1]
         specs, truncated = plan(
             frame,
             inputs,
@@ -296,7 +302,6 @@ class FeatureGenerator(TransformerMixin, CheckedInputs, BaseEstimator):
             self.operations,
             self.budget,
             priority=priority,
-            switches=switches,
         )
         if self.operations is not None and not specs:
             raise ValueError("No compatible columns for requested operations after cleaning")

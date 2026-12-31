@@ -92,8 +92,8 @@ def fit_switch(s, categorical=False):
 
 def switch_values(s, split):
     kind, value = split
-    if kind == "gt":
-        return number(s) > value
+    if kind in ("gt", "le"):
+        return number(s) > value if kind == "gt" else number(s) <= value
     if kind == "eq":
         return s.eq(value).fillna(False).to_numpy(dtype=bool)
     raise ValueError("Unknown frozen comparison")
@@ -101,7 +101,7 @@ def switch_values(s, split):
 
 def _switch_text(name, split):
     kind, val = split
-    symbol = ">" if kind == "gt" else "="
+    symbol = {"gt": ">", "le": "≤", "eq": "="}[kind]
     return f"[{name!r} {symbol} {val!r}]"
 
 
@@ -147,9 +147,8 @@ def _recipes(op, names, numeric, levels, priority, switches):
             if pair not in preferred:
                 yield _formula(op, pair)
     elif op in ("xor", "both"):
-        for pair in priority:
-            if all(c in switches for c in pair):
-                yield _formula(op, pair, tuple(switches[c] for c in pair))
+        for pair, cut in priority.items():
+            yield _formula(op, pair, cut)
         for pair in combinations(switches, 2):
             if pair not in priority:
                 yield _formula(op, pair, tuple(switches[c] for c in pair))
@@ -180,8 +179,7 @@ def plan(
     operations,
     budget,
     *,
-    priority=(),
-    switches=None,
+    priority=None,
 ):
     defaults, limit, levels_cap, _ = LEVELS[effort]
     allow_geo = effort != "light" and feature_set == "all" and len(classes) > 1
@@ -223,24 +221,20 @@ def plan(
             raise ValueError(
                 "budget must fit all class geometry columns. Increase budget or reduce classes"
             )
-    if switches is None:
-        switches = {}
+    priority = priority or {}
+    switches = {}
     if "xor" in ops or "both" in ops:
         for c in names:
-            if c not in switches:
-                split = fit_switch(frame[c].iloc[:65536], c in cats)
-                if split is not None:
-                    switches[c] = split
-        switches = {c: switches[c] for c in names if c in switches}
+            split = fit_switch(frame[c].iloc[:65536], c in cats)
+            if split is not None:
+                switches[c] = split
     streams = [
         _recipes(op, names, numeric, levels, priority, switches) for op in ops if op != "geometry"
     ]
     if priority and operations is None:
         # Keep the original operation cycle after the verified pair candidates.
         for op in ("both", "xor"):
-            streams.insert(
-                0, iter([_formula(op, pair, tuple(switches[c] for c in pair)) for pair in priority])
-            )
+            streams.insert(0, iter([_formula(op, pair, cut) for pair, cut in priority.items()]))
         if effort == "heavy":
             streams.extend(
                 _recipes(op, names, numeric, levels, priority, switches)

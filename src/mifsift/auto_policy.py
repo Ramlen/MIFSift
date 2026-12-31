@@ -203,7 +203,7 @@ class GenerationPolicy:
         self.pair_plan = (pd.DataFrame(), {})
         self.saturated = False
 
-    def assess(self, search, raw, clock, released, memory, *, pair_effort=None):
+    def assess(self, search, raw, clock, released, memory, *, pair_effort=None, tails=False):
         if self.mode == "off" or not raw or not search.probe.valid:
             return
         if self.mode == "auto":
@@ -223,7 +223,14 @@ class GenerationPolicy:
             and search.probe.train_weight is None
         ):
             self.pair_plan = guide(
-                search.values, raw, search.y, pair_effort, memory, clock=clock, released=released
+                search.values,
+                raw,
+                search.y,
+                pair_effort,
+                memory,
+                clock=clock,
+                released=released,
+                tails=tails,
             )
             pairs, _ = self.pair_plan
             if not pairs.empty and pairs.supported.iloc[0]:

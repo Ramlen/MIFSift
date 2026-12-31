@@ -51,6 +51,7 @@ def test_estimator_contract_and_pipeline():
         policy=None,
         search_mode="adaptive",
         positive_label=None,
+        pair_search="auto",
     )
     legacy = clone(fresh)
     del legacy.tabular

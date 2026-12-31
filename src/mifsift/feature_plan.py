@@ -86,8 +86,8 @@ def _atom(src, arg):
 
 def _switch(arg):
     if isinstance(arg, list) and len(arg) == 2:
-        if arg[0] == "gt":
-            return "gt", _number(arg[1])
+        if arg[0] in ("gt", "le"):
+            return arg[0], _number(arg[1])
         if arg[0] == "eq":
             return "eq", _scalar(arg[1])
     raise ValueError("Invalid frozen comparison")
@@ -167,7 +167,7 @@ def _decode(text):
         elif n.op == "gate":
             nums = n.sources[1:]
         elif n.op in ("both", "xor"):
-            nums = [c for c, (op, _) in zip(n.sources, n.level) if op == "gt"]
+            nums = [c for c, (op, _) in zip(n.sources, n.level) if op in ("gt", "le")]
         else:
             nums = ()
         if any(fields[c] not in ("number", "empty") and c not in coerce for c in nums):

@@ -178,3 +178,69 @@ def test_forced_generation_still_uses_pair_evidence():
     op = ms.auto_select(x, y, effort="light", generation="always")
     assert op.pair_report_.supported.iloc[0]
     assert set(op.required_features_) == {"x52", "x73"}
+
+
+@pytest.mark.parametrize("invert", [True, False])
+@pytest.mark.parametrize("category", [True, False])
+def test_rare_conjunction_search_keeps_fitted_thresholds(invert, category):
+    rng = np.random.default_rng(954)
+    x = pd.DataFrame(rng.random((8000, 32))).add_prefix("x")
+    hit = (x.x28 < 0.1) & (x.x31 > 0.8)
+    if category:
+        x["x31"] = np.where(x.x31 > 0.8, "rare", "usual")
+    y = (hit ^ invert).to_numpy(int)
+    op = ms.FeatureGenerator(effort="medium", top_k=1, budget=2, pair_search="guided")
+    fit = op.fit_transform(x, y)
+    pair = op.pair_report_.iloc[0]
+    assert pair.left == "x28" and pair.right == "x31"
+    assert pair.split == "tail" and pair.supported
+    assert op.pair_report_.attrs["tail_candidates"] >= 2
+    assert op.report_.query("selected").operation.item() == "both"
+    assert "≤" in op.report_.query("selected").formula.item()
+    assert op.report_.score.max() > 0.70
+    assert (fit.iloc[:, 0] == hit).mean() > 0.985
+    payload = op.export_plan().to_json()
+    plan = ms.FeaturePlan(payload)
+    future = x.iloc[-30:].copy()
+    future.loc[future.index[:3], "x28"] = np.nan
+    got = plan.transform(future)
+    pd.testing.assert_frame_equal(got, op.transform(future))
+    assert (got.iloc[:3, 0] == 0).all()
+
+
+def test_rare_switches_never_select_a_field_twice_and_use_best_single():
+    from mifsift.pair_guide import _best
+
+    rng = np.random.default_rng(51)
+    x = rng.integers(2, size=(4140, 7)).astype(np.float32)
+    y = (rng.random(len(x)) < 0.04).astype(int)
+    joint, extra = _pair_scores(x, y, 2000)
+    owners = [0, 1, 2, 3, 2, 1, 0]
+    keys = list(zip(owners, range(7)))
+    got = list(_best(joint, extra, keys, 4, 12))
+    assert len(got) == 6
+    groups = [np.flatnonzero(np.asarray(owners) == i) for i in range(4)]
+    for i, j, gain in got:
+        a, b = owners[i], owners[j]
+        assert a < b
+        expected = joint[np.ix_(groups[a], groups[b])].max()
+        single = max(0, np.diag(joint)[np.r_[groups[a], groups[b]]].max())
+        assert gain == pytest.approx(expected - single)
+    assert np.all(np.diff([g for _, _, g in got]) <= 0)
+
+
+def test_auto_tail_screen_requires_opt_in_and_respects_legacy_configuration():
+    rng = np.random.default_rng(954)
+    x = pd.DataFrame(rng.random((8000, 32))).add_prefix("x")
+    y = ((x.x28 < 0.1) & (x.x31 > 0.8)).to_numpy(int)
+    legacy = ms.AutoSelector(effort="light")
+    del legacy.pair_search
+    classic = clone(legacy).fit(x, y)
+    assert classic.pair_report_.empty
+    guard = ms.auto_select(x, y, effort="light", pair_search="guided")
+    assert guard.pair_report_.attrs["tail_candidates"] >= 2
+    assert guard.pair_report_.split.iloc[0] == "tail"
+    default = ms.auto_select(x, y, effort="light")
+    assert default.pair_report_.attrs["tail_candidates"] == 0
+    with pytest.raises(ValueError, match="pair_search"):
+        ms.auto_select(x, y, pair_search="unknown")
