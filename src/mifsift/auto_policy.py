@@ -204,9 +204,10 @@ class GenerationPolicy:
         self.saturated = False
 
     def assess(self, search, raw, clock, released, memory, *, pair_effort=None):
-        if self.mode != "auto" or not raw or not search.probe.valid:
+        if self.mode == "off" or not raw or not search.probe.valid:
             return
-        self.evidence, self.kind = _evidence(search, raw, clock, released, memory)
+        if self.mode == "auto":
+            self.evidence, self.kind = _evidence(search, raw, clock, released, memory)
         if not self.evidence.empty:
             self.supported = self.evidence.loc[self.evidence.supported, "feature"].tolist()
             self.trends = self.evidence.loc[self.evidence.trend, "feature"].tolist()

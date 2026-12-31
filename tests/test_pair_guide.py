@@ -171,3 +171,10 @@ def test_discovery_works_on_virtual_billion_rows_without_materializing():
     early, late = discovery_halves(1_000_000_000, 256)
     assert len(early) == len(late) == 256
     assert (early[0], early[-1], late[0], late[-1]) == (0, 499999999, 500000000, 999999999)
+
+
+def test_forced_generation_still_uses_pair_evidence():
+    x, y = _wide()
+    op = ms.auto_select(x, y, effort="light", generation="always")
+    assert op.pair_report_.supported.iloc[0]
+    assert set(op.required_features_) == {"x52", "x73"}

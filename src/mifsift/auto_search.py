@@ -20,7 +20,7 @@ LEVELS = ("light", "medium", "heavy")
 
 
 def _metric(y, prob, weights=None):
-    """Average precision of the larger label, or macro AP for more than two classes."""
+    """Average precision of the event (encoded as 1), or macro AP for multiple classes."""
     if not len(y):
         return np.nan
     if prob.shape[1] == 2:

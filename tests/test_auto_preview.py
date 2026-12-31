@@ -91,3 +91,25 @@ def test_periodic_signal_outside_marginal_top_k():
     assert op.nonlinear_report_.proposed.iloc[0]
     assert "x92" in op.selected_features_
     assert op.audit_.score.iloc[0] > 0.95
+
+
+@pytest.mark.parametrize("event_ap,expected", [(0.65, "core"), (0.9, "nonlinear")])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_one_specialist_cannot_weaken_the_family_reference(event_ap, expected, reverse):
+    from types import SimpleNamespace
+
+    from mifsift.auto_families import _pool
+
+    trials = [
+        dict(method="mi", score=0.5, tune_ap=0.8, features=("core",)),
+        dict(method="replicated_xi", score=0.6, tune_ap=event_ap, features=("nonlinear",)),
+    ]
+    if reverse:
+        trials.reverse()
+    diag = {}
+    game = SimpleNamespace(records=[], trials=trials)
+    groups = {"core": (), "nonlinear": (), "other": ("rules",)}
+    pool = list(_pool(game, ("other",), groups, "heavy", set(), diag))
+    assert pool[0] == ("reference", (expected,))
+    if event_ap < 0.8:
+        assert diag["protected_references"] == [("mi", "replicated_xi", 0.8, event_ap)]

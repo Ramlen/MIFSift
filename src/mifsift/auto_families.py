@@ -98,7 +98,7 @@ def _dependencies(name, operator):
     return operator.columns
 
 
-def _pool(search, live, groups, effort, excluded):
+def _pool(search, live, groups, effort, excluded, diagnostics=None):
     # Discovery ranks only. Several stages can contribute a rank for the same field.
     ranks = defaultdict(float)
     for row in search.records:
@@ -114,13 +114,31 @@ def _pool(search, live, groups, effort, excluded):
         return tuple(sorted({k for c in names for k in groups[c]}))
 
     existing = {}
+    challengers = []
     for trial in search.trials:
         fields = trial["features"]
         if excluded.intersection(fields):
             continue
         category = key(fields)
+        if trial.get("method") in ("replicated_xi", "joint_xi"):
+            challengers.append((category, trial))
+            continue
         if category not in existing or trial["score"] > existing[category]["score"]:
             existing[category] = trial
+    # A specialist can win the first tournament on its own merits. When
+    # it did not, it must not lower the reference AP for admitting a
+    # generated family merely because it was more stable across blocks.
+    for category, trial in challengers:
+        ref = existing.get(category)
+        if ref is not None and trial["score"] <= ref["score"]:
+            continue
+        if ref is not None and trial["tune_ap"] < ref["tune_ap"]:
+            if diagnostics is not None:
+                diagnostics.setdefault("protected_references", []).append(
+                    (ref["method"], trial["method"], ref["tune_ap"], trial["tune_ap"])
+                )
+            continue
+        existing[category] = trial
 
     # Preserve the reviewed proposal when it is already raw. If raw features
     # were crowded out of the first tournament, give them a dedicated fit.
@@ -197,7 +215,7 @@ def compete(search, proposed, origins, operators, builder_info, excluded, effort
 
     candidates = []
     seen = set()
-    for kind, names in _pool(search, live, groups, effort, excluded):
+    for kind, names in _pool(search, live, groups, effort, excluded, diagnostics):
         if not names or frozenset(names) in seen:
             continue
         seen.add(frozenset(names))
