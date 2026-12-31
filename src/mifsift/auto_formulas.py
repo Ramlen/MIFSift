@@ -97,18 +97,3 @@ def formulas(
     names = report.loc[report.selected, "feature"].tolist()
     op.restrict(names)
     yield gen, made[names]
-
-
-def retain_recipes(generator, chosen):
-    """Do not require, compute or keep formulas dropped during the tournament."""
-    op = generator.operator
-    prefix = generator.family + "__"
-    names = [c[len(prefix) :] for c in chosen if isinstance(c, str) and c.startswith(prefix)]
-    if isinstance(op, FeatureGenerator):
-        op._recipes_ = [item for item in op._recipes_ if item["feature"] in names]
-        op.selected_features_ = [item["feature"] for item in op._recipes_]
-    if isinstance(op, PastNeighbors):
-        op.restrict(names)
-    if generator.family in ("hybrid", "beam_mdl"):
-        op.rules_ = {c: rule for c, rule in op.rules_.items() if c in names}
-        op.selected_features_ = list(op.rules_)

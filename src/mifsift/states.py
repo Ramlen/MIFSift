@@ -189,6 +189,14 @@ def _name(bank, window, agg):
     return f"{bank.method}__{quote(bank.source.column, safe='')}__{agg}__{horizon}"
 
 
+def _retained_banks(banks, names):
+    keep = set(names)
+    for bank in banks:
+        features = tuple(f for f in bank.features if _name(bank, f[0], f[1]) in keep)
+        if features:
+            yield replace(bank, features=features)
+
+
 def _materialize(history, bank, cap):
     by_window = {}
     for window, agg, template in bank.features:
@@ -356,13 +364,7 @@ class StateSelector(TransformerMixin, BaseEstimator):
                 )
         report = _rank(records, self.top_k, self.min_support)
         chosen = report.loc[report.selected.astype(bool), "feature"].tolist()
-        keep = set(chosen)
-        frozen = []
-        for bank in banks:
-            features = tuple(f for f in bank.features if _name(bank, f[0], f[1]) in keep)
-            if features:
-                frozen.append(replace(bank, features=features))
-        self._banks_ = tuple(frozen)
+        self._banks_ = tuple(_retained_banks(banks, chosen))
         self._cap_ = self.max_history
         self._keys_ = (self.entity, self.time)
         self.feature_names_in_ = np.asarray(X.columns, dtype=object).copy()

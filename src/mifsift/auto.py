@@ -13,8 +13,8 @@ from threadpoolctl import threadpool_limits
 
 from .auto_cleaning import CandidateScreen
 from .auto_families import compete
-from .auto_formulas import formulas, retain_recipes
-from .auto_generators import fit_generator, narrow, proposals
+from .auto_formulas import formulas
+from .auto_generators import fit_generator, narrow, proposals, retain_recipes
 from .auto_history import _carry as _carry
 from .auto_history import build_context
 from .auto_horizons import horizons
@@ -722,9 +722,13 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
                 raise RuntimeError("The final feature set differs from its production quote")
         used = {origins[c] for c in chosen}
         generators = [v for k, v in operators.items() if k in used]
-        for gen in generators:
-            retain_recipes(gen, chosen)
-        history = list(dict.fromkeys(c for gen in generators if gen.history for c in gen.columns))
+        sources = {
+            gen.family: retain_recipes(gen, [c for c in chosen if origins[c] == gen.family])
+            for gen in generators
+        }
+        history = list(
+            dict.fromkeys(c for gen in generators if gen.history for c in sources[gen.family])
+        )
         raw = [c for c in chosen if origins[c] == "input"]
         steps.append(
             dict(
@@ -744,13 +748,8 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
         self._raw_ = raw
         self._history_fields_ = history
         needed = set(raw)
-        for gen in generators:
-            if gen.family.startswith("tabular_"):
-                needed.update(c for spec in gen.operator._recipes_ for c in spec["sources"])
-            elif gen.family in ("hybrid", "beam_mdl"):
-                needed.update(atom.column for rule in gen.operator.rules_.values() for atom in rule)
-            else:
-                needed.update(gen.columns)
+        for fields in sources.values():
+            needed.update(fields)
         self.required_features_ = [c for c in full if c in needed]
         if builder_info is None:
             self._input_profile_ = capture(
@@ -982,9 +981,13 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
     def _chunk(self, df, context):
         if not self._generators_:
             return narrow(df, self._raw_)
-        arrays = {k: [c for c in self.schema_[k] if c in df] for k in ("sequences", "symbols")}
+        required = set(self.required_features_)
+        arrays = {
+            k: [c for c in self.schema_[k] if c in df and c in required]
+            for k in ("sequences", "symbols")
+        }
         output = {c: df[c] for c in self._raw_}
-        df = clean_values(bounded_arrays(df, arrays), self.schema_["values"])
+        df = clean_values(bounded_arrays(df, arrays), required.intersection(self.schema_["values"]))
         for gen in self._generators_:
             for name, s in gen.run(df, context).items():
                 c = f"{gen.family}__{name}"

@@ -7,7 +7,7 @@ from math import isfinite
 
 import pandas as pd
 
-from .auto_families import _dependencies
+from .auto_generators import inputs_for
 from .cost_search import CostModel, _mapping, _number
 
 
@@ -61,7 +61,7 @@ class ProductionPrices:
                 upstream = [c]
             else:
                 computed[c] = None
-                upstream = _dependencies(c, self.operators[family])
+                upstream = inputs_for(c, self.operators[family])
             for name in upstream:
                 if name in self.builders:
                     computed[name] = None

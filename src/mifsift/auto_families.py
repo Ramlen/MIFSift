@@ -8,6 +8,7 @@ from itertools import combinations, islice
 import numpy as np
 import pandas as pd
 
+from .auto_generators import inputs_for
 from .auto_policy import _wins
 from .auto_search import _delete_scores, _paired_se
 
@@ -84,18 +85,6 @@ def _group(family):
     if family in {"hybrid", "beam_mdl"}:
         return "rules"
     return "history"
-
-
-def _dependencies(name, operator):
-    """Use actual recipes for rules and formulas, not the discovery shortlist."""
-    key = name[len(operator.family) + 2 :]
-    if operator.family.startswith("tabular_"):
-        for recipe in operator.operator._recipes_:
-            if recipe["feature"] == key:
-                return recipe["sources"]
-    elif operator.family in {"hybrid", "beam_mdl"}:
-        return [atom.column for atom in operator.operator.rules_[key]]
-    return operator.columns
 
 
 def _pool(search, live, groups, effort, excluded, diagnostics=None):
@@ -204,7 +193,7 @@ def compete(search, proposed, origins, operators, builder_info, excluded, effort
             source = (c,)
             families = set()
         else:
-            source = _dependencies(c, operators[family]) if builder_info else ()
+            source = inputs_for(c, operators[family]) if builder_info else ()
             families = {_group(family)}
         upstream = {builder_info[col] for col in source if col in builder_info}
         families.update(name for name, _, _ in upstream)

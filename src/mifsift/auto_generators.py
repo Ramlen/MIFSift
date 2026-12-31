@@ -7,11 +7,15 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from .graphs import GraphSelector
+from .auto_geometry import PastNeighbors
+from .graphs import RISK, GraphSelector
 from .patterns import PatternSelector
 from .rules import RuleSelector
+from .sequence_features import CURRENT_AGGREGATIONS
 from .sequences import SequenceSelector
-from .states import StateSelector
+from .states import StateSelector, _retained_banks
+from .states import _name as state_name
+from .tabular import FeatureGenerator
 
 
 @dataclass
@@ -25,6 +29,75 @@ class Generator:
         if self.history:
             return self.operator.transform(frame, context=context)
         return self.operator.transform(frame)
+
+
+def inputs_for(name, gen):
+    """Derive both the deployment quote and the required schema from fitted recipes."""
+    key = name[len(gen.family) + 2 :]
+    op = gen.operator
+    if gen.family.startswith("tabular_"):
+        for recipe in op._recipes_:
+            if recipe["feature"] == key:
+                return recipe["sources"]
+    elif gen.family in {"hybrid", "beam_mdl"}:
+        return [atom.column for atom in op.rules_[key]]
+    elif isinstance(op, SequenceSelector):
+        for r in op._recipes_:
+            if r.name == key:
+                s = r.source
+                needed = {s.entity, s.time, s.column, s.timestamps}
+                if r.aggregation in CURRENT_AGGREGATIONS:
+                    needed.add(s.current)
+                if r.segment is not None:
+                    needed.update(r.segment.by, r.segment.current)
+                return [c for c in gen.columns if c in needed]
+    elif isinstance(op, PatternSelector):
+        for r in op._recipes_:
+            if r.name == key:
+                return [*op._keys_, r.source]
+    elif isinstance(op, GraphSelector):
+        for c, (link, _, metric) in zip(op.selected_features_, op._recipes_, strict=True):
+            if c == key:
+                risk = op._risk_[:2] if metric in RISK else ()
+                return [*op._keys_, link, *risk]
+    elif isinstance(op, StateSelector):
+        for bank in op._banks_:
+            for window, agg, _ in bank.features:
+                if state_name(bank, window, agg) == key:
+                    source = bank.source
+                    return [c for c in (source.entity, source.time, source.column) if c is not None]
+    else:
+        # A geometry coordinate affects distances even if it is not itself an output.
+        return gen.columns
+    raise RuntimeError(f"No fitted recipe for {name!r}")
+
+
+def retain_recipes(gen, chosen):
+    """Drop unselected work after the final audit, retaining discovery reports."""
+    op = gen.operator
+    prefix = gen.family + "__"
+    outputs = [c for c in chosen if isinstance(c, str) and c.startswith(prefix)]
+    needed = {c for name in outputs for c in inputs_for(name, gen)}
+    names = {name[len(prefix) :] for name in outputs}
+    if isinstance(op, FeatureGenerator):
+        op._recipes_ = [item for item in op._recipes_ if item["feature"] in names]
+    elif isinstance(op, PastNeighbors):
+        op.restrict(names)
+    elif isinstance(op, RuleSelector):
+        op.rules_ = {c: rule for c, rule in op.rules_.items() if c in names}
+    elif isinstance(op, (SequenceSelector, PatternSelector)):
+        op._recipes_ = tuple(r for r in op._recipes_ if r.name in names)
+    elif isinstance(op, GraphSelector):
+        op._recipes_ = tuple(
+            r for c, r in zip(op.selected_features_, op._recipes_, strict=True) if c in names
+        )
+        if not any(r[2] in RISK for r in op._recipes_):
+            op._risk_ = None
+    elif isinstance(op, StateSelector):
+        op._banks_ = tuple(_retained_banks(op._banks_, names))
+    if hasattr(op, "selected_features_"):
+        op.selected_features_ = [c for c in op.selected_features_ if c in names]
+    return tuple(c for c in gen.columns if c in needed)
 
 
 def proposals(stage, schema, raw, binary, device="cpu"):
