@@ -169,3 +169,22 @@ def test_nullable_duplicate_in_memory():
         device="cpu",
     )
     assert not report.iloc[0].selected
+
+
+def test_large_rare_text_labels_use_same_positions_as_binary_target():
+    n = 230000
+    x = pd.DataFrame({"n": np.arange(n), "b": np.arange(n) % 5})
+    y = (np.arange(n) % 1000 == 0).astype(int)
+    a, ya, _ = plan(x, y, None, 8 << 20, "light")
+    b, yb, key = plan(
+        x,
+        np.where(y, "fraud", "legit").astype(object),
+        None,
+        8 << 20,
+        "light",
+        positive_label="fraud",
+    )
+    assert key[1] == "fraud" and a.weights is not None
+    np.testing.assert_array_equal(a.positions, b.positions)
+    np.testing.assert_array_equal(a.weights, b.weights)
+    np.testing.assert_array_equal(ya, yb)

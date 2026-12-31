@@ -230,6 +230,8 @@ def _summary(s, a, metric):
         "<article><h2>Выбранные поля · transform</h2>",
     ]
     winners = s.trials_.loc[s.trials_.winner.astype(bool)]
+    if getattr(s, "positive_label_", None) is not None:
+        parts.append(f'<p class="sub">Положительный класс · {_text(str(s.positive_label_))}</p>')
     if not winners.empty:
         row = winners.iloc[0]
         label = "Первичный турнир" if a.tuning_valid else "Предложение"

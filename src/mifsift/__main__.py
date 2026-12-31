@@ -67,6 +67,7 @@ def main():
     parser.add_argument("csv", type=Path)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--target", help="Target column for training")
+    parser.add_argument("--positive-label", help="Binary event label, e.g. fraud, 0 or true")
     mode.add_argument(
         "--apply-plan", type=Path, help="Apply a portable JSON feature plan without labels"
     )
@@ -82,7 +83,10 @@ def main():
     parser.add_argument("--output", type=Path, required=True, help="New HTML report or replay CSV")
     args = parser.parse_args()
     if args.apply_plan is not None:
-        if any(v is not None for v in (args.export_plan, args.policy, args.time, args.labels_at)):
+        if any(
+            v is not None
+            for v in (args.export_plan, args.policy, args.time, args.labels_at, args.positive_label)
+        ):
             parser.error("--apply-plan does not accept fit options")
         if args.batch_size < 1:
             parser.error("--batch-size must be positive")
@@ -98,6 +102,14 @@ def main():
         parser.error("Choose an unused .json path")
     if args.labels_at and not args.time:
         parser.error("--labels-at requires --time")
+    positive = None
+    if args.positive_label is not None:
+        try:
+            positive = json.loads(args.positive_label)
+        except ValueError:
+            positive = args.positive_label
+        if positive is None or not pd.api.types.is_scalar(positive) or pd.isna(positive):
+            parser.error("--positive-label must be a non-null label")
     policy = None
     if args.policy is not None:
         try:
@@ -115,6 +127,7 @@ def main():
         args.target,
         effort=args.effort,
         split=plan,
+        positive_label=positive,
         family_tournament=args.family_tournament,
         policy=policy,
     )

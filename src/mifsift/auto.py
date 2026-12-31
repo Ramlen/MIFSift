@@ -172,6 +172,7 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
     family_tournament = "off"
     policy = None
     search_mode = "full"
+    positive_label = None
 
     def __init__(
         self,
@@ -187,6 +188,7 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
         family_tournament="auto",
         policy=None,
         search_mode="adaptive",
+        positive_label=None,
     ):
         self.effort = effort
         self.schema = schema
@@ -199,6 +201,7 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
         self.family_tournament = family_tournament
         self.policy = policy
         self.search_mode = search_mode
+        self.positive_label = positive_label
 
     def __sklearn_is_fitted__(self):
         return hasattr(self, "audit_")
@@ -257,7 +260,15 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
                 del full[name]
         memory = memory_limit()
         resources = automatic_resources(len(full) * len(full.columns))
-        sample, labels, classes = plan(full, target, self.schema, memory, self.effort, self.split)
+        sample, labels, classes = plan(
+            full,
+            target,
+            self.schema,
+            memory,
+            self.effort,
+            self.split,
+            positive_label=self.positive_label,
+        )
         contest = None
         if self.policy is not None:
             if len(classes) != 2 or (labels < 0).any():
@@ -727,6 +738,7 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
         self.n_features_in_ = len(input_columns)
         self.feature_names_in_ = np.asarray(input_columns, dtype=object).copy()
         self.classes_ = classes.to_numpy()
+        self.positive_label_ = classes[1] if len(classes) == 2 else None
         self.selected_features_ = chosen
         self.confirmed_features_ = chosen.copy() if checked.iloc[0].confirmed else []
         self.report_ = _screen_table(search, origins, reasons, chosen, schema["ignored"])
@@ -847,6 +859,10 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
         self.trials_["advanced"] = self.trials_.advanced.astype("boolean")
         self.trials_["winner"] = [r is winner for r in search.trials]
         self.audit_ = checked
+        if len(classes) == 2:
+            self.audit_["positive_label"] = self.positive_label_
+            if contest is not None:
+                self.operating_audit_["positive_label"] = self.positive_label_
         self.audit_["tuning_valid"] = search.probe.valid
         self.sample_ = dict(
             input_rows=len(full),
@@ -1022,6 +1038,7 @@ def auto_select(
     family_tournament="auto",
     policy=None,
     search_mode="adaptive",
+    positive_label=None,
 ):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
     return AutoSelector(
@@ -1036,4 +1053,5 @@ def auto_select(
         family_tournament=family_tournament,
         policy=policy,
         search_mode=search_mode,
+        positive_label=positive_label,
     ).fit(data, target)

@@ -51,7 +51,15 @@ def _rare(y, n, cap):
     # The pilot is wholly inside discovery even for the longest possible lookback.
     # In particular, a missing class in audit never changes this decision.
     pilot = y[: min(2_000_000, n // 4)]
-    levels, counts = np.unique(pilot, return_counts=True)
+    if y.dtype.kind in "biuf":
+        levels, counts = np.unique(pilot, return_counts=True)
+    else:
+        # Object and string event labels deserve the same rare-class budget.
+        # Only the early pilot can influence the sampling strategy.
+        if pd.isna(pilot).any():
+            return None
+        frequencies = pd.Series(pilot, copy=False).value_counts(sort=False)
+        levels, counts = frequencies.index.to_numpy(), frequencies.to_numpy()
     if (
         len(levels) > 2
         or not len(counts)
@@ -96,7 +104,7 @@ def _case_control(y, start, end, limit, majority, seed):
 def _table(df, y, shape, cap):
     n = len(df)
     a, b = 11 * cap // 20, 4 * cap // 5
-    rare = _rare(y, n, cap) if y.dtype.kind in "biuf" else None
+    rare = _rare(y, n, cap)
     if rare is not None:
         majority, length = rare
         starts = [n - length, n - length + 11 * length // 20, n - length + 4 * length // 5, n]
@@ -295,7 +303,7 @@ def _journal(df, shape, cap, memory, y):
     )
 
 
-def plan(df, y, schema, memory, effort, split=None):
+def plan(df, y, schema, memory, effort, split=None, *, positive_label=None):
     if memory < 12 * 3200:
         raise MemoryError("Automatic working set too wide. Narrow schema['features']")
     n = len(df)
@@ -358,4 +366,14 @@ def plan(df, y, schema, memory, effort, split=None):
         raise ValueError(
             "Discovery period must contain 2..128 classes. Supply more training examples"
         )
+    if positive_label is not None:
+        if (
+            len(classes) != 2
+            or not pd.api.types.is_scalar(positive_label)
+            or pd.isna(positive_label)
+            or positive_label not in classes
+        ):
+            raise ValueError("positive_label must be a known label of a binary discovery target")
+        if classes[0] == positive_label:
+            classes = classes[::-1]
     return sample, classes.get_indexer(target).astype(np.int32), classes

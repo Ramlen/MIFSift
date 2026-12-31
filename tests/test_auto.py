@@ -50,6 +50,7 @@ def test_estimator_contract_and_pipeline():
         family_tournament="auto",
         policy=None,
         search_mode="adaptive",
+        positive_label=None,
     )
     legacy = clone(fresh)
     del legacy.tabular
@@ -275,3 +276,45 @@ def test_graph_only_carry_expires_inactive_entities():
     short = _carry(data, ("client", "timestamp"), 1, False)
     pd.testing.assert_frame_equal(short, data.tail(25))
     pd.testing.assert_frame_equal(_carry(data, ("client", "timestamp"), 7, True), data)
+
+
+def test_positive_label_controls_all_automatic_choices_and_costs():
+    data = table(n=3400)
+    y = data.pop("fraud").to_numpy()
+    names = np.where(y, "fraud", "legit")
+    kw = dict(effort="light", policy=ms.OperatingPolicy(max_fpr=0.25, min_recall=0))
+    model = ms.auto_select(data, y, **kw)
+    named = ms.auto_select(data, names, positive_label="fraud", **kw)
+    inverse = ms.auto_select(data, 1 - y, positive_label=0, **kw)
+    assert model.selected_features_ == named.selected_features_ == inverse.selected_features_
+    assert named.classes_.tolist() == ["legit", "fraud"]
+    assert inverse.positive_label_ == 0 and named.positive_label_ == "fraud"
+    assert clone(named).positive_label == "fraud"
+    assert "Положительный класс · fraud" in named.to_html()
+    for other in (named, inverse):
+        pd.testing.assert_frame_equal(model.trials_, other.trials_)
+        pd.testing.assert_frame_equal(
+            model.operating_audit_.drop(columns="positive_label"),
+            other.operating_audit_.drop(columns="positive_label"),
+        )
+    assert named.audit_.positive_label.item() == "fraud"
+
+
+@pytest.mark.parametrize("event", ["missing", ["fraud"], 0.5, np.nan])
+def test_bad_positive_label_is_checked_on_discovery(event):
+    data = table()
+    with pytest.raises(ValueError, match="positive_label"):
+        ms.auto_select(data, "fraud", effort="light", positive_label=event)
+
+
+def test_positive_label_binary_only_no_implicit_minority_convention():
+    data = table()
+    y = np.arange(len(data)) % 3
+    with pytest.raises(ValueError, match="positive_label"):
+        ms.auto_select(data, y, effort="light", positive_label=1)
+    data["fraud"] = np.where(data["fraud"], "bad", "good")
+    default = ms.auto_select(data, "fraud", effort="light")
+    assert default.positive_label_ == "good"
+    legacy = clone(default)
+    del legacy.positive_label
+    assert clone(legacy).positive_label is None
