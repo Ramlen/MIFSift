@@ -312,12 +312,16 @@ def _outputs(op, prefix=""):
 
 def export_plan(op, path):
     from . import __version__
+    from .selector import MIFSiftSelector
 
     if getattr(op, "builders_", None):
         raise ValueError("Explicit builders require fitted transform, cannot export FeaturePlan")
     if not hasattr(op, "_input_profile_"):
         raise ValueError("Refit to capture input types before exporting")
     raw = getattr(op, "_raw_", getattr(op, "_original_", ()))
+    mask = isinstance(op, MIFSiftSelector)
+    if mask:
+        raw = op.required_features_
     nodes = {c: _Node(c, "raw", (c,), None) for c in raw}
     coerce = ()
     if hasattr(op, "_generators_"):
@@ -325,9 +329,9 @@ def export_plan(op, path):
             nodes.update((n.name, n) for n in _outputs(g.operator, g.family + "__"))
         if op._generators_:
             coerce = op.schema_["values"]
-    else:
+    elif not mask:
         nodes.update((n.name, n) for n in _outputs(op))
-    names = list(op.get_feature_names_out())
+    names = raw if mask else list(op.get_feature_names_out())
     if not names or set(names) != set(nodes):
         raise ValueError("No outputs or incomplete plan. Use fitted transform.")
     plan = FeaturePlan(

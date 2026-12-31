@@ -14,6 +14,7 @@ from sklearn.utils.validation import check_array, check_is_fitted, column_or_1d
 
 from .api import select
 from .data import _names
+from .input_checks import CheckedInputs, capture
 from .quick import quick_select
 from .recommend import recommend
 
@@ -36,7 +37,7 @@ def _input(X):
     return X
 
 
-class MIFSiftSelector(SelectorMixin, BaseEstimator):
+class MIFSiftSelector(SelectorMixin, CheckedInputs, BaseEstimator):
     """Select original columns within each training fold of an sklearn Pipeline.
 
     mode="select" uses method="mi" when method is None. A method sequence
@@ -119,6 +120,8 @@ class MIFSiftSelector(SelectorMixin, BaseEstimator):
             "selected_features_",
             "report_",
             "recommendation_",
+            "required_features_",
+            "_input_profile_",
             "_columns_",
         ):
             vars(self).pop(attr, None)
@@ -172,6 +175,13 @@ class MIFSiftSelector(SelectorMixin, BaseEstimator):
         if frame and all(isinstance(c, str) for c in columns):
             self.feature_names_in_ = columns.to_numpy(dtype=object, copy=True)
         self.selected_features_ = chosen
+        self.required_features_ = columns[self.support_].tolist()
+        self._input_profile_ = capture(
+            X if frame else pd.DataFrame(X, copy=False),
+            self.required_features_,
+            None if recommendation is None else recommendation._screen,
+            categorical=_names(self.categorical),
+        )
         self.report_ = report
         self.recommendation_ = recommendation
         return self
@@ -195,9 +205,7 @@ class MIFSiftSelector(SelectorMixin, BaseEstimator):
         check_is_fitted(self, "support_")
         return self.support_.copy()
 
-    def transform(self, X):
-        """Apply the fitted mask without evaluating or refitting any selector."""
-        mask = self.get_support()
+    def _checked_table(self, X):
         X = _input(X)
         if X.shape[1] != self.n_features_in_:
             raise ValueError(
@@ -209,11 +217,21 @@ class MIFSiftSelector(SelectorMixin, BaseEstimator):
             raise ValueError("Use the same input type (DataFrame or array) as in fit")
         if frame and not self._columns_.equals(X.columns):
             raise ValueError("The feature names and their order must match those passed during fit")
+        return X
+
+    def _validation_frame(self, X):
+        x = self._checked_table(X)
+        return x if isinstance(x, pd.DataFrame) else pd.DataFrame(x, copy=False)
+
+    def transform(self, X):
+        """Apply the fitted mask without evaluating or refitting any selector."""
+        mask = self.get_support()
+        X = self._checked_table(X)
         if not mask.any():
             warnings.warn(
                 "No features were selected. Returning zero columns.", UserWarning, stacklevel=2
             )
-        return X.iloc[:, mask] if frame else X[:, mask]
+        return X.iloc[:, mask] if isinstance(X, pd.DataFrame) else X[:, mask]
 
     def __sklearn_tags__(self):
         tags = super().__sklearn_tags__()

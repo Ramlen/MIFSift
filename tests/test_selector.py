@@ -264,3 +264,33 @@ def test_invalid_parameters(kwargs):
     x, y = sample()
     with pytest.raises(ValueError):
         MIFSiftSelector(**kwargs, device="cpu").fit(x, y)
+
+
+@pytest.mark.parametrize("mode", ["select", "quick", "recommend"])
+def test_profile_and_portable_mask_keep_input_order_and_fixed_fields(mode):
+    x, y = sample(1200)
+    fitted = MIFSiftSelector(mode=mode, top_k=1, conditional=["old"], keep_conditional=True).fit(
+        x, y
+    )
+    assert fitted.required_features_ == ["old", "signal"]
+    assert fitted.validate_input(x, strict=True).feature.tolist() == ["old", "signal"]
+    assert (
+        fitted.input_schema_.n_reference.max() < len(x)
+        if mode != "select"
+        else fitted.input_schema_.n_reference.min() == len(x)
+    )
+    plan = fitted.export_plan()
+    pd.testing.assert_frame_equal(plan.transform(x[["signal", "old"]]), fitted.transform(x))
+    with pytest.raises(ValueError, match="order"):
+        fitted.validate_input(x.iloc[:, ::-1])
+
+
+def test_portable_mask_positional_labels_for_numpy():
+    x, y = sample()
+    op = MIFSiftSelector(top_k=1).fit(x.to_numpy(), y.to_numpy())
+    plan = op.export_plan()
+    assert plan.required_features_ == [2]
+    pd.testing.assert_frame_equal(
+        plan.transform(pd.DataFrame(x.to_numpy())),
+        pd.DataFrame(op.transform(x.to_numpy()), columns=[2]),
+    )
