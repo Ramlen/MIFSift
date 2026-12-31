@@ -1,0 +1,136 @@
+{
+  "edition": "0.10.11",
+  "baseline": "0.10.10",
+  "seed": 110271,
+  "exposure": {
+    "historical": "Credit Card, Electricity, Handbook, Bank, Ozone: previously inspected. Same canonical files/splits as regression_01010.json. Two paired repeats, alternating order.",
+    "development": "Synthetic pilot results, seeds 42, 99 and previously published fixtures. May be used in development.",
+    "new_public": "Four additional public tasks. Protocol fixed before downloading archives. Use original test predictions for reporting only. No selection, calibration or tuning on external audit. Flag any post-exposure changes.",
+    "new_synthetic": "Stress cases fixed independently of development seeds. Results are mechanism-specific. Never tune on reported runs."
+  },
+  "public_cases": {
+    "aps": {
+      "uci": 421,
+      "doi": "10.24432/C51S51",
+      "archive": "aps+failure+at+scania+trucks",
+      "split": "Shuffle the official train rows once with default_rng(seed). Fit 48000, calibrate 12000. Audit official test untouched.",
+      "features": "Drop class. Treat na as missing. No time assumed.",
+      "positive": "pos",
+      "fp": 10,
+      "fn": 500
+    },
+    "occupancy": {
+      "uci": 357,
+      "doi": "10.24432/C5X01N",
+      "archive": "occupancy+detection",
+      "split": "Combine the three recording files and sort by timestamp. First 50% unique times for fit, next 20% calibration, last 30% audit. No tied timestamps split.",
+      "features": "Use five room measurements. Exclude row ID, time and Occupancy from predictors. Separate arm adds strict past means, deltas and standard deviations for each sensor using 15 min and 120 min half-lives (one room).",
+      "positive": 1
+    },
+    "shoppers": {
+      "uci": 468,
+      "doi": "10.24432/C5F88Q",
+      "archive": "online+shoppers+purchasing+intention+dataset",
+      "split": "Order by month, shuffle within month using seed. Fit through July, calibrate August through October, audit November and December. Session outcome at session end. No within-month clock claimed.",
+      "features": "Drop Revenue, Month and PageValues. Categorical OperatingSystems, Browser, Region, TrafficType, VisitorType, Weekend.",
+      "positive": true
+    },
+    "seismic": {
+      "uci": 266,
+      "doi": "10.24432/C5W902",
+      "archive": "seismic+bumps",
+      "split": "Permutation of rows with seed, first 60% fit, next 20% calibration, last 20% audit. No timestamp assumed.",
+      "features": "All 18 inputs with nominal ARFF fields categorical.",
+      "positive": 1
+    }
+  },
+  "public_protocol": {
+    "automatic": [
+      "light",
+      "medium",
+      "heavy"
+    ],
+    "repeats": 2,
+    "controls": [
+      "all",
+      "anova",
+      "sklearn_mi",
+      "mrmr",
+      "mi",
+      "xi",
+      "oof_bins"
+    ],
+    "k": "At most 10 per filter, count only available selected columns. One additional diagnostic with a filter ensemble. Selection uses fit only. Report fallback when empty.",
+    "extra": "Training-only DecayFeatures followed by selection with the same automatic efforts on Occupancy. Predict using strict past only, including earlier unlabelled observations. No decay arm for other cases.",
+    "model": {
+      "name": "CatBoostClassifier",
+      "iterations": 100,
+      "depth": 4,
+      "learning_rate": 0.1,
+      "random_seed": 42,
+      "thread_count": 2
+    },
+    "metrics": "Primary external average precision. Also ROC-AUC, FPR and recall with a calibration-only fixed threshold, plus alert share. Choose highest recall at FPR <= 1% on calibration with complete ties, lowest FPR then highest threshold. Use abstain if none. For APS also minimise 10*FP+500*FN on calibration with no FPR cap and report audit cost.",
+    "uncertainty": "Paired 95% resampling intervals for external AP differences on identical audit rows. Use temporal blocks for Occupancy, resample within month for Shoppers and resample rows for remaining datasets. Conditional on model and data, no training or selection uncertainty. Report only if both classes present.",
+    "resources": "CPU. Time selection and two transforms, exclude external model and loading. Separate fresh processes for versions. Record process peak RSS up to the end of transforms. Do not retain or redistribute rows."
+  },
+  "synthetic_protocol": {
+    "seeds": [
+      110911,
+      110917,
+      110923,
+      110939,
+      110947,
+      110957,
+      110969,
+      110977
+    ],
+    "n": 8000,
+    "fit": 6000,
+    "width": 96,
+    "efforts": [
+      "light",
+      "medium",
+      "heavy"
+    ],
+    "mechanisms": [
+      "wide_xor",
+      "nonmonotone_with_correlated_decoys",
+      "rare_conjunction",
+      "categorical_xor_with_missing",
+      "null",
+      "reversal"
+    ],
+    "metrics": "AP next 2000 rows with same external model, recovery by original source names, noise columns, selected count, confirmation, time, peak RSS. Fixed effort and version comparisons. Stress families intentionally cover new capabilities."
+  },
+  "drift_protocol": {
+    "seeds": [
+      110321,
+      110323,
+      110327,
+      110331,
+      110333,
+      110339,
+      110341,
+      110351,
+      110357,
+      110359,
+      110363,
+      110369
+    ],
+    "n": 48000,
+    "fit": 24000,
+    "cal": 8000,
+    "block": 4000,
+    "blocks": 4,
+    "scenarios": [
+      "stationary",
+      "prior_shift",
+      "score_shift",
+      "weaker_signal"
+    ],
+    "max_fpr": 0.01,
+    "max_alert_rate": 0.02,
+    "metrics": "FPR, recall, monetary recall, alerts and cost on future blocks. Fixed cutoff versus capped allocation. Separate prospective selection under cost and multiple-period constraints. Alert capacity is not an FPR guarantee."
+  }
+}
