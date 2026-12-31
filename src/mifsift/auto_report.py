@@ -17,6 +17,10 @@ _DECISIONS = {
 _REASONS_AUTO = {
     **_REASONS,
     "policy_removed": "Вне набора, выбранного по ограничениям",
+    "reversal_removed": "Замена из-за смены направления связи",
+    "recent_alternative": "Выбран устойчивый на подборе признак",
+    "no_alternative": "Подходящей замены нет",
+    "failed_check": "Проверка замены не пройдена",
     "operating_insufficient": "Для проверки порога не хватило данных с обоими классами.",
     "operating_infeasible": "На подборе ни один набор не выполнил все условия. Предложение требует проверки.",
     "operating_drift": "На контроле фиксированный порог нарушил ограничения.",
@@ -524,6 +528,7 @@ def _comparison(s, metric):
                 "review": "Повторная проверка вклада",
                 "family_tournament": "Сравнение семейств",
                 "operating_policy": "Ограничения FPR и recall",
+                "reversal": "Защита при смене направления",
                 "redundancy": "Финальная проверка",
             }
         )
@@ -540,6 +545,38 @@ def _comparison(s, metric):
             """<p class="small">Генераторы возвращают короткие списки. При совместной очистке копии удаляются, близкие варианты рассматриваются отдельно. Турнир включает исходные поля и доступные замены.</p>"""
             f'<p class="small">Отброшенные копии, пустые поля, константы и копии цели заняли бы {funnel.attrs["avoided_cells"]:,} ячеек при расчёте на всей входной таблице.</p></article>'
         )
+    if hasattr(s, "reversal_") and s.reversal_.reason.item() in {
+        "recent_alternative",
+        "no_alternative",
+        "failed_check",
+        "report_only",
+    }:
+        parts.append("<article><h2>Смена направления связи</h2>")
+        parts.append(
+            "<p>К концу подбора исходный набор стал ранжировать объекты в обратном порядке. "
+            "Проверка ищет один исходный признак с повторяемым выигрышем на истории. "
+            "AP обоих вариантов показана на последнем блоке подбора. "
+            "Итоговый контроль проходит отдельно.</p>"
+        )
+        parts.append(
+            _grid(
+                s.reversal_,
+                dict(
+                    features="Исходный набор",
+                    first_auc="AUC в начале",
+                    last_auc="AUC в конце",
+                    last_ap="AP набора",
+                    prior="Доля событий",
+                    supported="Поддержаны историей",
+                    candidate="Замена",
+                    candidate_ap="AP замены",
+                    accepted="Принята",
+                    reason="Вывод",
+                ),
+                highlight="accepted",
+            )
+        )
+        parts.append("</article>")
     if hasattr(s, "family_tournament_") and not s.family_tournament_.empty:
         results = s.family_tournament_.copy()
         labels = {

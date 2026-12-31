@@ -605,8 +605,33 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
             self.review_budget_.update(fits=search.probe.fits, reused=search.probe.reused)
             before = perf_counter()
             family_proposal = proposed
+            from .reversal import protect
+
+            proposed, self.reversal_ = protect(
+                search,
+                proposed,
+                origins,
+                excluded,
+                self.review,
+                clock,
+                release,
+                operating=contest is not None,
+            )
+            if self.reversal_.accepted.item():
+                steps.append(
+                    dict(
+                        stage=self.effort,
+                        method="reversal",
+                        candidates=len(family_proposal),
+                        retained=len(proposed),
+                        seconds=perf_counter() - before,
+                        detail=tuple(proposed),
+                    )
+                )
+                before = perf_counter()
             if contest is None:
                 self.redundancy_ = _auto_prune(search, proposed, self.effort, generated=generation)
+                self.review_budget_.update(fits=search.probe.fits, reused=search.probe.reused)
             else:
                 from .pricing import ProductionPrices
 
@@ -754,6 +779,10 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
             self.report_.loc[self.report_.feature.isin(removed_by_policy), "reason"] = (
                 "policy_removed"
             )
+        elif self.reversal_.accepted.item():
+            self.report_.loc[
+                self.report_.feature.isin(set(family_proposal) - set(proposed)), "reason"
+            ] = "reversal_removed"
         self.report_.loc[self.report_.feature.isin(dropped), "reason"] = "redundant"
         self.passport_ = passports(
             self,
@@ -763,7 +792,7 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
             operators,
             generation,
             steps,
-            list(dict.fromkeys(initial + reviewed)),
+            list(dict.fromkeys(initial + reviewed + family_proposal)),
             proposed,
         )
         from .cards import profiles
@@ -814,6 +843,11 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
                         )
                     ]
                     if reviewed != family_proposal
+                    else []
+                ),
+                *(
+                    [("reversal", len(set(family_proposal) | set(proposed)), len(proposed))]
+                    if self.reversal_.accepted.item()
                     else []
                 ),
                 *(
