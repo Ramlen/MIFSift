@@ -39,6 +39,16 @@ cal=ms.adaptive_cutoff(np.zeros(1000),np.arange(1000),.01,time=clock,
                        available_at=clock,cutoffs=clock[[500,750]],audit_at=clock[-1])
 assert cal.status.eq("ok").all() and cal.calibration_negatives.tolist()==[500,750]
 assert cal.fp.tolist()==[250,249] and cal.recall.isna().all()
+limits=ms.OperatingPolicy(.1,.05,objective="cost",fn_cost="loss")
+op=ms.auto_select(data.assign(loss=5.),"y",effort="light",policy=limits)
+assert "loss" not in op.required_features_ and len(op.operating_audit_)==1
+assert op.operating_trials_.winner.sum()==1 and "Рабочий порог" in op.to_html()
+best=ms.optimize_cutoff([0,1],[0.,1.],max_fpr=0.)
+assert ms.decision_cost([0,1],[0.,1.],best.threshold.item()).total_cost.item()==0
+known=np.arange(len(clock))%2
+diag=ms.diagnose_drift(known,known,.5,time=clock,available_at=clock,
+        cutoffs=clock[[500,750]],audit_at=clock[-1],max_fpr=.05,min_recall=.5)
+assert diag.action.tolist()==["keep","keep"]
 assert ms.information_loss([0,1],[0.,1.],independent_audit=True).bound.item()=="log"
 data.to_csv("input.csv",index=False)
 """
@@ -70,6 +80,18 @@ def main():
         run("-m", "mifsift", "--version")
         run("-m", "mifsift", "input.csv", "--target", "y", "--output", "report.html")
         assert "card-choice" in (cwd / "report.html").read_text(encoding="utf-8")
+        run(
+            "-m",
+            "mifsift",
+            "input.csv",
+            "--target",
+            "y",
+            "--policy",
+            '{"max_fpr":0.2,"min_recall":0.1}',
+            "--output",
+            "controlled.html",
+        )
+        assert "Рабочий порог" in (cwd / "controlled.html").read_text(encoding="utf-8")
     if hashlib.sha256(wheel.read_bytes()).digest() != digest:
         raise RuntimeError("Distribution changed during validation")
     print("Wheel verified", digest.hex())

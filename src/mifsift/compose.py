@@ -78,6 +78,13 @@ def build(op, X, y, training=False):
         meta.extend(op.split.metadata)
     if set(inputs).intersection(meta):
         raise ValueError("Time and split metadata cannot be input features")
+    if op.policy is not None:
+        costs = op.policy._columns()
+        if set(costs).intersection(inputs + meta + [c for b in builders for c in _columns(b)]):
+            raise ValueError("A cost column cannot be a builder input, feature or split key")
+        if not set(costs).issubset(frame):
+            raise ValueError("Missing cost column for OperatingPolicy")
+        meta.extend(costs)
     # Each builder checks its own temporaries. Also bound all dense outputs
     # together, leaving room for the joined frame and subsequent selection.
     if len(frame) * sum(b._layout() for b in builders) * 8 > memory_limit() // 2:

@@ -1,0 +1,1045 @@
+{
+  "design": {
+    "seed_start": 931544,
+    "repeats": 24,
+    "train": 24000,
+    "calibration": 8000,
+    "audit": 12000,
+    "mix": [
+      0.023,
+      0.02,
+      0.957
+    ],
+    "rate": [
+      0.4,
+      0.18,
+      0.001
+    ],
+    "miss": [
+      10,
+      500,
+      10
+    ],
+    "prices": {
+      "fp_cost": 1,
+      "review_cost": 0.1
+    },
+    "limits": {
+      "max_fpr": 0.02,
+      "min_recall": 0.1
+    },
+    "model": {
+      "max_iter": 40,
+      "max_leaf_nodes": 5,
+      "early_stopping": false,
+      "random_state": 21
+    }
+  },
+  "objective": "cost on separate calibration in all arms",
+  "exposure": "New simulated cohorts after development. Designed tradeoff, no model tuning on these outcomes.",
+  "script_sha256": "92d23fd554e08e51a666d996e0921eb0f3dae0370929876a9e9d57053500fc69",
+  "versions": {
+    "mifsift": "0.10.10",
+    "sklearn": "1.8.0",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3"
+  },
+  "summary": {
+    "means": {
+      "ap": {
+        "fpr": 0.014225443056117676,
+        "recall": 0.6651697382094331,
+        "monetary_recall": 0.04746446743220306,
+        "mean_cost": 1.8534250000000003,
+        "feasible": 1.0,
+        "confirmed": 1.0
+      },
+      "recall": {
+        "fpr": 0.014225443056117676,
+        "recall": 0.6651697382094331,
+        "monetary_recall": 0.04746446743220306,
+        "mean_cost": 1.8534250000000003,
+        "feasible": 1.0,
+        "confirmed": 1.0
+      },
+      "cost": {
+        "fpr": 0.0162947879423017,
+        "recall": 0.30452345499688993,
+        "monetary_recall": 0.8739635487813217,
+        "mean_cost": 0.24562916666666665,
+        "feasible": 1.0,
+        "confirmed": 0.8333333333333334
+      }
+    },
+    "paired_cost_minus_ap": -1.6077958333333333,
+    "percentile95": [
+      -1.7861474479166666,
+      -1.3813742361111114
+    ],
+    "cheaper": 22
+  },
+  "runs": [
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.015827338129496403,
+        "recall": 0.6864864864864865,
+        "monetary_recall": 0.048197343453510434,
+        "mean_cost": 2.1082
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.015827338129496403,
+        "recall": 0.6864864864864865,
+        "monetary_recall": 0.048197343453510434,
+        "mean_cost": 2.1082
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014980956411341515,
+        "recall": 0.2702702702702703,
+        "monetary_recall": 0.9487666034155597,
+        "mean_cost": 0.12914166666666665
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.012323795053600067,
+        "recall": 0.6339869281045751,
+        "monetary_recall": 0.04486586493987049,
+        "mean_cost": 1.735025
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.012323795053600067,
+        "recall": 0.6339869281045751,
+        "monetary_recall": 0.04486586493987049,
+        "mean_cost": 1.735025
+      },
+      "cost": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.012323795053600067,
+        "recall": 0.6339869281045751,
+        "monetary_recall": 0.04486586493987049,
+        "mean_cost": 1.735025
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013743676222596965,
+        "recall": 0.6142857142857143,
+        "monetary_recall": 0.03451043338683788,
+        "mean_cost": 2.0206583333333334
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013743676222596965,
+        "recall": 0.6142857142857143,
+        "monetary_recall": 0.03451043338683788,
+        "mean_cost": 2.0206583333333334
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.016779089376053963,
+        "recall": 0.34285714285714286,
+        "monetary_recall": 0.9630818619582665,
+        "mean_cost": 0.09530833333333331
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014953113119878347,
+        "recall": 0.6871165644171779,
+        "monetary_recall": 0.05042773525438991,
+        "mean_cost": 1.7746583333333334
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014953113119878347,
+        "recall": 0.6871165644171779,
+        "monetary_recall": 0.05042773525438991,
+        "mean_cost": 1.7746583333333334
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01807890512798851,
+        "recall": 0.25766871165644173,
+        "monetary_recall": 0.9455200360198109,
+        "mean_cost": 0.12079999999999999
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013691683569979716,
+        "recall": 0.6845238095238095,
+        "monetary_recall": 0.04948364888123924,
+        "mean_cost": 1.8566416666666667
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013691683569979716,
+        "recall": 0.6845238095238095,
+        "monetary_recall": 0.04948364888123924,
+        "mean_cost": 1.8566416666666667
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.016480730223123734,
+        "recall": 0.2619047619047619,
+        "monetary_recall": 0.9466437177280551,
+        "mean_cost": 0.12157499999999999
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013446088794926004,
+        "recall": 0.6628571428571428,
+        "monetary_recall": 0.04590423426988524,
+        "mean_cost": 2.0247083333333333
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013446088794926004,
+        "recall": 0.6628571428571428,
+        "monetary_recall": 0.04590423426988524,
+        "mean_cost": 2.0247083333333333
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.017674418604651163,
+        "recall": 0.2742857142857143,
+        "monetary_recall": 0.9497427779976256,
+        "mean_cost": 0.12539166666666668
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014192785334121822,
+        "recall": 0.6932515337423313,
+        "monetary_recall": 0.050877982890589826,
+        "mean_cost": 1.7730083333333333
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014192785334121822,
+        "recall": 0.6932515337423313,
+        "monetary_recall": 0.050877982890589826,
+        "mean_cost": 1.7730083333333333
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.015544479175466757,
+        "recall": 0.25766871165644173,
+        "monetary_recall": 0.9455200360198109,
+        "mean_cost": 0.11804999999999999
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013924050632911392,
+        "recall": 0.6866666666666666,
+        "monetary_recall": 0.04881516587677725,
+        "mean_cost": 1.6884833333333333
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013924050632911392,
+        "recall": 0.6866666666666666,
+        "monetary_recall": 0.04881516587677725,
+        "mean_cost": 1.6884833333333333
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": false,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.017721518987341773,
+        "recall": 0.26666666666666666,
+        "monetary_recall": 0.9478672985781991,
+        "mean_cost": 0.11125
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014959432048681541,
+        "recall": 0.6964285714285714,
+        "monetary_recall": 0.05256064690026954,
+        "mean_cost": 1.7747000000000002
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014959432048681541,
+        "recall": 0.6964285714285714,
+        "monetary_recall": 0.05256064690026954,
+        "mean_cost": 1.7747000000000002
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01757944557133198,
+        "recall": 0.25,
+        "monetary_recall": 0.9433962264150944,
+        "mean_cost": 0.12441666666666666
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014534392428595572,
+        "recall": 0.6746987951807228,
+        "monetary_recall": 0.05149425287356322,
+        "mean_cost": 1.735866666666667
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014534392428595572,
+        "recall": 0.6746987951807228,
+        "monetary_recall": 0.05149425287356322,
+        "mean_cost": 1.735866666666667
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.017829981409498055,
+        "recall": 0.2469879518072289,
+        "monetary_recall": 0.9425287356321839,
+        "mean_cost": 0.12385
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01419158641662443,
+        "recall": 0.6851851851851852,
+        "monetary_recall": 0.05,
+        "mean_cost": 1.7738250000000002
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01419158641662443,
+        "recall": 0.6851851851851852,
+        "monetary_recall": 0.05,
+        "mean_cost": 1.7738250000000002
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.017401588106099004,
+        "recall": 0.25925925925925924,
+        "monetary_recall": 0.9459459459459459,
+        "mean_cost": 0.11923333333333333
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014397018970189702,
+        "recall": 0.6666666666666666,
+        "monetary_recall": 0.04844814534443603,
+        "mean_cost": 2.11165
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014397018970189702,
+        "recall": 0.6666666666666666,
+        "monetary_recall": 0.04844814534443603,
+        "mean_cost": 2.11165
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01676829268292683,
+        "recall": 0.2604166666666667,
+        "monetary_recall": 0.9462528387585163,
+        "mean_cost": 0.1369
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013843167046509664,
+        "recall": 0.6470588235294118,
+        "monetary_recall": 0.04030944625407166,
+        "mean_cost": 1.980025
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013843167046509664,
+        "recall": 0.6470588235294118,
+        "monetary_recall": 0.04030944625407166,
+        "mean_cost": 1.980025
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01553135814974255,
+        "recall": 0.30718954248366015,
+        "monetary_recall": 0.9568403908794788,
+        "mean_cost": 0.10559166666666665
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.016056790332122033,
+        "recall": 0.6586826347305389,
+        "monetary_recall": 0.044534412955465584,
+        "mean_cost": 1.985
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.016056790332122033,
+        "recall": 0.6586826347305389,
+        "monetary_recall": 0.044534412955465584,
+        "mean_cost": 1.985
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": false,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.015127186681314967,
+        "recall": 0.281437125748503,
+        "monetary_recall": 0.951417004048583,
+        "mean_cost": 0.11679999999999999
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.012757688408246029,
+        "recall": 0.6890243902439024,
+        "monetary_recall": 0.0532015065913371,
+        "mean_cost": 1.6906166666666669
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.012757688408246029,
+        "recall": 0.6890243902439024,
+        "monetary_recall": 0.0532015065913371,
+        "mean_cost": 1.6906166666666669
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": false,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014193984454207503,
+        "recall": 0.24390243902439024,
+        "monetary_recall": 0.9416195856873822,
+        "mean_cost": 0.11906666666666667
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.015864978902953585,
+        "recall": 0.6133333333333333,
+        "monetary_recall": 0.03826955074875208,
+        "mean_cost": 1.9446666666666668
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.015864978902953585,
+        "recall": 0.6133333333333333,
+        "monetary_recall": 0.03826955074875208,
+        "mean_cost": 1.9446666666666668
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.016962025316455697,
+        "recall": 0.30666666666666664,
+        "monetary_recall": 0.956738768718802,
+        "mean_cost": 0.10547499999999999
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014199983095258219,
+        "recall": 0.6390532544378699,
+        "monetary_recall": 0.04549283909014322,
+        "mean_cost": 1.9046333333333332
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014199983095258219,
+        "recall": 0.6390532544378699,
+        "monetary_recall": 0.04549283909014322,
+        "mean_cost": 1.9046333333333332
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.018088073704674162,
+        "recall": 0.26627218934911245,
+        "monetary_recall": 0.9477674810446504,
+        "mean_cost": 0.123325
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.012400877340981947,
+        "recall": 0.6164383561643836,
+        "monetary_recall": 0.03994673768308921,
+        "mean_cost": 1.8167250000000001
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.012400877340981947,
+        "recall": 0.6164383561643836,
+        "monetary_recall": 0.03994673768308921,
+        "mean_cost": 1.8167250000000001
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01611270457229627,
+        "recall": 0.2945205479452055,
+        "monetary_recall": 0.954283177984909,
+        "mean_cost": 0.10369999999999999
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014301430143014302,
+        "recall": 0.6666666666666666,
+        "monetary_recall": 0.04721362229102167,
+        "mean_cost": 2.068175
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.014301430143014302,
+        "recall": 0.6666666666666666,
+        "monetary_recall": 0.04721362229102167,
+        "mean_cost": 2.068175
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013793687061013794,
+        "recall": 0.2677595628415301,
+        "monetary_recall": 0.9481424148606811,
+        "mean_cost": 0.12701666666666664
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01605543349670441,
+        "recall": 0.6566265060240963,
+        "monetary_recall": 0.051269990592662275,
+        "mean_cost": 1.6991583333333335
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01605543349670441,
+        "recall": 0.6566265060240963,
+        "monetary_recall": 0.051269990592662275,
+        "mean_cost": 1.6991583333333335
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01867500422511408,
+        "recall": 0.24096385542168675,
+        "monetary_recall": 0.940733772342427,
+        "mean_cost": 0.12559166666666666
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01437632135306554,
+        "recall": 0.6914285714285714,
+        "monetary_recall": 0.06086519114688129,
+        "mean_cost": 1.572425
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01437632135306554,
+        "recall": 0.6914285714285714,
+        "monetary_recall": 0.06086519114688129,
+        "mean_cost": 1.572425
+      },
+      "cost": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01437632135306554,
+        "recall": 0.6914285714285714,
+        "monetary_recall": 0.06086519114688129,
+        "mean_cost": 1.572425
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013761080624736176,
+        "recall": 0.7096774193548387,
+        "monetary_recall": 0.05453644025780863,
+        "mean_cost": 1.605025
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013761080624736176,
+        "recall": 0.7096774193548387,
+        "monetary_recall": 0.05453644025780863,
+        "mean_cost": 1.605025
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.01620937104263402,
+        "recall": 0.24516129032258063,
+        "monetary_recall": 0.9419930589985126,
+        "mean_cost": 0.11541666666666667
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013939342738869646,
+        "recall": 0.6012269938650306,
+        "monetary_recall": 0.034887860448558204,
+        "mean_cost": 2.2751083333333333
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013939342738869646,
+        "recall": 0.6012269938650306,
+        "monetary_recall": 0.034887860448558204,
+        "mean_cost": 2.2751083333333333
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": false,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.016220326096139225,
+        "recall": 0.3312883435582822,
+        "monetary_recall": 0.9611961552153792,
+        "mean_cost": 0.10888333333333333
+      }
+    },
+    {
+      "ap": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013668579142760715,
+        "recall": 0.7027027027027027,
+        "monetary_recall": 0.053034166241713414,
+        "mean_cost": 1.5632166666666665
+      },
+      "recall": {
+        "features": [
+          "frequent",
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.013668579142760715,
+        "recall": 0.7027027027027027,
+        "monetary_recall": 0.053034166241713414,
+        "mean_cost": 1.5632166666666665
+      },
+      "cost": {
+        "features": [
+          "expensive"
+        ],
+        "confirmed": true,
+        "calibration": "ok",
+        "feasible": true,
+        "fpr": 0.016621667229159635,
+        "recall": 0.25,
+        "monetary_recall": 0.9433962264150944,
+        "mean_cost": 0.11086666666666666
+      }
+    }
+  ]
+}

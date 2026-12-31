@@ -38,6 +38,21 @@ ROUTES = [
         "Обучить отбор внутри Pipeline и применять формулы на новых строках.",
     ),
     (
+        "OperatingPolicy",
+        "Выбрать признаки под лимит FPR",
+        "Сравнить наборы по полноте и расходам на двух блоках подбора.",
+    ),
+    (
+        "optimize_cutoff",
+        "Подобрать порог",
+        "Сопоставить расходы за проверки и ошибки и оценить экономию на новом периоде.",
+    ),
+    (
+        "diagnose_drift",
+        "Проверить дрейф FPR и полноты",
+        "Оценить, хватит ли обновления порога или потребуется проверить модель.",
+    ),
+    (
         "streaming",
         "Потоковая обработка",
         "Оценить колонки на всех строках или применить обученный отбор порциями.",
@@ -294,6 +309,10 @@ def render_page(p, names):
         md.append(
             "[Учётные данные boto3](https://docs.aws.amazon.com/boto3/latest/guide/credentials.html) · [AWS CLI и SSO](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html) · [HeadObject](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/head_object.html) · [GetObject](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/get_object.html)"
         )
+    if p.key in {"decision_cost", "optimize_cutoff", "OperatingPolicy"}:
+        md.append("[Стоимость ошибок и выбор порога](../COSTS.md)")
+    if p.key in {"diagnose_drift", "adaptive_cutoff", "audit_cutoff"}:
+        md.append("[Диагностика дрейфа](../MONITOR.md) · [Обновление порога](../ADAPTIVE.md)")
     if p.group == AUTO:
         md.append("[Руководство по автоматическому отбору](../AUTO.md)")
     if p.group == INTEL:

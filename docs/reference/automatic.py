@@ -40,7 +40,45 @@ FAMILY = (
     "str",
     "`'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. В heavy при малом числе примеров проверяется устойчивость замены к исключению блоков. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'.",
 )
+POLICY = (
+    "OperatingPolicy | None",
+    "При None остаётся обычный отбор по AP. Для бинарной цели `OperatingPolicy` дополнительно сравнивает наборы по полноте или стоимости при заданных ограничениях FPR и полноты. Передайте цены числами или именами служебных колонок.",
+)
 PARAMS = {
+    "AutoSelector.policy": POLICY,
+    "auto_select.policy": POLICY,
+    "OperatingPolicy.max_fpr": (
+        "float",
+        "Верхняя граница доли ложных срабатываний среди отрицательных объектов, от 0 до 1 включительно.",
+    ),
+    "OperatingPolicy.min_recall": (
+        "float",
+        "Нижняя граница доли обнаруженных положительных событий, от 0 до 1 включительно.",
+    ),
+    "OperatingPolicy.objective": (
+        "str",
+        "`'recall'` отдаёт приоритет максимальной полноте, затем минимальным расходам. `'cost'` ставит на первое место минимальные средние расходы, затем полноту.",
+    ),
+    "OperatingPolicy.fp_cost": (
+        "float | str",
+        "Дополнительная цена ложной тревоги. Неотрицательное конечное число или имя столбца цен.",
+    ),
+    "OperatingPolicy.fn_cost": (
+        "float | str",
+        "Потеря при пропуске события. Неотрицательное конечное число или имя столбца цен.",
+    ),
+    "OperatingPolicy.review_cost": (
+        "float | str",
+        "Цена проверки для каждого срабатывания. Неотрицательное конечное число или имя столбца цен.",
+    ),
+    "OperatingPolicy.protect_ap": (
+        "bool",
+        "Если исходный набор и замена проходят оба ограничения, по умолчанию действует защита ранжирования. При отсутствии роста полноты и доли пойманной суммы замена отклоняется, если AP на сравнении упала больше чем на одну парную блочную ошибку либо упала и ошибка недоступна. Это эвристика, имеющая приоритет даже перед экономией. False оставляет чистое сравнение по цели.",
+    ),
+    "OperatingPolicy.max_candidates": (
+        "int",
+        "Лимит сравниваемых наборов до очистки избыточности, от 1 до 64. В лимит входит исходная рекомендация. После устранения повторов и проверки памяти строк в отчёте может быть меньше.",
+    ),
     "AutoSelector.family_tournament": FAMILY,
     "auto_select.family_tournament": FAMILY,
     "AutoSelector.review": REVIEW,
@@ -98,7 +136,12 @@ y = events["fraud"]
 fs = ms.AutoSelector(effort="light")
 """
 FIT = SETUP + "fs.fit(X.iloc[:1600], y.iloc[:1600])\n"
+OPERATING = (
+    "Ограничения FPR, полноты и стоимости",
+    "При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение обеих границ на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.",
+)
 INFO = [
+    OPERATING,
     (
         "Устойчивость и вклад",
         "`stability_` и `stability_blocks_` показывают частоту отбора по блокам. `shadow_report_` оценивает совпадения с шумом на каждом пороге. Выбор кандидатов адаптивен, гарантии FDR здесь нет. `family_loco_` содержит изменения AP при исключении группы, поля или пересмотре свежего сигнала. В `passport_` собраны источники, статистики и вклад финалистов. Лимиты и пропуски отражены в `review_budget_`.",
@@ -125,6 +168,8 @@ INFO = [
     ),
 ]
 LINKS = [
+    "OperatingPolicy",
+    "optimize_cutoff",
     "clean_features",
     "FeatureGenerator",
     "prune_redundancy",
@@ -136,9 +181,42 @@ LINKS = [
     "discover_states",
     "discover_graphs",
 ]
-INTRO = "Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках."
+INTRO = "Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках. Аргумент `policy` добавляет отбор по ограничениям на ошибки и стоимости решений."
 OUT = "Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `family_tournament_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`."
 API = {
+    "OperatingPolicy": (
+        "Выбор набора для заданных FPR, полноты и расходов",
+        "Добавляет к автоматическому отбору сравнение исходной рекомендации, отдельных признаков и финалистов поиска по AP. Поддерживается бинарная цель. Положительным считается второй из двух отсортированных классов.",
+        "OperatingPolicy",
+        "Неизменяемые настройки для `auto_select(..., policy=...)` и `AutoSelector(policy=...)`. Столбцы цен исключаются из исходных кандидатов. Если сумма известна на момент прогноза и нужна как признак, передайте её отдельную копию для расчёта потерь.",
+        """policy = ms.OperatingPolicy(max_fpr=.10, min_recall=.20, objective="cost",
+    fn_cost="loss", fp_cost=2, review_cost=.5, max_candidates=4)
+data = events.assign(loss=events.amount.clip(lower=5))
+result = ms.auto_select(data, "fraud", effort="light", policy=policy)
+print(result.operating_trials_[["source", "calibration_limit", "fpr", "recall", "feasible", "winner"]])
+print(result.operating_threshold_)
+print(result.operating_audit_)
+print(result.conclusion_)""",
+        [
+            (
+                "Два блока подбора",
+                "На ранней части периода подбора `optimize_cutoff` проверяет для каждого набора до трёх лимитов FPR. Сначала используется заданный лимит, затем его половина и ноль. На следующей части `decision_cost` проверяет полученные пороги при исходных целях. Оба блока участвуют в выборе. Для окончательной проверки остаётся отдельный период аудита. При задержках разметки укажите `schema['label_available_at']` вместе со временем событий или передайте `split`.",
+            ),
+            (
+                "Как читать турнир",
+                "В `operating_trials_` одна строка на проверенный набор. `calibration_limit` показывает выбранный лимит, `calibration_fpr` и `calibration_recall` относятся к ранней части. `fpr`, `recall`, `monetary_recall` и `mean_cost` измерены на следующей части. `feasible` требует выполнения обеих границ на обеих частях. По умолчанию `protect_ap=True` исключает из сравнения замены с `protected=True` по правилу защиты ранжирования. `validation_ap` измерена на второй части подбора. Среди оставшихся допустимых наборов побеждает лучший по `objective`. При равенстве двух критериев выигрывают меньший FPR, затем меньший набор. Если ни один вариант не подходит, `winner` указывает исходное предложение по AP без подтверждения. При нехватке данных для сравнения таблица пуста. В `attrs` смотрите размеры блоков, число исключённых строк `purged` и `status`.",
+            ),
+            OPERATING,
+        ],
+        [
+            "auto_select",
+            "AutoSelector",
+            "optimize_cutoff",
+            "decision_cost",
+            "diagnose_drift",
+            "as_of_split",
+        ],
+    ),
     "auto_select": (
         "Автоматический отбор",
         INTRO,
@@ -162,7 +240,12 @@ print(result.audit_)""",
         INTRO,
         "AutoSelector",
         OUT,
-        FIT + "print(fs.transform(X.iloc[1600:]).head())",
+        """policy = ms.OperatingPolicy(max_fpr=.10, min_recall=.20)
+fs = ms.AutoSelector(effort="light", policy=policy)
+X = events.drop(columns="fraud")
+fs.fit(X.iloc[:1600], events.fraud.iloc[:1600])
+print(fs.operating_audit_)
+print(fs.transform(X.iloc[1600:]).head())""",
         INFO,
         ["auto_select", *LINKS],
     ),

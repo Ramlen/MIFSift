@@ -6,7 +6,13 @@ The library includes 39 tabular selectors, feature generation from ordinary colu
 
 **[Documentation](https://ramlen.github.io/MIFSift/)** · [API reference](https://ramlen.github.io/MIFSift/api/) · [Methods](https://ramlen.github.io/MIFSift/methods/) · [Examples and notebook](https://ramlen.github.io/MIFSift/examples/) · [Release notes](https://github.com/Ramlen/MIFSift/releases)
 
-## New in 0.10.9
+## New in 0.10.10
+
+- [OperatingPolicy](https://ramlen.github.io/MIFSift/guides/decisions/) lets `auto_select` and `AutoSelector` compare shortlisted sets under empirical FPR and recall constraints. Default AP selection is unchanged.
+- [Cost-aware decisions](https://ramlen.github.io/MIFSift/guides/costs/). Calibrate a tied-score threshold with `optimize_cutoff` and check it on subsequent outcomes with `decision_cost`. Price misses, false positives and reviews per observation.
+- [Drift monitoring](https://ramlen.github.io/MIFSift/guides/monitor/). Compare a frozen cutoff with a rolling alternative and the attainable recall on mature labels. See the [paired benchmarks](https://ramlen.github.io/MIFSift/guides/benchmark-01010/) for gains and failures under drift.
+
+## Threshold updates and stability
 
 - [Adaptive thresholds](https://ramlen.github.io/MIFSift/guides/adaptive/) with `adaptive_cutoff`. Update a frozen model's decision threshold using only mature historical negatives. Replay a schedule and inspect both false positive rate and recall, including delayed outcomes. This is opt-in. A shifting score distribution can still breach a target FPR.
 - [Generator tournaments](https://ramlen.github.io/MIFSift/guides/families/) reuse fitted predictions and delete-block scores with bounded memory. In `heavy`, comparisons on sparse validation blocks now check the stability of switches between qualified proposals.

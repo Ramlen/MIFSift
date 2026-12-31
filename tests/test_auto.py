@@ -48,6 +48,7 @@ def test_estimator_contract_and_pipeline():
         split=None,
         builders=None,
         family_tournament="auto",
+        policy=None,
     )
     legacy = clone(fresh)
     del legacy.tabular

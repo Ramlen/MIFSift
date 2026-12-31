@@ -7,6 +7,9 @@
 | Рассчитать статистики по всей таблице | [Потоковая обработка](API.md#streaming) · [select_stream](API.md#select_stream) | [Проходы, калибровка и память](../STREAMING.md) |
 | Подключиться к S3 через роль, профиль AWS или собственный клиент | [S3 и авторизация](API.md#s3) · [BatchSource](API.md#BatchSource) | [Настройка S3](../S3.md) · [Форматы файлов](../SOURCES.md) |
 | Применить формулы к новым порциям | [transform_batches](API.md#AutoSelector.transform_batches) · [checkpoint_status](API.md#AutoSelector.checkpoint_status) | [Контрольные точки](../CHECKPOINTS.md) |
+| Выбрать набор под лимит FPR и цель полноты | [OperatingPolicy](API.md#OperatingPolicy) · [auto_select](API.md#auto_select) | [Авторежим](../AUTO.md) |
+| Подобрать порог и оценить экономию | [optimize_cutoff](API.md#optimize_cutoff) · [decision_cost](API.md#decision_cost) | [Стоимость решений](../COSTS.md) |
+| Проверить причины нарушения FPR и полноты | [diagnose_drift](API.md#diagnose_drift) | [Диагностика дрейфа](../MONITOR.md) |
 | Обновить порог и проверить FPR и полноту по времени | [adaptive_cutoff](API.md#adaptive_cutoff) · [audit_cutoff](API.md#audit_cutoff) | [Калибровка по расписанию](../ADAPTIVE.md) |
 
 В автономном HTML откройте `#streaming` или `#s3`. Пример потоковой обработки использует временные файлы CSV. В разделе S3 показана функция для своего хранилища. Проверка справочника запускает её с имитацией ответов S3, поэтому облачные учётные данные не требуются.
@@ -72,6 +75,7 @@ MPLBACKEND=Agg PYTHONPATH=src python docs/reference/verify.py
 
 | Файлы | Что редактировать |
 | --- | --- |
+| `advanced.py` | Калибровка и диагностика порогов, стоимость решений, временные разбиения и статистические проверки |
 | `automatic.py`, `intelligence.py` | Авторежим, стоимость, графы, модели состояний и их трансформеры |
 | `catalog.py`, `pipeline.py` | Объекты API, примеры, обёртку scikit-learn |
 | `history.py` | Журнал событий, массивы, доступность меток, окна, статистики и трансформер последовательностей |

@@ -31,6 +31,7 @@ from .auto_schema import (
 )
 from .auto_search import LEVELS, Tournament, audit
 from .cleaning import screen_columns
+from .decision import OperatingPolicy, _Contest
 from .discovery import target_proxy
 from .history import time_ns
 from .redundancy import _auto_prune
@@ -168,6 +169,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     split = None
     builders = None
     family_tournament = "off"
+    policy = None
 
     def __init__(
         self,
@@ -181,6 +183,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         split=None,
         builders=None,
         family_tournament="auto",
+        policy=None,
     ):
         self.effort = effort
         self.schema = schema
@@ -191,6 +194,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.split = split
         self.builders = builders
         self.family_tournament = family_tournament
+        self.policy = policy
 
     def __sklearn_is_fitted__(self):
         return hasattr(self, "audit_")
@@ -215,6 +219,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             "off",
         ):
             raise ValueError("family_tournament must be auto, report or off")
+        if self.policy is not None and not isinstance(self.policy, OperatingPolicy):
+            raise ValueError("policy must be an OperatingPolicy or None")
 
     def fit(self, X, y):
         """Learn on an earlier period, tune, then audit one already locked set."""
@@ -234,9 +240,23 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     def _fit_frame(self, X, y, *, builder_info=None):
         start = perf_counter()
         full, target, removed = _labelled(X, y)
+        input_columns = full.columns
+        prices = {}
+        if self.policy is not None:
+            full = full.copy(deep=False)
+            for name in self.policy._columns():
+                if name not in full:
+                    raise ValueError(f"Missing cost column {name!r}")
+                prices[name] = full[name]
+                del full[name]
         memory = memory_limit()
         resources = automatic_resources(len(full) * len(full.columns))
         sample, labels, classes = plan(full, target, self.schema, memory, self.effort, self.split)
+        contest = None
+        if self.policy is not None:
+            if len(classes) != 2 or (labels < 0).any():
+                raise ValueError("OperatingPolicy requires two known binary classes")
+            contest = _Contest(self.policy, prices, sample)
         frame, schema, rows = sample.frame, sample.schema, sample.rows
         a, b, cutoff = sample.a, sample.b, sample.cutoff
         thread_count = worker_count(resources, len(rows) * len(frame.columns))
@@ -551,7 +571,27 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                 )
             self.review_budget_.update(fits=search.probe.fits, reused=search.probe.reused)
             before = perf_counter()
-            self.redundancy_ = _auto_prune(search, proposed, self.effort, generated=generation)
+            family_proposal = proposed
+            if contest is None:
+                self.redundancy_ = _auto_prune(search, proposed, self.effort, generated=generation)
+            else:
+                proposed, self.redundancy_ = contest.select(
+                    search, proposed, excluded, self.effort, generation, release, self.split, memory
+                )
+                self.operating_trials_ = contest.trials
+                self.operating_threshold_ = contest.threshold
+                steps.append(
+                    dict(
+                        stage=self.effort,
+                        method="operating_policy",
+                        candidates=len(contest.trials),
+                        retained=len(proposed),
+                        seconds=perf_counter() - before,
+                        detail=tuple(proposed),
+                    )
+                )
+                before = perf_counter()
+                self.review_budget_.update(fits=search.probe.fits, reused=search.probe.reused)
             chosen = self.redundancy_.loc[self.redundancy_.selected, "feature"].tolist()
             probe = search.probe
             scores = block_scores(probe, chosen)
@@ -587,7 +627,10 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             weights=sample.weights,
             threads=thread_count,
             on_unconfirmed=self.on_unconfirmed,
+            contest=contest,
         )
+        if contest is not None:
+            self.operating_audit_ = contest.result
         used = {origins[c] for c in chosen}
         generators = [v for k, v in operators.items() if k in used]
         for gen in generators:
@@ -628,8 +671,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             full, history, self._keys_, self._graph_days_, self._counts_, self._context_limit_
         )
         self.schema_ = schema
-        self.n_features_in_ = full.shape[1]
-        self.feature_names_in_ = np.asarray(full.columns, dtype=object).copy()
+        self.n_features_in_ = len(input_columns)
+        self.feature_names_in_ = np.asarray(input_columns, dtype=object).copy()
         self.classes_ = classes.to_numpy()
         self.selected_features_ = chosen
         self.confirmed_features_ = chosen.copy() if checked.iloc[0].confirmed else []
@@ -637,9 +680,15 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.report_.loc[self.report_.feature.isin(set(initial) - set(reviewed)), "reason"] = (
             "review_removed"
         )
-        self.report_.loc[self.report_.feature.isin(set(reviewed) - set(proposed)), "reason"] = (
-            "family_removed"
-        )
+        self.report_.loc[
+            self.report_.feature.isin(set(reviewed) - set(family_proposal) - set(proposed)),
+            "reason",
+        ] = "family_removed"
+        if contest is not None:
+            removed_by_policy = set(family_proposal) - set(proposed)
+            self.report_.loc[self.report_.feature.isin(removed_by_policy), "reason"] = (
+                "policy_removed"
+            )
         self.report_.loc[self.report_.feature.isin(dropped), "reason"] = "redundant"
         self.passport_ = passports(
             self,
@@ -691,8 +740,19 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                     else []
                 ),
                 *(
-                    [("family_tournament", len(set(reviewed) | set(proposed)), len(proposed))]
-                    if reviewed != proposed
+                    [
+                        (
+                            "family_tournament",
+                            len(set(reviewed) | set(family_proposal)),
+                            len(family_proposal),
+                        )
+                    ]
+                    if reviewed != family_proposal
+                    else []
+                ),
+                *(
+                    [("operating_policy", len(set(family_proposal) | set(proposed)), len(proposed))]
+                    if contest is not None
                     else []
                 ),
                 ("redundancy", len(proposed), len(chosen)),
@@ -771,6 +831,9 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.sample_["screened_rows"] = int(scanned)
         self.sample_["audit_start"] = int(sample.positions[rows[b]]) if b < len(rows) else len(full)
         self.conclusion_ = f"{checked.iloc[0].decision}: {len(chosen)} features, {checked.iloc[0].metric} gain {checked.iloc[0].gain:+.5g}"
+        if contest is not None:
+            row = self.operating_audit_.iloc[0]
+            self.conclusion_ += f", FPR {row.fpr:.3%}, recall {row.recall:.3%}, mean cost {row.mean_cost:.5g} ({checked.iloc[0].reason})"
         return self
 
     def fit_transform(self, X, y=None, **fit_params):
@@ -894,6 +957,7 @@ def auto_select(
     split=None,
     builders=None,
     family_tournament="auto",
+    policy=None,
 ):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
     return AutoSelector(
@@ -906,4 +970,5 @@ def auto_select(
         split=split,
         builders=builders,
         family_tournament=family_tournament,
+        policy=policy,
     ).fit(data, target)

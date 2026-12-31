@@ -7,12 +7,15 @@ from .auto import AutoSelector, auto_select
 from .cards import audit_contributions, transform_cost
 from .certificate import information_loss
 from .cleaning import clean_features
+from .costs import decision_cost, optimize_cutoff
 from .data import Config
+from .decision import OperatingPolicy
 from .devices import device_info
 from .event_tests import event_tests
 from .graphs import GraphSelector, discover_graphs
 from .intervals import TemporalFeatures
 from .knockoffs import gaussian_knockoffs
+from .monitor import diagnose_drift
 from .neighbors import HistoricalNeighbors, nearest_positive_tail
 from .operating import audit_cutoff, calibrate_cutoff, low_fpr
 from .patterns import PatternSelector, discover_sequences
@@ -32,7 +35,7 @@ from .temporal import UnconfirmedSelectionWarning
 from .vectors import EmbeddingFeatures, VectorSpec
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.10.9"
+__version__ = "0.10.10"
 __all__ = [
     "METHODS",
     "AutoSelector",
@@ -44,6 +47,7 @@ __all__ = [
     "GraphSelector",
     "HistoricalNeighbors",
     "MIFSiftSelector",
+    "OperatingPolicy",
     "PatternSelector",
     "Recommendation",
     "RuleSelector",
@@ -59,8 +63,10 @@ __all__ = [
     "auto_select",
     "calibrate_cutoff",
     "clean_features",
+    "decision_cost",
     "dependence_report",
     "device_info",
+    "diagnose_drift",
     "discover_graphs",
     "discover_rules",
     "discover_sequences",
@@ -71,6 +77,7 @@ __all__ = [
     "information_loss",
     "low_fpr",
     "nearest_positive_tail",
+    "optimize_cutoff",
     "prior_information",
     "prune_redundancy",
     "quick_select",

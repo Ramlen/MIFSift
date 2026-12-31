@@ -1,4 +1,4 @@
-# MIFSift 0.10.9 · Справочник API
+# MIFSift 0.10.10 · Справочник API
 
 <a id="contents"></a>
 
@@ -14,7 +14,7 @@
 
 **Функции**
 
-[quick_select](#quick_select) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [device_info](#device_info) · [gaussian_knockoffs](#gaussian_knockoffs) · [dependence_report](#dependence_report) · [prune_redundancy](#prune_redundancy) · [as_of_split](#as_of_split) · [nearest_positive_tail](#nearest_positive_tail) · [prior_information](#prior_information) · [event_tests](#event_tests) · [information_loss](#information_loss) · [adaptive_cutoff](#adaptive_cutoff) · [calibrate_cutoff](#calibrate_cutoff) · [low_fpr](#low_fpr) · [audit_cutoff](#audit_cutoff) · [audit_contributions](#audit_contributions) · [transform_cost](#transform_cost)
+[quick_select](#quick_select) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [device_info](#device_info) · [gaussian_knockoffs](#gaussian_knockoffs) · [dependence_report](#dependence_report) · [prune_redundancy](#prune_redundancy) · [as_of_split](#as_of_split) · [nearest_positive_tail](#nearest_positive_tail) · [prior_information](#prior_information) · [event_tests](#event_tests) · [information_loss](#information_loss) · [decision_cost](#decision_cost) · [optimize_cutoff](#optimize_cutoff) · [diagnose_drift](#diagnose_drift) · [adaptive_cutoff](#adaptive_cutoff) · [calibrate_cutoff](#calibrate_cutoff) · [low_fpr](#low_fpr) · [audit_cutoff](#audit_cutoff) · [audit_contributions](#audit_contributions) · [transform_cost](#transform_cost)
 
 **Табличные признаки**
 
@@ -22,7 +22,7 @@
 
 **Авторежим**
 
-[auto_select](#auto_select) · [AutoSelector](#AutoSelector) · [AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status)
+[OperatingPolicy](#OperatingPolicy) · [auto_select](#auto_select) · [AutoSelector](#AutoSelector) · [AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status)
 
 **История событий**
 
@@ -95,6 +95,12 @@
 **[auto_select](#auto_select)**. Распознать данные, выбрать набор и получить отчёт по одному уровню усилий.
 
 **[AutoSelector](#AutoSelector)**. Обучить отбор внутри Pipeline и применять формулы на новых строках.
+
+**[OperatingPolicy](#OperatingPolicy)**. Сравнить наборы по полноте и расходам на двух блоках подбора.
+
+**[optimize_cutoff](#optimize_cutoff)**. Сопоставить расходы за проверки и ошибки и оценить экономию на новом периоде.
+
+**[diagnose_drift](#diagnose_drift)**. Оценить, хватит ли обновления порога или потребуется проверить модель.
 
 **[streaming](#streaming)**. Оценить колонки на всех строках или применить обученный отбор порциями.
 
@@ -1319,6 +1325,187 @@ print(ms.information_loss(y, p, retained=[0,0,0,1,1]))
 
 [audit_contributions](#audit_contributions) · [event_tests](#event_tests)
 
+<a id="decision_cost"></a>
+
+## decision_cost
+
+[К оглавлению](#contents)
+
+**Расходы при фиксированном пороге**
+
+Оценивает готовое правило на размеченных данных. Каждое срабатывание оплачивается по цене проверки. При ложной тревоге добавляется цена ошибки, при пропуске оплачивается соответствующая потеря.
+
+```python
+mifsift.decision_cost(y, score, threshold, *, fp_cost=0.0, fn_cost=1.0,
+    review_cost=0.0, sample_weight=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `y` | `vector` | обязательный | Метки 0 и 1 по одной на наблюдение. Положительный класс обозначен единицей. |
+| `score` | `vector` | обязательный | Конечные скоры в порядке меток. Более высокий скор означает больший риск. |
+| `threshold` | `float` | обязательный | Замороженный порог. Срабатывание при score ≥ threshold. |
+| `fp_cost` | `float \| vector` | `0.0` | Дополнительная цена ложной тревоги. Одно неотрицательное конечное число или вектор по строкам. |
+| `fn_cost` | `float \| vector` | `1.0` | Потеря при пропуске положительного события. Одно неотрицательное конечное число или вектор по строкам. |
+| `review_cost` | `float \| vector` | `0.0` | Цена каждой проверки, включая верную. Одно неотрицательное конечное число или вектор по строкам. |
+| `sample_weight` | `vector \| None` | `None` | Неотрицательные конечные веса с положительной суммой применяются и к расходам, и к частотам ошибок. При None все веса равны единице. У всех Series должны совпадать индексы. |
+
+### Результат
+
+`pandas.DataFrame` — Одна строка с порогом, числом наблюдений `rows`, взвешенными `tp`, `fp`, `tn`, `fn`, частотами `fpr` и `recall`. `monetary_recall` показывает долю потерь, покрытую обнаруженными событиями. `total_cost` и `mean_cost` дают сумму и расходы на единицу веса. `savings` равна `cost_if_silent - total_cost`.
+
+### Условия применения
+
+Зафиксируйте порог до аудита. Сравнение идёт с режимом без проверок. Отрицательная экономия означает перерасход. При отсутствии положительного веса хотя бы у одного класса `status='insufficient'`, доступные расходы сохраняются. У метрик с нулевым знаменателем значение NaN. Все цены задавайте в одной валюте или единице потерь.
+
+### Пример
+
+```python
+import mifsift as ms
+
+future = ms.decision_cost([1, 0, 1, 0], [.97, .96, .93, .60], .95,
+    fn_cost=[10, 0, 100, 0], fp_cost=15, review_cost=2)
+print(future[["recall", "monetary_recall", "total_cost", "savings"]])
+assert future.savings.iat[0] == -9
+```
+
+### См. также
+
+[Стоимость ошибок и выбор порога](../COSTS.md)
+
+[optimize_cutoff](#optimize_cutoff) · [audit_cutoff](#audit_cutoff) · [diagnose_drift](#diagnose_drift) · [OperatingPolicy](#OperatingPolicy)
+
+<a id="optimize_cutoff"></a>
+
+## optimize_cutoff
+
+[К оглавлению](#contents)
+
+**Подбор порога с ограничениями на FPR и полноту**
+
+На калибровочном периоде перебирает все уникальные скоры и `+inf` для полного отключения проверок. Правило `score >= threshold` сохраняет равные скоры одной группой.
+
+```python
+mifsift.optimize_cutoff(y, score, *, max_fpr=1.0, min_recall=0.0,
+    objective='recall', fp_cost=0.0, fn_cost=1.0, review_cost=0.0,
+    sample_weight=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `y` | `vector` | обязательный | Метки 0 и 1 по одной на наблюдение. Положительный класс обозначен единицей. |
+| `score` | `vector` | обязательный | Конечные скоры в порядке меток. Более высокий скор означает больший риск. |
+| `max_fpr` | `float` | `1.0` | Наибольшая допустимая доля ложных срабатываний среди отрицательных объектов, от 0 до 1 включительно. |
+| `min_recall` | `float` | `0.0` | Минимальная доля обнаруженных положительных событий, от 0 до 1 включительно. |
+| `objective` | `str` | `'recall'` | `'recall'` максимизирует полноту, затем минимизирует расходы. `'cost'` минимизирует средние расходы, затем максимизирует полноту. При дальнейшем равенстве предпочтительны меньший FPR и более высокий порог. |
+| `fp_cost` | `float \| vector` | `0.0` | Дополнительная цена ложной тревоги. Одно неотрицательное конечное число или вектор по строкам. |
+| `fn_cost` | `float \| vector` | `1.0` | Потеря при пропуске положительного события. Одно неотрицательное конечное число или вектор по строкам. |
+| `review_cost` | `float \| vector` | `0.0` | Цена каждой проверки, включая верную. Одно неотрицательное конечное число или вектор по строкам. |
+| `sample_weight` | `vector \| None` | `None` | Неотрицательные конечные веса с положительной суммой применяются и к расходам, и к частотам ошибок. При None все веса равны единице. У всех Series должны совпадать индексы. |
+
+### Результат
+
+`pandas.DataFrame` — Поля `decision_cost` и флаг `feasible`. При `status='ok'` оба ограничения выполнены. При `'infeasible'` возвращается порог с максимальной полнотой под лимитом FPR для диагностики. При `'insufficient'` один класс отсутствует или имеет нулевой вес, порог равен NaN.
+
+### Условия применения
+
+Оценки на подборе зависят от просмотренных данных. Проверьте `feasible` и затем оцените решение на независимом периоде через `decision_cost`. В примере максимум полноты даёт порог 0.60, минимум расходов достигается при 0.95. Ограничения на будущих данных могут нарушаться.
+
+### Пример
+
+```python
+import mifsift as ms
+
+prices = dict(fn_cost=[100, 0, 5, 5, 0, 0, 0], review_cost=2, fp_cost=15)
+for goal in ("recall", "cost"):
+    result = ms.optimize_cutoff([1, 0, 1, 1, 0, 0, 0],
+        [.95, .80, .80, .60, .50, .40, .30],
+        max_fpr=.25, min_recall=1/3, objective=goal, **prices)
+    print(goal, result[["feasible", "threshold", "recall", "total_cost"]])
+```
+
+### См. также
+
+[Стоимость ошибок и выбор порога](../COSTS.md)
+
+[decision_cost](#decision_cost) · [OperatingPolicy](#OperatingPolicy) · [calibrate_cutoff](#calibrate_cutoff) · [diagnose_drift](#diagnose_drift)
+
+<a id="diagnose_drift"></a>
+
+## diagnose_drift
+
+[К оглавлению](#contents)
+
+**Диагностика нарушения лимита FPR или цели полноты**
+
+Сопоставляет фиксированный порог, обновление по доступным отрицательным исходам и наилучшую достижимую полноту при заданном FPR. Для каждого блока учитываются только исходы, известные строго до его конца.
+
+```python
+mifsift.diagnose_drift(y, score, threshold, *, max_fpr, min_recall, time,
+    available_at, cutoffs, audit_at, window=10000, min_negatives=1,
+    confidence_level=0.95, min_audit_negatives=100, min_positives=20,
+    min_coverage=0.9, patience=2)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `y` | `vector` | обязательный | Метки 0 и 1 для строк с известным исходом. Метка 0 означает отрицательный пример. |
+| `score` | `vector` | обязательный | Конечные скоры одной замороженной модели на тех же строках. Больший скор означает больший риск. |
+| `threshold` | `float` | обязательный | Замороженный порог. Срабатывание при score ≥ threshold. |
+| `max_fpr` | `float` | обязательный | Наибольшая допустимая доля ложных срабатываний среди отрицательных объектов, от 0 до 1 включительно. |
+| `min_recall` | `float` | обязательный | Минимальная доля обнаруженных положительных событий, от 0 до 1 включительно. |
+| `time` | `vector` | обязательный | Время события каждой строки, включая исходную калибровку. |
+| `available_at` | `vector` | обязательный | Время получения каждой метки. Для обновления нужны исходы, известные строго до начала блока, для оценки строго до конца. NaT исключает исход. Указывайте даты в едином режиме часовых поясов. |
+| `cutoffs` | `sequence[datetime]` | обязательный | Непустое строго возрастающее расписание. Решение действует с текущей даты включительно до следующей исключительно. |
+| `audit_at` | `datetime` | обязательный | Обязательная правая невключительная граница последнего блока, строго позже его начала. Для предыдущих блоков используются следующие отсечки. |
+| `window` | `int \| str \| pandas.Timedelta \| None` | `10000` | Последние N зрелых отрицательных примеров по времени события со всеми совпадениями на границе, длительность до отсечки либо вся история при None. |
+| `min_negatives` | `int` | `1` | Положительный минимум размера калибровки. При заданной надёжности действует также статистический минимум. |
+| `confidence_level` | `float \| None` | `0.95` | Надёжность одной калибровки от 0 до 1 без границ. При None используется эмпирическое правило. |
+| `min_audit_negatives` | `int` | `100` | Минимум зрелых отрицательных исходов в блоке для вывода, от 1. |
+| `min_positives` | `int` | `20` | Минимум зрелых положительных исходов в блоке для вывода, от 1. |
+| `min_coverage` | `float` | `0.9` | Минимальная доля известных к концу блока исходов среди всех его событий, от 0 до 1. |
+| `patience` | `int` | `2` | Сколько блоков подряд с одним типом нарушения нужно для рекомендации, от 1. |
+
+### Результат
+
+`pandas.DataFrame` — Строка на блок `[cutoff, decision_at)`. Сравните `fixed_fpr` и `fixed_recall` с `adaptive_fpr` и `adaptive_recall`. `coverage` показывает долю известных меток, `excluded` считает остальные. `best_recall` рассчитана с использованием исходов самого блока. `signal` описывает нарушение, `streak` и `adaptive_successes` считают серии, `action` предлагает следующий шаг.
+
+### Условия применения
+
+При нехватке зрелых исходов `insufficient` сбрасывает серии. Если обе цели соблюдены, действие `keep`. До повторения нарушения действует `watch`. Когда цели достижимы, `review_threshold` предлагает проверить порог, а `recalibrate` указывает на серию успехов скользящего правила. При устойчивом дефиците достижимой полноты `review_model` предлагает проверить данные, цели и модель. Сигналы эвристические. Функция оставляет порог и модель без изменений.
+
+### Пример
+
+```python
+import numpy as np
+import pandas as pd
+import mifsift as ms
+
+days = pd.date_range("2026-01-01", periods=8, freq="D", tz="UTC")
+at = days[:-1].repeat(1100)
+labels = np.tile(np.repeat([0, 1], [1000, 100]), 7)
+scores = labels.astype(float) + 2.0 * (at >= days[2])
+scores[at >= days[5]] = 2.0
+report = ms.diagnose_drift(labels, scores, .5,
+    time=at, available_at=at + pd.Timedelta("6h"),
+    cutoffs=days[1:-1], audit_at=days[-1], window="1D",
+    max_fpr=.01, min_recall=.75, patience=2)
+print(report[["decision_at", "coverage", "best_recall", "action"]])
+assert report.action.iloc[-1] == 'review_model'
+```
+
+### См. также
+
+[Диагностика дрейфа](../MONITOR.md) · [Обновление порога](../ADAPTIVE.md)
+
+[adaptive_cutoff](#adaptive_cutoff) · [low_fpr](#low_fpr) · [audit_cutoff](#audit_cutoff) · [decision_cost](#decision_cost)
+
 <a id="adaptive_cutoff"></a>
 
 ## adaptive_cutoff
@@ -1376,7 +1563,9 @@ print(report[["cutoff", "status", "threshold", "fpr", "recall"]])
 
 ### См. также
 
-[calibrate_cutoff](#calibrate_cutoff) · [audit_cutoff](#audit_cutoff) · [low_fpr](#low_fpr)
+[Диагностика дрейфа](../MONITOR.md) · [Обновление порога](../ADAPTIVE.md)
+
+[diagnose_drift](#diagnose_drift) · [calibrate_cutoff](#calibrate_cutoff) · [audit_cutoff](#audit_cutoff) · [low_fpr](#low_fpr)
 
 <a id="calibrate_cutoff"></a>
 
@@ -1526,7 +1715,9 @@ print(ms.audit_cutoff(y, p, t, blocks=[1,1,1,2,2], limit=.25,
 
 ### См. также
 
-[low_fpr](#low_fpr) · [calibrate_cutoff](#calibrate_cutoff)
+[Диагностика дрейфа](../MONITOR.md) · [Обновление порога](../ADAPTIVE.md)
+
+[low_fpr](#low_fpr) · [calibrate_cutoff](#calibrate_cutoff) · [decision_cost](#decision_cost) · [diagnose_drift](#diagnose_drift)
 
 <a id="audit_contributions"></a>
 
@@ -2248,6 +2439,73 @@ print(gen.fit(train, y).selected_features_)
 
 [FeatureGenerator](#FeatureGenerator) · [generate_features](#generate_features)
 
+<a id="OperatingPolicy"></a>
+
+## OperatingPolicy
+
+[К оглавлению](#contents)
+
+**Выбор набора для заданных FPR, полноты и расходов**
+
+Добавляет к автоматическому отбору сравнение исходной рекомендации, отдельных признаков и финалистов поиска по AP. Поддерживается бинарная цель. Положительным считается второй из двух отсортированных классов.
+
+```python
+mifsift.OperatingPolicy(max_fpr, min_recall=0.0, objective='recall', fp_cost=0.0,
+    fn_cost=1.0, review_cost=0.0, max_candidates=8, protect_ap=True)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `max_fpr` | `float` | обязательный | Верхняя граница доли ложных срабатываний среди отрицательных объектов, от 0 до 1 включительно. |
+| `min_recall` | `float` | `0.0` | Нижняя граница доли обнаруженных положительных событий, от 0 до 1 включительно. |
+| `objective` | `str` | `'recall'` | `'recall'` отдаёт приоритет максимальной полноте, затем минимальным расходам. `'cost'` ставит на первое место минимальные средние расходы, затем полноту. |
+| `fp_cost` | `float \| str` | `0.0` | Дополнительная цена ложной тревоги. Неотрицательное конечное число или имя столбца цен. |
+| `fn_cost` | `float \| str` | `1.0` | Потеря при пропуске события. Неотрицательное конечное число или имя столбца цен. |
+| `review_cost` | `float \| str` | `0.0` | Цена проверки для каждого срабатывания. Неотрицательное конечное число или имя столбца цен. |
+| `max_candidates` | `int` | `8` | Лимит сравниваемых наборов до очистки избыточности, от 1 до 64. В лимит входит исходная рекомендация. После устранения повторов и проверки памяти строк в отчёте может быть меньше. |
+| `protect_ap` | `bool` | `True` | Если исходный набор и замена проходят оба ограничения, по умолчанию действует защита ранжирования. При отсутствии роста полноты и доли пойманной суммы замена отклоняется, если AP на сравнении упала больше чем на одну парную блочную ошибку либо упала и ошибка недоступна. Это эвристика, имеющая приоритет даже перед экономией. False оставляет чистое сравнение по цели. |
+
+### Результат
+
+`OperatingPolicy` — Неизменяемые настройки для `auto_select(..., policy=...)` и `AutoSelector(policy=...)`. Столбцы цен исключаются из исходных кандидатов. Если сумма известна на момент прогноза и нужна как признак, передайте её отдельную копию для расчёта потерь.
+
+### Два блока подбора
+
+На ранней части периода подбора `optimize_cutoff` проверяет для каждого набора до трёх лимитов FPR. Сначала используется заданный лимит, затем его половина и ноль. На следующей части `decision_cost` проверяет полученные пороги при исходных целях. Оба блока участвуют в выборе. Для окончательной проверки остаётся отдельный период аудита. При задержках разметки укажите `schema['label_available_at']` вместе со временем событий или передайте `split`.
+
+### Как читать турнир
+
+В `operating_trials_` одна строка на проверенный набор. `calibration_limit` показывает выбранный лимит, `calibration_fpr` и `calibration_recall` относятся к ранней части. `fpr`, `recall`, `monetary_recall` и `mean_cost` измерены на следующей части. `feasible` требует выполнения обеих границ на обеих частях. По умолчанию `protect_ap=True` исключает из сравнения замены с `protected=True` по правилу защиты ранжирования. `validation_ap` измерена на второй части подбора. Среди оставшихся допустимых наборов побеждает лучший по `objective`. При равенстве двух критериев выигрывают меньший FPR, затем меньший набор. Если ни один вариант не подходит, `winner` указывает исходное предложение по AP без подтверждения. При нехватке данных для сравнения таблица пуста. В `attrs` смотрите размеры блоков, число исключённых строк `purged` и `status`.
+
+### Ограничения FPR, полноты и стоимости
+
+При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение обеих границ на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.
+
+### Пример
+
+Используется [таблица из примера](#sequence_data).
+
+```python
+policy = ms.OperatingPolicy(max_fpr=.10, min_recall=.20, objective="cost",
+    fn_cost="loss", fp_cost=2, review_cost=.5, max_candidates=4)
+data = events.assign(loss=events.amount.clip(lower=5))
+result = ms.auto_select(data, "fraud", effort="light", policy=policy)
+print(result.operating_trials_[["source", "calibration_limit", "fpr", "recall", "feasible", "winner"]])
+print(result.operating_threshold_)
+print(result.operating_audit_)
+print(result.conclusion_)
+```
+
+### См. также
+
+[Стоимость ошибок и выбор порога](../COSTS.md)
+
+[Руководство по автоматическому отбору](../AUTO.md)
+
+[auto_select](#auto_select) · [AutoSelector](#AutoSelector) · [optimize_cutoff](#optimize_cutoff) · [decision_cost](#decision_cost) · [diagnose_drift](#diagnose_drift) · [as_of_split](#as_of_split)
+
 <a id="auto_select"></a>
 
 ## auto_select
@@ -2256,12 +2514,12 @@ print(gen.fit(train, y).selected_features_)
 
 **Автоматический отбор**
 
-Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках.
+Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках. Аргумент `policy` добавляет отбор по ограничениям на ошибки и стоимости решений.
 
 ```python
 mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
     generation='auto', on_unconfirmed='warn', review='auto', split=None,
-    builders=None, family_tournament='auto')
+    builders=None, family_tournament='auto', policy=None)
 ```
 
 ### Параметры
@@ -2279,10 +2537,15 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
 | `split` | `AsOfSplit \| None` | `None` | Явный план для входной таблицы в пределах бюджета памяти. Без него работает автоматическая выборка. |
 | `builders` | `sequence \| None` | `None` | Целевые метки недоступны генераторам TemporalFeatures и EmbeddingFeatures. Для исходных столбцов задайте schema['features']. Используйте fit_transform для обучающей истории. |
 | `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. В heavy при малом числе примеров проверяется устойчивость замены к исключению блоков. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
+| `policy` | `OperatingPolicy \| None` | `None` | При None остаётся обычный отбор по AP. Для бинарной цели `OperatingPolicy` дополнительно сравнивает наборы по полноте или стоимости при заданных ограничениях FPR и полноты. Передайте цены числами или именами служебных колонок. |
 
 ### Результат
 
 `AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `family_tournament_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
+
+### Ограничения FPR, полноты и стоимости
+
+При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение обеих границ на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.
 
 ### Устойчивость и вклад
 
@@ -2331,7 +2594,7 @@ print(result.audit_)
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[AutoSelector](#AutoSelector) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+[AutoSelector](#AutoSelector) · [OperatingPolicy](#OperatingPolicy) · [optimize_cutoff](#optimize_cutoff) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
 
 <a id="AutoSelector"></a>
 
@@ -2341,12 +2604,12 @@ print(result.audit_)
 
 **Автоматический отбор в Pipeline**
 
-Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках.
+Автоматически определяет доступные источники и сравнивает наборы по Average Precision на более поздних строках. Аргумент `policy` добавляет отбор по ограничениям на ошибки и стоимости решений.
 
 ```python
 mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
     generation='auto', on_unconfirmed='warn', review='auto', split=None,
-    builders=None, family_tournament='auto')
+    builders=None, family_tournament='auto', policy=None)
 ```
 
 ### Параметры
@@ -2362,10 +2625,15 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
 | `split` | `AsOfSplit \| None` | `None` | Явный план для входной таблицы в пределах бюджета памяти. Без него работает автоматическая выборка. |
 | `builders` | `sequence \| None` | `None` | Целевые метки недоступны генераторам TemporalFeatures и EmbeddingFeatures. Для исходных столбцов задайте schema['features']. Используйте fit_transform для обучающей истории. |
 | `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. В heavy при малом числе примеров проверяется устойчивость замены к исключению блоков. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
+| `policy` | `OperatingPolicy \| None` | `None` | При None остаётся обычный отбор по AP. Для бинарной цели `OperatingPolicy` дополнительно сравнивает наборы по полноте или стоимости при заданных ограничениях FPR и полноты. Передайте цены числами или именами служебных колонок. |
 
 ### Результат
 
 `AutoSelector` — Обученный трансформер с полями `schema_`, `sample_`, `generation_plan_`, `family_tournament_`, `funnel_`, `generated_cleaning_`, `report_`, `audit_`, `selected_features_` и `required_features_`.
+
+### Ограничения FPR, полноты и стоимости
+
+При заданном `policy` смотрите `operating_trials_` для сравнения наборов и `operating_audit_` для проверки победителя на последнем периоде. `tuning_feasible` показывает соблюдение обеих границ на подборе, `feasible` относится к аудиту. Для итогового решения проверьте также `audit_` и `confirmed_features_`. Порог `operating_threshold_` относится к внутренней модели. После обучения своей модели заново откалибруйте порог на её скорах.
 
 ### Устойчивость и вклад
 
@@ -2396,10 +2664,11 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
 Используется [таблица из примера](#sequence_data).
 
 ```python
+policy = ms.OperatingPolicy(max_fpr=.10, min_recall=.20)
+fs = ms.AutoSelector(effort="light", policy=policy)
 X = events.drop(columns="fraud")
-y = events["fraud"]
-fs = ms.AutoSelector(effort="light")
-fs.fit(X.iloc[:1600], y.iloc[:1600])
+fs.fit(X.iloc[:1600], events.fraud.iloc[:1600])
+print(fs.operating_audit_)
 print(fs.transform(X.iloc[1600:]).head())
 ```
 
@@ -2407,7 +2676,7 @@ print(fs.transform(X.iloc[1600:]).head())
 
 [Руководство по автоматическому отбору](../AUTO.md)
 
-[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status) · [auto_select](#auto_select) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
+[AutoSelector.fit](#AutoSelector.fit) · [AutoSelector.fit_transform](#AutoSelector.fit_transform) · [AutoSelector.transform](#AutoSelector.transform) · [AutoSelector.transform_batches](#AutoSelector.transform_batches) · [AutoSelector.to_html](#AutoSelector.to_html) · [AutoSelector.set_params](#AutoSelector.set_params) · [AutoSelector.get_params](#AutoSelector.get_params) · [AutoSelector.get_feature_names_out](#AutoSelector.get_feature_names_out) · [AutoSelector.get_metadata_routing](#AutoSelector.get_metadata_routing) · [AutoSelector.set_transform_request](#AutoSelector.set_transform_request) · [AutoSelector.set_output](#AutoSelector.set_output) · [AutoSelector.checkpoint_status](#AutoSelector.checkpoint_status) · [auto_select](#auto_select) · [OperatingPolicy](#OperatingPolicy) · [optimize_cutoff](#optimize_cutoff) · [clean_features](#clean_features) · [FeatureGenerator](#FeatureGenerator) · [prune_redundancy](#prune_redundancy) · [Потоковая обработка](#streaming) · [quick_select](#quick_select) · [recommend](#recommend) · [discover_rules](#discover_rules) · [discover_sequences](#discover_sequences) · [discover_states](#discover_states) · [discover_graphs](#discover_graphs)
 
 <a id="AutoSelector.fit"></a>
 

@@ -16,6 +16,10 @@ _DECISIONS = {
 }
 _REASONS_AUTO = {
     **_REASONS,
+    "policy_removed": "Вне набора, выбранного по ограничениям",
+    "operating_insufficient": "Для проверки порога не хватило данных с обоими классами.",
+    "operating_infeasible": "Ни один набор не выполнил ограничения на подборе. Сохранён исходный набор по AP.",
+    "operating_drift": "На контроле фиксированный порог нарушил ограничения.",
     "family_removed": "Семейство не прошло сравнение",
     "prefer_simpler": "Выигрыш не оправдал дополнительное семейство или поля",
     "compact_incumbent": "Сохранён более узкий набор с лучшими AP и критерием",
@@ -134,7 +138,7 @@ def _value(x, key=""):
     if isinstance(x, (bool, np.bool_)):
         return "Да" if x else "Нет"
     if isinstance(x, (float, np.floating)):
-        if key == "vif" and np.isposinf(x):
+        if key in ("vif", "threshold") and np.isposinf(x):
             return "∞"
         return f"{x:.5g}" if np.isfinite(x) else "—"
     if key == "reason":
@@ -231,6 +235,43 @@ def _summary(s, a, metric):
         label = "Первичный турнир" if a.tuning_valid else "Предложение"
         parts.append(f'<p class="sub">{label} · {_text(row.stage)} / {_text(row.method)}</p>')
     parts.append(_selection(s))
+    if hasattr(s, "operating_trials_"):
+        policy = s.policy
+        goal = "Минимум расходов" if policy.objective == "cost" else "Максимум полноты"
+        counts = s.operating_trials_.attrs
+        parts.append(f"""</article><article><h2>Рабочий порог · {goal}</h2>
+        <p>FPR ≤ {policy.max_fpr:.4%} · recall ≥ {policy.min_recall:.4%}</p>
+        <p>Калибровка {counts["calibration_rows"]} · Сравнение {counts["validation_rows"]}
+        · Исключено из калибровки {counts["purged"]}</p>""")
+        rates = dict(
+            threshold="Порог",
+            fpr="FPR",
+            recall="Recall",
+            monetary_recall="Доля суммы",
+            mean_cost="Расход на строку",
+            feasible="Условия выполнены",
+        )
+        parts.append(
+            _grid(
+                s.operating_trials_,
+                dict(
+                    features="Набор",
+                    calibration_fpr="FPR калибровки",
+                    calibration_recall="Recall калибровки",
+                    **rates,
+                    validation_ap="AP на сравнении",
+                    protected="Замена отклонена по AP",
+                    winner="Выбран",
+                ),
+                highlight="winner",
+            )
+        )
+        parts.append("<h3>Контроль с фиксированным порогом</h3>")
+        parts.append(
+            _grid(s.operating_audit_, dict(**rates, savings="Экономия к отсутствию сработок"))
+        )
+        parts.append("""<p class="small">Доли даны от 0 до 1. Ограничения проверяются на наблюдаемых данных.
+        Порог относится к модели отбора. После переобучения оцените новый порог отдельно.</p>""")
     parts.append(f"</article><article><h2>Контроль · {metric}</h2>")
     if np.isfinite(a.score):
         scale = min(1.0, max(0.001, float(a.baseline), float(a.score)) * 1.1)
@@ -357,6 +398,7 @@ def _comparison(s, metric):
                 "tournament": "Сравнение наборов",
                 "review": "Повторная проверка вклада",
                 "family_tournament": "Сравнение семейств",
+                "operating_policy": "Ограничения FPR и recall",
                 "redundancy": "Финальная проверка",
             }
         )

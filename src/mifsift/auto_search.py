@@ -602,22 +602,47 @@ class Tournament:
 
 
 def audit(
-    values, y, b, chosen, budget, time=None, *, weights=None, threads=2, on_unconfirmed="warn"
+    values,
+    y,
+    b,
+    chosen,
+    budget,
+    time=None,
+    *,
+    weights=None,
+    threads=2,
+    on_unconfirmed="warn",
+    contest=None,
 ):
     """Audit a single locked proposal. Uncertainty uses a delete-block jackknife."""
-    model = _Probe(values, y, b, len(y), budget, None if time is None else time[b:], weights)
+    start = b if contest is None else contest.a
+    clock = None if time is None else time[b:]
+    model = _Probe(
+        values, y, start, len(y), budget, None if time is None else time[start:], weights
+    )
+    audit_weights = None if weights is None else weights[b:]
+    replay = None
     metric = "ap" if len(np.unique(y[:b])) == 2 else "macro_ap"
     baseline = actual = se = margin = np.nan
     reason = "no_candidates" if not chosen else "insufficient_classes"
     confirmed = False
-    if chosen and model.valid:
+    if (
+        chosen
+        and contest is not None
+        and contest.prediction is not None
+        and len(np.unique(y[b:])) < 2
+    ):
+        with threadpool_limits(limits=threads):
+            replay = model.predict(chosen)
+    elif chosen and model.valid:
         with threadpool_limits(limits=threads):
             truth = y[b:]
-            ref = model.predict(())
-            p = model.predict(chosen)
-            baseline = _metric(truth, ref, model.eval_weight)
-            actual = _metric(truth, p, model.eval_weight)
-            se = _paired_error(truth, p, ref, model.time, model.eval_weight)
+            ref = model.predict(())[b - start :]
+            replay = model.predict(chosen)
+            p = replay[b - start :]
+            baseline = _metric(truth, ref, audit_weights)
+            actual = _metric(truth, p, audit_weights)
+            se = _paired_error(truth, p, ref, clock, audit_weights)
             reason = "insufficient_blocks"
             if np.isfinite(se):
                 margin = actual - baseline - 1.64 * se
@@ -629,6 +654,11 @@ def audit(
                     if actual <= baseline
                     else "unstable_gain"
                 )
+    if contest is not None:
+        failure = contest.audit(y[b:], replay)
+        if chosen and failure:
+            confirmed = False
+            reason = failure
     if not confirmed and on_unconfirmed == "raise":
         raise ValueError(f"Automatic proposal is unconfirmed ({reason}). Validate on new data.")
     if chosen and not confirmed:

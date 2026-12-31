@@ -207,7 +207,9 @@ def make_api(key, used):
         params,
         sections,
         (typ, description),
-        setup=history.DATA
+        setup=""
+        if key in {"decision_cost", "optimize_cutoff", "diagnose_drift"}
+        else history.DATA
         if key in history.API
         or key in generation.API
         or key in automatic.API
