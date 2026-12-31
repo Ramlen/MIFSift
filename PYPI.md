@@ -2,33 +2,23 @@
 
 MIFSift selects features for classification from tables, event logs and arrays of past observations. It combines mutual information with model comparisons to answer two questions. Which features carry useful information? Which ones improve a model on later data?
 
-The library includes 39 tabular selectors, feature generation from ordinary columns and event histories, and scikit-learn transformers. For rare binary events, the default model comparison uses Average Precision (AP). You can supply an existing model, out-of-sample scores or a Python scoring function.
+The library includes 44 tabular selectors, feature generation from ordinary columns and event histories, and scikit-learn transformers. For rare binary events, the default model comparison uses Average Precision (AP). You can supply an existing model, out-of-sample scores or a Python scoring function.
 
 **[Documentation](https://ramlen.github.io/MIFSift/)** · [API reference](https://ramlen.github.io/MIFSift/api/) · [Methods](https://ramlen.github.io/MIFSift/methods/) · [Examples and notebook](https://ramlen.github.io/MIFSift/examples/) · [Release notes](https://github.com/Ramlen/MIFSift/releases)
 
-## New in 0.10.10
+## New in 0.10.11
 
-- [OperatingPolicy](https://ramlen.github.io/MIFSift/guides/decisions/) lets `auto_select` and `AutoSelector` compare shortlisted sets under empirical FPR and recall constraints. Default AP selection is unchanged.
-- [Cost-aware decisions](https://ramlen.github.io/MIFSift/guides/costs/). Calibrate a tied-score threshold with `optimize_cutoff` and check it on subsequent outcomes with `decision_cost`. Price misses, false positives and reviews per observation.
-- [Drift monitoring](https://ramlen.github.io/MIFSift/guides/monitor/). Compare a frozen cutoff with a rolling alternative and the attainable recall on mature labels. See the [paired benchmarks](https://ramlen.github.io/MIFSift/guides/benchmark-01010/) for gains and failures under drift.
+- [ReductionSelector](https://ramlen.github.io/MIFSift/guides/reduction/) compares recursive elimination and predeclared sets with all allowed inputs on your own classifier. Set an AP loss tolerance and check the locked choice on a separate holdout.
+- [Selection](https://ramlen.github.io/MIFSift/methods/) adds `xi`, `cvm`, `balanced_js`, `iv` and `oof_bins`. [Streaming](https://ramlen.github.io/MIFSift/guides/streaming/) supports 17 methods, including six ordered scores on discrete codes or prefix-calibrated bins.
+- [Pair discovery](https://ramlen.github.io/MIFSift/guides/tabular/) checks interactions on two discovery blocks. [DecayFeatures](https://ramlen.github.io/MIFSift/guides/decay/) tracks delayed events on multiple time scales and can restore profiles and pending publications at a recorded stream position.
+- [AutoSelector](https://ramlen.github.io/MIFSift/guides/auto/) can screen expensive proposals and check for reversals. Existing calls still work. Retraining can change the selected set.
+- [OperatingPolicy](https://ramlen.github.io/MIFSift/guides/decisions/) adds feature costs, review limits, loss-weighted recall and period checks. [allocate_alerts](https://ramlen.github.io/MIFSift/guides/costs/) accepts external model scores.
+- [Validate inputs and export stateless feature plans](https://ramlen.github.io/MIFSift/guides/production/) as JSON. [Run the example](https://github.com/Ramlen/MIFSift/blob/main/examples/production.py) to fit a model, calibrate a cutoff and check the queue on later data.
+- [`compare_alerts`](https://ramlen.github.io/MIFSift/guides/production/) bounds changes in cost, recall, false positive rate and loss-weighted recall while some outcomes are still missing. The two fixed decisions share each case's eventual label.
 
-## Threshold updates and stability
+[Compare modes interactively](https://ramlen.github.io/MIFSift/gallery/results-01011/) or read the [paired results and limitations](https://ramlen.github.io/MIFSift/guides/benchmark-01011/) for quality, runtime and memory measurements.
 
-- [Adaptive thresholds](https://ramlen.github.io/MIFSift/guides/adaptive/) with `adaptive_cutoff`. Update a frozen model's decision threshold using only mature historical negatives. Replay a schedule and inspect both false positive rate and recall, including delayed outcomes. This is opt-in. A shifting score distribution can still breach a target FPR.
-- [Generator tournaments](https://ramlen.github.io/MIFSift/guides/families/) reuse fitted predictions and delete-block scores with bounded memory. In `heavy`, comparisons on sparse validation blocks now check the stability of switches between qualified proposals.
-- [Paired benchmarks against 0.10.8](https://ramlen.github.io/MIFSift/guides/benchmark-0109/) include timing, peak memory, AP and output width.
-
-## Feature selection and model audits
-
-- [Generator tournaments](https://ramlen.github.io/MIFSift/guides/families/) compare raw fields, generated families and combinations on the same chronological validation blocks. Inspect `family_tournament_` for paired gains and selection decisions. Set `family_tournament="report"` for diagnostics or `"off"` for the 0.10.7 selection policy.
-- [Information loss](https://ramlen.github.io/MIFSift/guides/certificate/) uses a logarithmic lower bound on the oracle Brier gap when you explicitly confirm independent audit conditions. Use `bound="hoeffding"` to reproduce the previous bound.
-- [Low-FPR calibration](https://ramlen.github.io/MIFSift/guides/fpr/) supports a confidence level under stationary independent negative scores. Track a frozen threshold on later blocks with `audit_cutoff`, including delayed labels. Distribution shift can invalidate the calibration guarantee.
-
-## Event data and feature reports
-
-- [Event time and embeddings](https://github.com/Ramlen/MIFSift/blob/main/docs/ADVANCED.md). Use `as_of_split` for shared chronological splits with label delays, `TemporalFeatures` for visible gaps, `VectorSpec` and `EmbeddingFeatures` for explicit vector spaces, and `HistoricalNeighbors` for frozen reference banks. The [example](https://github.com/Ramlen/MIFSift/blob/main/examples/time_audit.py) runs on synthetic data without downloads.
-- [Evidence and uncertainty](https://github.com/Ramlen/MIFSift/blob/main/docs/EVIDENCE.md). Specify class priors with `prior_information`, randomize whole events with `event_tests`, or evaluate an oracle Brier gap lower bound with `information_loss` under explicit sampling assumptions. Compare achievable low-FPR operating points with a separately calibrated and audited threshold.
-- [Interactive feature cards](https://github.com/Ramlen/MIFSift/blob/main/docs/REVIEW.md). Inspect class histograms, WoE and IV, blockwise MI, AP and PSI, dependencies and optional external contribution intervals. Run `python -m mifsift data.csv --target fraud --output report.html` on a local CSV. The automatic HTML report works with the base installation.
+The [worked notebook](https://ramlen.github.io/MIFSift/examples/production/) follows a delayed payment stream through selection, recovery from a checkpoint and a daily cap on reviews. It runs locally on simulated data.
 
 ## Install
 
@@ -144,7 +134,7 @@ print(scores[["method", "feature", "rank", "score", "selected"]])
 print(scores.attrs["mifsift"])
 ```
 
-MI and ANOVA share one scan. The initial calibration rows also contribute to the final statistics. For mRMR, supply a repeatable source and allow extra passes. [Streaming guide](https://ramlen.github.io/MIFSift/guides/streaming/).
+MI and ANOVA share one scan. Add `"binned_ap"` to estimate AP on ordered bins. It can differ from `raw_ap` on the original scores. See `ms.STREAM_METHODS` for all choices. The initial calibration rows also contribute to the final statistics. For mRMR, supply a repeatable source and allow extra passes. [Streaming guide](https://ramlen.github.io/MIFSift/guides/streaming/).
 
 For an automatic tournament, `auto_select(source, "fraud")` stages fixed-width NumPy columns on local disk. Variable-width and extension columns must fit in memory. Use `transform_batches` for incremental output and [local checkpoints](https://github.com/Ramlen/MIFSift/blob/main/docs/CHECKPOINTS.md) to resume a transform.
 
