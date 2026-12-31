@@ -152,8 +152,8 @@ def test_batch_stream_agree_for_new_effects():
         batch_size=61,
         **options,
     )
-    for result in [batch, stream]:
-        result.set_index(["method", "feature"], inplace=True)
+    batch = batch.set_index(["method", "feature"])
+    stream = stream.set_index(["method", "feature"])
     np.testing.assert_allclose(batch.score.sort_index(), stream.score.sort_index(), atol=1e-12)
 
 
