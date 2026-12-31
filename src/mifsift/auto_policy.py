@@ -10,7 +10,7 @@ from scipy.special import ndtri
 
 from .auto_schema import numeric
 from .auto_search import _metric, _paired_error
-from .pair_guide import guide
+from .pair_guide import discovery_halves, guide
 
 _SIGNAL = ["feature", "log_gain", "partner", "joint_gain", "extra_gain", "supported", "trend"]
 _CHECK = [
@@ -99,26 +99,13 @@ def _evidence(search, raw, clock, released, memory):
     empty = pd.DataFrame(columns=_SIGNAL)
     if not fields or len(y) < 80 or search.probe.train_weight is not None:
         return empty, "limited_support"
-    mid = len(y) // 2
-    first = np.arange(mid)
-    if clock is not None:
-        first = first[clock[:mid] < clock[mid]]
-        if released is not None:
-            first = first[
-                (released[first] != np.iinfo(np.int64).min) & (released[first] < clock[mid])
-            ]
     limit = min(65536, memory // 256)
+    first, later = discovery_halves(len(y), limit // 2, clock, released)
     if limit < 128 or not len(first):
         return empty, "limited_support"
 
-    def take(ix):
-        if len(ix) <= limit // 2:
-            return ix
-        return ix[np.linspace(0, len(ix) - 1, limit // 2, dtype=int)]
-
-    first = take(first)
     cut = len(first)
-    rows = np.r_[first, take(np.arange(mid, len(y)))]
+    rows = np.r_[first, later]
     k = int(y.max()) + 1
     labels = y[rows].astype(np.int32)
     count = np.bincount(labels[:cut], minlength=k)

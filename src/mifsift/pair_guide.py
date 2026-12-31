@@ -52,10 +52,51 @@ def _pair_scores(x, y, cut):
     return score, score - np.maximum.outer(single, single)
 
 
-def _thin(rows, n):
-    if len(rows) <= n:
-        return rows
-    return rows[np.linspace(0, len(rows) - 1, n, dtype=np.intp)]
+def _ranks(n, limit):
+    return np.linspace(0, n - 1, min(n, limit), dtype=np.intp)
+
+
+def discovery_halves(n, limit, clock=None, released=None, eligible=None):
+    """Two capped, ordered discovery samples. Filter maturity before thinning.
+
+    Clock and eligible positions are already sorted by the calling contract.
+    Index scratch space stays bounded even on a table with 100M+ rows.
+    """
+    size = n if eligible is None else len(eligible)
+    mid = size // 2
+    right = mid + _ranks(size - mid, limit)
+    later = right if eligible is None else eligible[right]
+    stop = mid
+    if clock is not None and mid:
+        split = mid if eligible is None else eligible[mid]
+        cutoff = clock[split]
+        stop = int(np.searchsorted(clock[:split], cutoff))
+        if eligible is not None:
+            stop = int(np.searchsorted(eligible[:mid], stop))
+    if clock is None or released is None or not stop:
+        idx = _ranks(stop, limit)
+        return (idx if eligible is None else eligible[idx]), later
+
+    def chunks():
+        for start in range(0, stop, 65536):
+            part = slice(start, min(stop, start + 65536))
+            times = released[part] if eligible is None else released[eligible[part]]
+            valid = np.flatnonzero((times != _NAT) & (times < cutoff))
+            yield start + valid if eligible is None else eligible[part][valid]
+
+    if stop <= 65536:
+        rows = next(chunks())
+        return rows[_ranks(len(rows), limit)], later
+    # Counts, then a second scan for only the required order statistics.
+    targets = _ranks(sum(len(chunk) for chunk in chunks()), limit)
+    first = np.empty_like(targets)
+    offset = done = 0
+    for chunk in chunks():
+        hi = int(np.searchsorted(targets, offset + len(chunk)))
+        first[done:hi] = chunk[targets[done:hi] - offset]
+        offset += len(chunk)
+        done = hi
+    return first, later
 
 
 def guide(values, names, y, effort, memory, *, eligible=None, clock=None, released=None, cats=()):
@@ -74,16 +115,7 @@ def guide(values, names, y, effort, memory, *, eligible=None, clock=None, releas
     if limit < 2:
         out.attrs["reason"] = "memory_budget"
         return out, {}
-    rows = np.arange(len(y)) if eligible is None else eligible
-    mid = len(rows) // 2
-    first = rows[:mid]
-    if clock is not None and len(first):
-        cutoff = clock[rows[mid]]
-        first = first[clock[first] < cutoff]
-        if released is not None:
-            first = first[(released[first] != _NAT) & (released[first] < cutoff)]
-    first = _thin(first, sample // 2)
-    later = _thin(rows[mid:], sample // 2)
+    first, later = discovery_halves(len(y), sample // 2, clock, released, eligible)
     cut = len(first)
     if min(len(later), cut) < 30:
         return out, {}
@@ -92,7 +124,7 @@ def guide(values, names, y, effort, memory, *, eligible=None, clock=None, releas
     rows = np.r_[first, later]
     # Spread a bounded scan over the full schema instead of taking only a prefix.
     names = list(names)
-    fields = [names[i] for i in _thin(np.arange(len(names)), limit)]
+    fields = [names[i] for i in _ranks(len(names), limit)]
     x = np.empty((len(rows), len(fields)), dtype=np.float32, order="F")
     splits = {}
     for c in fields:

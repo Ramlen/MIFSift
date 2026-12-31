@@ -139,3 +139,35 @@ def test_negative_control_no_replicated_pair():
     fit = ms.FeatureGenerator(top_k=2, pair_search="guided", effort="light").fit(x, y)
     assert fit.report_.attrs["prioritized_pairs"] == ()
     assert not fit.pair_report_.supported.any()
+
+
+@pytest.mark.parametrize("with_eligible", [True, False])
+@pytest.mark.parametrize("with_dates", [True, False])
+def test_bounded_discovery_indices_match_full_reference(with_eligible, with_dates):
+    from mifsift.pair_guide import discovery_halves
+
+    rng = np.random.default_rng(42)
+    n = 460037
+    t = np.arange(n) // 73
+    rel = t + rng.integers(1, n // 73, n)
+    rel[::5] = np.iinfo(np.int64).min
+    rows = np.flatnonzero(rel >= 0) if with_eligible else np.arange(n)
+    mid = len(rows) // 2
+    cutoff = t[rows[mid]]
+    first = rows[:mid]
+    first = first[t[first] < cutoff]
+    if with_dates:
+        first = first[(rel[first] >= 0) & (rel[first] < cutoff)]
+    a, b = discovery_halves(n, 500, t, rel if with_dates else None, rows if with_eligible else None)
+    for result, source in [(a, first), (b, rows[mid:])]:
+        np.testing.assert_array_equal(
+            result, source[np.linspace(0, len(source) - 1, 500, dtype=int)]
+        )
+
+
+def test_discovery_works_on_virtual_billion_rows_without_materializing():
+    from mifsift.pair_guide import discovery_halves
+
+    early, late = discovery_halves(1_000_000_000, 256)
+    assert len(early) == len(late) == 256
+    assert (early[0], early[-1], late[0], late[-1]) == (0, 499999999, 500000000, 999999999)
