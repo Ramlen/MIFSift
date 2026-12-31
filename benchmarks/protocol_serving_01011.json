@@ -1,0 +1,64 @@
+{
+  "edition": "0.10.11",
+  "exposure": "Operational rehearsal of the existing Handbook-inspired simulator, an exposed synthetic family. The standard regression uses customer % 10 == 0. Here the cohorts are 3, 6, 9. They share the calendar, terminal effects and simulator, and are not independent replications. No tuning on their outcomes.",
+  "generator": "discovery_data.simulate() exactly as in the repository. No input files or network required. Complete per-customer histories.",
+  "cohorts": [
+    3,
+    6,
+    9
+  ],
+  "delay_seed": 114101,
+  "amount_delays_hours": [
+    0,
+    1,
+    24
+  ],
+  "probabilities": [
+    0.97,
+    0.02,
+    0.01
+  ],
+  "label_delay_days": 7,
+  "screen_end": 60,
+  "tune_end": 80,
+  "fit_end": 100,
+  "calibration_end": 127,
+  "end_days": 183,
+  "timing": "All day indices are zero-based UTC from 2018-04-01. Training labels are visible strictly before day 100, calibration labels strictly before day 127. Within AutoSelector use as_of_split with cuts at 60 and 80 days and audit_end day 100. At serving, consume only actual unprocessed operations. Prior values enter state strictly after their decision and their publication times. Current amount masked before publication. No historical targets.",
+  "profiles": {
+    "half_lives": [
+      "6h",
+      "7d",
+      "28d"
+    ],
+    "statistics": [
+      "mass",
+      "mean",
+      "std",
+      "ratio",
+      "zscore"
+    ]
+  },
+  "predictors": [
+    "amount",
+    "hour",
+    "weekend"
+  ],
+  "arms": [
+    "all_raw",
+    "light_raw",
+    "all_history",
+    "light_history"
+  ],
+  "procedure": "Two tables, one with the three contemporaneous predictors, one additionally with 15 per-customer DecayFeatures. Use all supplied fields or ms.auto_select(effort='light',generation='off',schema={'mode':'table'}) on each table. Include preliminary proposals in shadow mode. Verify full vs batched feature and score equality, JSON plan round trip and a state restart at a tied time in the final period. Never pass labels into replay.",
+  "model": {
+    "max_iter": 80,
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 40,
+    "learning_rate": 0.1,
+    "random_state": 42,
+    "early_stopping": false
+  },
+  "classifier": "sklearn HistGradientBoostingClassifier trained once on mature training labels. On mature calibration only maximize recall at 1% FPR and at most 2% alerts via optimize_cutoff. Evaluate fixed cutoff and a daily completed queue capped at 2% with ordinal tie-breaker.",
+  "audit": "External AP, alert share, FPR, recall and fraction of recovered positive amount, days over 1% FPR and over 2% capacity. For each cohort compare AP with and without history using paired resampling of the same eight calendar weeks, 1999 draws. Illustrative variability only, no independence assumed between weeks or cohorts."
+}
