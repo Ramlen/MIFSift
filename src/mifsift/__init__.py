@@ -26,6 +26,7 @@ from .prior import prior_information
 from .pruning import dependence_report, prune_redundancy
 from .quick import quick_select
 from .recommend import Recommendation, recommend
+from .reduction import ReductionSelector, reduction_path
 from .resources import resource_info
 from .rules import RuleSelector, discover_rules
 from .selector import MIFSiftSelector
@@ -56,6 +57,7 @@ __all__ = [
     "OperatingPolicy",
     "PatternSelector",
     "Recommendation",
+    "ReductionSelector",
     "RuleSelector",
     "SequenceSelector",
     "StateSelector",
@@ -89,6 +91,7 @@ __all__ = [
     "prune_redundancy",
     "quick_select",
     "recommend",
+    "reduction_path",
     "resource_info",
     "select",
     "select_sequences",

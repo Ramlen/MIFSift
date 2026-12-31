@@ -312,6 +312,7 @@ def _outputs(op, prefix=""):
 
 def export_plan(op, path):
     from . import __version__
+    from .reduction import ReductionSelector
     from .selector import MIFSiftSelector
 
     if getattr(op, "builders_", None):
@@ -319,7 +320,7 @@ def export_plan(op, path):
     if not hasattr(op, "_input_profile_"):
         raise ValueError("Refit to capture input types before exporting")
     raw = getattr(op, "_raw_", getattr(op, "_original_", ()))
-    mask = isinstance(op, MIFSiftSelector)
+    mask = isinstance(op, (MIFSiftSelector, ReductionSelector))
     if mask:
         raw = op.required_features_
     nodes = {c: _Node(c, "raw", (c,), None) for c in raw}

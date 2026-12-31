@@ -22,7 +22,7 @@ class OperatingPolicy:
     """Optional binary AutoSelector objective with empirical operating constraints.
 
     A string cost denotes a metadata column excluded from feature discovery.
-    Rates refer to the second of the sorted training classes. The proxy cutoff
+    Rates refer to AutoSelector.positive_label_ (default last sorted class). The proxy cutoff
     belongs to its frozen discovery model. Calibrate a downstream model afresh.
     """
 
