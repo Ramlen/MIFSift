@@ -113,9 +113,52 @@ def _values(state, now, scale, current, metrics):
     return result
 
 
+class _Changes:
+    """Only materialize entities updated by a single request."""
+
+    def __init__(self, base):
+        self.base = base
+        self.changes = {}
+        self.size = len(base)
+
+    def get(self, key):
+        current = self.changes.get(key)
+        return self.base.get(key) if current is None else current
+
+    def __setitem__(self, key, value):
+        if key not in self.changes and key not in self.base:
+            self.size += 1
+        self.changes[key] = value
+
+    def __len__(self):
+        return self.size
+
+
+def _due(pending, last):
+    """Extract the strict prefix without copying the heap of future releases.
+
+    A heap node at or beyond the last decision prunes its entire subtree.
+    For a large drain, copying the list avoids paying for a second heap pass.
+    """
+    if len(pending) <= 128:
+        return pending.copy(), None
+    work = [0]
+    due = []
+    while work:
+        i = work.pop()
+        if i >= len(pending) or pending[i][0] >= last:
+            continue
+        due.append(pending[i])
+        if len(due) > len(pending) // 4:
+            return pending.copy(), None
+        work.extend((2 * i + 1, 2 * i + 2))
+    heapq.heapify(due)
+    return due, len(due)
+
+
 @dataclass
 class _Bank:
-    profiles: dict = field(default_factory=dict)
+    profiles: dict | _Changes = field(default_factory=dict)
     pending: list = field(default_factory=list)
     cursor: int | None = None
     serial: int = 0
@@ -143,13 +186,43 @@ class _Bank:
             self.profiles[key] = tuple(profile)
 
 
+class _Batch(_Bank):
+    """Single-writer transaction. Inactive entities and future releases stay shared."""
+
+    def __init__(self, base):
+        super().__init__(_Changes(base.profiles), [], base.cursor, base.serial, base.aware)
+        self.base = base
+        self.waiting = len(base.pending)
+        self.drained = None
+
+    def prepare(self, last):
+        self.pending, self.drained = _due(self.base.pending, last)
+        self.waiting = 0 if self.drained is None else len(self.base.pending) - self.drained
+
+    def commit(self):
+        # The batch was validated and its output materialized. Each entry
+        # extracted by _due was consumed before the last decision. Only the
+        # new events still waiting for a later decision are left to merge.
+        parent = self.base
+        if self.drained is not None:
+            for _ in range(self.drained):
+                heapq.heappop(parent.pending)
+            for item in self.pending:
+                heapq.heappush(parent.pending, item)
+        else:
+            parent.pending = self.pending
+        parent.profiles.update(self.profiles.changes)
+        parent.cursor, parent.serial, parent.aware = self.cursor, self.serial, self.aware
+        return parent
+
+
 class DecayFeatures(TransformerMixin, BaseEstimator):
     """Strictly past, exponentially weighted activity in physical time.
 
     Each row describes a new immutable event, not a revision. One or several
     entity keys (e.g. client and channel) define a group. Use fit_transform on
     training data and transform_batches for a chronological stream. Only
-    partial_fit or fit_batches updates stored history. NaT availability means
+    partial_fit and partial_fit_transform extend fitted history. NaT availability means
     never visible. Target labels are ignored.
     """
 
@@ -241,6 +314,9 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
         available = t if available is None else available
         if any(X[c].isna().any() for c in self._keys):
             raise ValueError("Missing entity")
+        for c in self._keys:
+            if X[c].dtype.kind == "O" and not all(pd.api.types.is_hashable(k) for k in X[c].array):
+                raise ValueError("Expected hashable entity keys")
         if len(self._keys) == 1:
             keys = X[self._keys[0]].to_numpy()
         else:
@@ -265,9 +341,13 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
             80 + len(self._keys) * 48 + len(self._cols) * 8 + (8 * width if emit else 0)
         )
 
+        waiting = state.waiting if isinstance(state, _Batch) else 0
+
         def check():
             if (
-                buffers + len(state.profiles) * cell_cost + len(state.pending) * pending_cost
+                buffers
+                + len(state.profiles) * cell_cost
+                + (waiting + len(state.pending)) * pending_cost
                 > budget
             ):
                 raise MemoryError(
@@ -279,6 +359,9 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
         order = (
             range(len(X)) if np.all(clock[1:] >= clock[:-1]) else np.argsort(clock, kind="stable")
         )
+        if isinstance(state, _Batch):
+            state.prepare(int(clock[order[-1]]) if len(order) else _NAT)
+            waiting = state.waiting
         if emit:
             out = np.empty((len(X), width), dtype=float)
         for i in order:
@@ -318,6 +401,8 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
         self.state_summary_ = dict(
             entities=len(state.profiles), pending=len(state.pending), clock_ns=state.cursor
         )
+        if hasattr(self, "report_"):
+            return
         self.report_ = pd.DataFrame(
             [
                 dict(
@@ -348,18 +433,32 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
     def _signature(self):
         return tuple((key, repr(val)) for key, val in self.get_params(deep=False).items())
 
-    def _continue(self):
+    def _base(self):
         check_is_fitted(self, "_state_")
         if self._signature() != self._parameters_:
             raise ValueError("Parameters changed. Refit before using decay history")
-        return self._state_.fork()
+        return self._state_
+
+    def _batch(self, X, *, emit, update):
+        if not hasattr(self, "_state_") and update:
+            return self.fit_transform(X) if emit else self.fit(X)
+        state = _Batch(self._base())
+        result = self._run(X, state, emit)
+        if update:
+            self._save(state.commit())
+        return result if emit else self
 
     def partial_fit(self, X, y=None):
-        """Atomically extend the frozen bank. A rejected batch leaves the old bank intact."""
-        state = self._continue() if hasattr(self, "_state_") else self._start()
-        self._run(X, state, False)
-        self._save(state)
-        return self
+        """Extend history with new events. Use one writer per estimator."""
+        return self._batch(X, emit=False, update=True)
+
+    def partial_fit_transform(self, X, y=None):
+        """Return as-of features, then extend the bank exactly once for this batch.
+
+        Starts empty if unfitted. Input and ordering errors leave prior state
+        untouched. Serialize writes and do not replay acknowledged events.
+        """
+        return self._batch(X, emit=True, update=True)
 
     def fit_transform(self, X, y=None):
         state = self._start()
@@ -369,12 +468,12 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
 
     def transform_batches(self, X):
         """Continue a private stream without changing the estimator."""
-        state = self._continue()
+        state = self._base().fork()
         for frame in [X] if isinstance(X, pd.DataFrame) else X:
             yield self._run(frame, state, True)
 
     def transform(self, X):
-        return next(self.transform_batches([X]))
+        return self._batch(X, emit=True, update=False)
 
     def get_feature_names_out(self, input_features=None):
         check_is_fitted(self, "_state_")

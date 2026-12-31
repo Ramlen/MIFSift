@@ -150,7 +150,9 @@ def worker_count(info, cells, *, training_rows=None):
     if training_rows is not None:
         # A probe sees a narrow subset, even when the input table is very wide.
         # Small tree fits spend more time on scheduling than on histogram work.
-        useful = 1 if training_rows < 16384 else min(6, max(useful, 1 + training_rows // 10000))
+        # Narrow, short batches rarely amortize parallel histogram builds.
+        single = training_rows < 16384 or (training_rows < 24576 and cells < 524288)
+        useful = 1 if single else min(6, max(useful, 1 + training_rows // 10000))
     return max(
         1,
         min(

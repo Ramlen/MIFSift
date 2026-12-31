@@ -239,3 +239,88 @@ def test_changed_settings_cannot_mix_histories():
         op.transform(x.iloc[90:])
     with pytest.raises(ValueError, match="real numbers"):
         generator().fit(x.assign(amount=x.decision))
+
+
+@pytest.mark.parametrize("seed", [43, 74, 120])
+def test_one_pass_updates_with_long_delays_and_cold_start(seed):
+    x = events(3200)
+    rng = np.random.default_rng(seed)
+    x["known"] = x.decision + pd.to_timedelta(rng.integers(0, 330, len(x)), unit="min")
+    x.loc[::37, "known"] = pd.NaT
+    op = generator()
+    ordered = clone(op).fit_transform(x)
+    limits = [0, 350, 380, 381, 420, 477, 530, 731, 732, 1191, 1210, 1211, 1651, 2102, 3000, 3200]
+    batches = [x.iloc[i:j].sample(frac=1, random_state=seed) for i, j in zip(limits, limits[1:])]
+    # Physical insertion order can affect rounding for equal-clock releases.
+    # Require exact parity at the same insertion order and numerical parity across orders.
+    expected = clone(op).fit_transform(pd.concat(batches))
+    np.testing.assert_allclose(ordered, expected.sort_index(), atol=1e-10, rtol=1e-10)
+    for i, z in zip(limits[:-1], batches):
+        if i:
+            before = pickle.dumps(op)
+            pd.testing.assert_frame_equal(op.transform(z), expected.loc[z.index], check_exact=True)
+            assert pickle.dumps(op) == before
+        # Simultaneous events are excluded and can be split across batches.
+        actual = op.partial_fit_transform(z)
+        pd.testing.assert_frame_equal(actual, expected.loc[z.index], check_exact=True)
+        if i == 731:
+            op = pickle.loads(pickle.dumps(op))
+        if i == 381:
+            assert op.state_summary_["pending"] > 128
+
+
+def test_rejected_late_batch_is_atomic_and_held_iterator_uses_a_snapshot(monkeypatch):
+    x = events(700)
+    # Force many pending items before a failed update and a successful retry.
+    x["known"] = x.decision + pd.Timedelta("80min")
+    op = generator().fit(x.iloc[:300])
+    future = x.iloc[300:305]
+    expected = clone(op).fit_transform(x)
+    stream = op.transform_batches([future, x.iloc[305:]])
+    pd.testing.assert_frame_equal(next(stream), expected.iloc[300:305], check_exact=True)
+    before = pickle.dumps(op)
+    with pytest.raises(ValueError, match="hashable"):
+        op.partial_fit(future.assign(channel=[[]] * len(future)))
+    with pytest.raises(ValueError, match="ordered"):
+        op.partial_fit_transform(x.iloc[250:300])
+    # Force a failure while a large set of pending events is released.
+    from mifsift import decay
+
+    advance = decay._Bank.advance
+
+    def fail(bank, now, scales):
+        advance(bank, now, scales)
+        if now >= x.decision.iloc[320].value:
+            raise RuntimeError("deliberate interruption")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(decay._Bank, "advance", fail)
+        with pytest.raises(RuntimeError, match="deliberate"):
+            op.partial_fit_transform(x.iloc[300:500])
+    assert pickle.dumps(op) == before
+    pd.testing.assert_frame_equal(
+        op.partial_fit_transform(x.iloc[300:500]), expected.iloc[300:500], check_exact=True
+    )
+    pd.testing.assert_frame_equal(next(stream), expected.iloc[305:], check_exact=True)
+    pd.testing.assert_frame_equal(op.transform(x.iloc[500:]), expected.iloc[500:], check_exact=True)
+
+
+def test_no_copy_of_unrelated_keys_on_small_batches():
+    class DetectCopy(dict):
+        def copy(self):
+            raise AssertionError("copied the entire bank")
+
+    class DetectQueueCopy(list):
+        def copy(self):
+            raise AssertionError("copied all pending events")
+
+    x = events(1100)
+    x.loc[::2, "known"] = x.decision.iloc[-1]
+    op = generator().fit(x.iloc[:900])
+    bank = op._state_
+    bank.profiles = DetectCopy(bank.profiles)
+    bank.pending = DetectQueueCopy(bank.pending)
+    query = x.iloc[900:902]
+    pd.testing.assert_frame_equal(
+        op.transform(query), op.partial_fit_transform(query), check_exact=True
+    )
