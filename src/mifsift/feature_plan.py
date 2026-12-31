@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from .auto_schema import clean_values
+from .file_output import publish_file
 from .input_checks import kind
 from .memory_guard import guard
 from .rule_atoms import Predicate
@@ -241,7 +242,7 @@ class FeaturePlan:
         if len(text.encode("utf-8")) > _LIMIT:
             raise ValueError("Plan exceeds 8 MiB")
         if path is not None:
-            with Path(path).open("x", encoding="utf-8") as stream:
+            with publish_file(path) as stream:
                 stream.write(text)
         return text
 

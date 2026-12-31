@@ -264,3 +264,129 @@ def test_training_rejects_mangled_names(tmp_path, monkeypatch, capsys):
     with pytest.raises(SystemExit):
         main()
     assert "unique" in capsys.readouterr().err and not out.exists()
+
+
+def _raw_plan(roles):
+    return json.dumps(
+        dict(
+            format="mifsift-features/1",
+            producer=ms.__version__,
+            inputs=[dict(name=k, kind=v, coerce=False) for k, v in roles.items()],
+            outputs=[dict(name=k, op="raw", sources=[k], level=None) for k in roles],
+        )
+    )
+
+
+@pytest.mark.parametrize("size", [1, 2, 256])
+def test_exact_csv_fields_and_nonstandard_na_token(tmp_path, monkeypatch, size):
+    plan = tmp_path / "input.json"
+    plan.write_text(_raw_plan(dict(id="number", code="text", price="number", signed="number")))
+    x = tmp_path / "x.csv"
+    x.write_text(
+        "code,id,signed,price\n"
+        "001,18446744073709551615,-9223372036854775808,0.30000000000000004\n"
+        "NA,?,9007199254740993,0.1\n"
+        "?,9007199254740993,?,?\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "out.csv"
+    types = dict(code="string", id="UInt64", signed="Int64", price="float64")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "mifsift",
+            str(x),
+            "--apply-plan",
+            str(plan),
+            "--output",
+            str(out),
+            "--batch-size",
+            str(size),
+            "--csv-types",
+            json.dumps(types),
+            "--na-token",
+            "?",
+        ],
+    )
+    main()
+    assert out.read_text().splitlines() == [
+        "id,code,price,signed",
+        "18446744073709551615,001,0.30000000000000004,-9223372036854775808",
+        "?,NA,0.1,9007199254740993",
+        "9007199254740993,?,?,?",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("types", "bad"),
+    [
+        ('{"a":"UInt64"}', "-1"),
+        ('{"a":"UInt64"}', "18446744073709551616"),
+        ('{"a":"Int64"}', "1.0"),
+        ('{"a":"Int64"}', "-9223372036854775809"),
+        ('{"a":"Int64"}', "9223372036854775808"),
+        ('{"a":"Int64"}', "9999999999999999999999999"),
+        ('{"a":"Int64","a":"Float64"}', "1"),
+        ('{"a":"object"}', "1"),
+        ("[]", "1"),
+        ('{"a":"Int64"}', "1e10"),
+        ('{"misspelt":"Int64"}', "1"),
+    ],
+)
+def test_invalid_csv_type_does_not_publish_partial_file(tmp_path, monkeypatch, types, bad):
+    plan = tmp_path / "input.json"
+    plan.write_text(_raw_plan(dict(a="number")))
+    x = tmp_path / "x.csv"
+    x.write_text("a\n1\n" + bad + "\n")
+    output = tmp_path / "pred.csv"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "mifsift",
+            str(x),
+            "--apply-plan",
+            str(plan),
+            "--output",
+            str(output),
+            "--batch-size",
+            "1",
+            "--csv-types",
+            types,
+        ],
+    )
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
+    assert set(tmp_path.iterdir()) == {x, plan}
+
+
+def test_cli_train_preserves_nominal_levels_with_leading_zeros(tmp_path, monkeypatch, capsys):
+    rng = np.random.default_rng(42)
+    x = pd.DataFrame(dict(code=rng.choice(["001", "002", "003", "004"], 2200)))
+    x["target"] = x.code.isin(["001", "004"]).astype(int)
+    x.loc[::13, "target"] = 1 - x.target.iloc[::13]
+    data, output, plan = (tmp_path / name for name in ("data.csv", "report.html", "p.json"))
+    x.to_csv(data, index=False)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "mifsift",
+            str(data),
+            "--target",
+            "target",
+            "--csv-types",
+            '{"code":"string"}',
+            "--generation",
+            "off",
+            "--output",
+            str(output),
+            "--export-plan",
+            str(plan),
+        ],
+    )
+    main()
+    assert json.loads(capsys.readouterr().out)["features"] == ["code"]
+    assert ms.FeaturePlan.load(plan).input_schema_.kind.tolist() == ["text"]

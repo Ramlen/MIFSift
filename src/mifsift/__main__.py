@@ -2,15 +2,14 @@
 
 import argparse
 import json
-import os
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 import pandas as pd
 
 from . import FeaturePlan, OperatingPolicy, __version__, auto_select
 from .asof import as_of_split
-from .csv_check import checked_csv
+from .csv_check import checked_csv, column_types, parse_integers, read_options
+from .file_output import publish_file
 
 
 def _apply(args):
@@ -22,30 +21,22 @@ def _apply(args):
         for row in plan.input_schema_.itertuples()
         if row.kind in ("text", "boolean")
     }
+    dtypes.update(args.csv_types)
     count = 0
-    # Publish only a complete file. Linking within the directory also rejects
-    # a competing writer that created the destination after argument parsing.
-    tmp = NamedTemporaryFile(
-        "w", dir=args.output.parent, encoding="utf-8", newline="", delete=False
-    )
-    try:
-        with (
-            tmp,
-            checked_csv(args.csv) as stream,
-            pd.read_csv(
-                stream,
-                index_col=False,
-                chunksize=args.batch_size,
-                usecols=plan.required_features_,
-                dtype=dtypes,
-            ) as chunks,
-        ):
-            for block in plan.transform_batches(chunks, batch_size=args.batch_size):
-                block.to_csv(tmp, index=False, header=count == 0)
-                count += len(block)
-        os.link(tmp.name, args.output)
-    finally:
-        Path(tmp.name).unlink(missing_ok=True)
+    with (
+        publish_file(args.output) as tmp,
+        checked_csv(args.csv, columns=args.csv_types) as stream,
+        pd.read_csv(
+            stream,
+            chunksize=args.batch_size,
+            usecols=plan.required_features_,
+            **read_options(dtypes, args.na_token),
+        ) as chunks,
+    ):
+        parsed = (parse_integers(part, args.csv_types) for part in chunks)
+        for block in plan.transform_batches(parsed, batch_size=args.batch_size):
+            block.to_csv(tmp, index=False, header=count == 0, na_rep=args.na_token or "")
+            count += len(block)
     print(
         json.dumps(
             dict(
@@ -63,6 +54,13 @@ def main():
     parser = argparse.ArgumentParser(prog="python -m mifsift", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("csv", type=Path)
+    parser.add_argument(
+        "--csv-types",
+        type=column_types,
+        default={},
+        help='CSV column types as JSON, e.g. {"city":"string","key":"UInt64"}',
+    )
+    parser.add_argument("--na-token", help="Single missing token instead of pandas default tokens")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--target", help="Target column for training")
     parser.add_argument("--positive-label", help="Binary event label, e.g. fraud, 0 or true")
@@ -114,7 +112,7 @@ def main():
             parser.error("Choose an unused .csv path")
         try:
             return _apply(args)
-        except (ValueError, TypeError, OSError) as exc:
+        except (ValueError, TypeError, OSError, OverflowError) as exc:
             parser.error(f"Cannot apply feature plan: {exc}")
     if args.export_plan and (
         args.export_plan.exists() or args.export_plan.suffix.lower() != ".json"
@@ -139,8 +137,9 @@ def main():
     if args.output.exists() or args.output.suffix.lower() not in (".htm", ".html"):
         parser.error("Choose an unused .html path")
     try:
-        with checked_csv(args.csv) as stream:
-            data = pd.read_csv(stream, index_col=False)
+        with checked_csv(args.csv, columns=args.csv_types) as stream:
+            data = pd.read_csv(stream, **read_options(args.csv_types, args.na_token))
+            parse_integers(data, args.csv_types)
         plan = None
         if args.time:
             plan = as_of_split(data, args.time, label_available_at=args.labels_at)
@@ -158,16 +157,19 @@ def main():
             search_mode=args.search_mode or "adaptive",
             on_unconfirmed=args.on_unconfirmed or "warn",
         )
-    except (ValueError, TypeError, OSError) as exc:
+    except (ValueError, TypeError, OSError, OverflowError) as exc:
         parser.error(f"Cannot fit features: {exc}")
     report = selector.to_html()
-    if args.export_plan:
-        try:
-            selector.export_plan(args.export_plan)
-        except (ValueError, OSError) as exc:
-            parser.error(f"Cannot export plan: {exc}")
-    with args.output.open("x", encoding="utf-8") as file:
-        file.write(report)
+    try:
+        with publish_file(args.output) as file:
+            file.write(report)
+            if args.export_plan:
+                try:
+                    selector.export_plan(args.export_plan)
+                except (ValueError, OSError) as exc:
+                    parser.error(f"Cannot export plan: {exc}")
+    except OSError as exc:
+        parser.error(f"Cannot publish report: {exc}")
     print(
         json.dumps(
             dict(

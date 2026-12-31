@@ -332,11 +332,15 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
             raise ValueError("Decay values must be numeric") from error
         return clock, t, available, keys, values
 
+    def _state_costs(self):
+        cell_cost = 384 + len(self._cols) * len(self._scales) * 256 + len(self._keys) * 128
+        pending_cost = 512 + len(self._cols) * 48 + len(self._keys) * 128
+        return cell_cost, pending_cost
+
     def _run(self, X, state, emit):
         budget = memory_limit()
         width = len(self._fields)
-        cell_cost = 384 + len(self._cols) * len(self._scales) * 256 + len(self._keys) * 128
-        pending_cost = 512 + len(self._cols) * 48 + len(self._keys) * 128
+        cell_cost, pending_cost = self._state_costs()
         buffers = len(X) * (
             80 + len(self._keys) * 48 + len(self._cols) * 8 + (8 * width if emit else 0)
         )
@@ -474,6 +478,28 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
 
     def transform(self, X):
         return self._batch(X, emit=True, update=False)
+
+    def save_checkpoint(self, path, *, position):
+        """Create a new data-only local snapshot, including pending publications.
+
+        Pass a nonempty string or nonnegative integer identifying the next
+        unread position. Serialize updates and snapshots in the same writer.
+        """
+        from .decay_checkpoint import save
+
+        save(self, self._base(), path, position)
+        return self
+
+    def load_checkpoint(self, path, *, position):
+        """Resume a trusted snapshot after validating its configuration and cursor.
+
+        Configure this estimator exactly as the writer. On error the old
+        history remains intact. No source seek or output commit is performed.
+        """
+        from .decay_checkpoint import restore
+
+        restore(self, path, position)
+        return self
 
     def get_feature_names_out(self, input_features=None):
         check_is_fitted(self, "_state_")
