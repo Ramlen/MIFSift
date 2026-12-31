@@ -7,7 +7,7 @@ import pandas as pd
 
 _FAMILIES = {
     "information": ("mi", "stats", "g_test", "sklearn_mi"),
-    "association": ("chi2", "hellinger", "ks"),
+    "association": ("chi2", "hellinger", "iv", "balanced_js", "ks", "cvm", "xi"),
     "interaction": ("pair_mi", "unique_mi", "shapley_mi"),
     "sequential": ("mrmr", "cmim", "jmi"),
     "correlation": (
@@ -19,7 +19,7 @@ _FAMILIES = {
         "partial_spearman",
     ),
     "direct": ("raw_roc_auc", "raw_ap", "raw_pr_auc"),
-    "newton": ("newton", "ap", "roc_auc", "pr_auc", "precision_at_k", "recall_at_fpr"),
+    "newton": ("newton", "oof_bins", "ap", "roc_auc", "pr_auc", "precision_at_k", "recall_at_fpr"),
     "trees": ("tree", "boost", "extra_trees", "permutation", "loco"),
     "catboost": ("catboost", "catboost_batch"),
     "neural": ("mine", "minerva", "masked_mine"),

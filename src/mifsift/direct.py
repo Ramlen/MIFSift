@@ -7,7 +7,7 @@ import pandas as pd
 from pandas.api.types import is_bool_dtype
 
 from .devices import map_rows, torch_module
-from .metrics import _curve
+from .metrics import _curve, _rank_counts
 
 DIRECT = ("raw_roc_auc", "raw_ap", "raw_pr_auc")
 
@@ -28,10 +28,12 @@ def ordered_values(d, name):
 
 def grouped_scores(x, y):
     """Counts of positives and negatives, in ascending score order."""
-    _, inverse = np.unique(x, return_inverse=True)
-    total = np.bincount(inverse)
-    pos = np.bincount(inverse[y == 1], minlength=len(total))
-    return pos, total - pos
+    if not len(x):
+        return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
+    hits, ends = _rank_counts(y, x)
+    pos = np.diff(hits, prepend=0)
+    total = np.diff(ends, prepend=-1)
+    return pos[::-1], (total - pos)[::-1]
 
 
 def _torch_grouped(x, y, device):

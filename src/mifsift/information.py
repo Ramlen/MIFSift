@@ -81,9 +81,27 @@ def _cell_expectation(n, a, b):
     return total / mass
 
 
+@lru_cache(maxsize=1024)
+def _small_margin_null(rows, cols):
+    """Cache only bounded integer margins, never a training frame or joint cells.
+
+    Under the permutation null every table with these margins has the same
+    expected MI. Build one possible table by intersecting consecutive count
+    ranges. Keep margin order to preserve the reference summation order.
+    """
+    a = np.cumsum((0, *rows), dtype=np.int64)
+    b = np.cumsum((0, *cols), dtype=np.int64)
+    tab = np.diff(np.diff(np.minimum.outer(a, b), axis=0), axis=1)
+    return expected_mutual_information(tab, int(a[-1]))
+
+
 def _expected_table(tab, n):
     """Small tables match sklearn. Avoid its O(largest margin) cache on large ones."""
     if n <= 100_000:
+        if 512 <= n and sum(tab.shape) <= 128:
+            return _small_margin_null(
+                tuple(tab.sum(axis=1).tolist()), tuple(tab.sum(axis=0).tolist())
+            )
         return expected_mutual_information(np.ascontiguousarray(tab), n)
     n = int(n)
     rows = [int(a) for a in tab.sum(axis=1) if a]
@@ -272,7 +290,49 @@ def _mrmr_trace(pairs, n_given, mi, null, hx, hy, normalized):
     )
 
 
-def forward(d, method, top_k, min_score, device):
+class ForwardCache:
+    """Single-select workspace. Cache scalar summaries, never pairwise cubes.
+
+    The full ordered batch is part of the key because zero padding up to its
+    largest alphabet can change the order of floating point reductions.
+    """
+
+    def __init__(self, methods):
+        self.pairwise = "mrmr" in methods
+        self.margins = None
+        self._blocks = {}
+        self._remaining = 100_000 if len(methods) > 1 else 0
+
+    def measures(self, d, device, xs, name, z, idx):
+        key = name, tuple(idx)
+        if key in self._blocks:
+            return self._blocks[key]
+        cube = tables([xs[i] for i in idx], d.y, d.k, d.cfg, device, z)
+        cmi, residual_h, _ = info(cube)
+        pair = None
+        if self.pairwise:
+            x_s = cube.sum(axis=3).transpose(0, 2, 1)[:, None, :, :]
+            pair = info(x_s)[0]
+        result = cmi, residual_h, pair
+        if len(idx) <= self._remaining and len(self._blocks) < 4096:
+            self._blocks[key] = result
+            self._remaining -= len(idx)
+        return result
+
+
+def _margins(d, device, xs, correct):
+    rel, hx, null = [], [], []
+    for cols in chunks(xs, d.cfg.feature_batch_size):
+        tab = tables(cols, d.y, d.k, d.cfg, device)
+        v, h, _ = info(tab)
+        rel.extend(v)
+        hx.extend(h)
+        if correct:
+            null.extend(expected(tab))
+    return np.array(rel), np.array(hx), np.array(null) if correct else np.zeros(len(xs))
+
+
+def forward(d, method, top_k, min_score, device, cache=None):
     """Greedy mRMR/JMI/CMIM. One update per reference, no full pairwise matrix by default."""
     cfg = d.cfg
     names = d.features
@@ -285,16 +345,12 @@ def forward(d, method, top_k, min_score, device):
     }[method]
     # Greedy passes reuse the same compact columns many times.
     xs = [d.codes(c) for c in names]
-    rel, hx, null = [], [], []
-    for cols in chunks(xs, cfg.feature_batch_size):
-        tab = tables(cols, d.y, d.k, cfg, device)
-        v, h, _ = info(tab)
-        rel.extend(v)
-        hx.extend(h)
-        if correct:
-            null.extend(expected(tab))
-    rel, hx = np.array(rel), np.array(hx)
-    null = np.array(null) if correct else np.zeros(len(names))
+    if cache is None:
+        cache = ForwardCache([method])
+    if cache.margins is None:
+        needs_null = cache.pairwise and cfg.mrmr_variant == "normalized" and cfg.bias_correction
+        cache.margins = _margins(d, device, xs, needs_null)
+    rel, hx, null = cache.margins
     hy = ent(np.bincount(d.y))
     total = np.zeros(len(names))
     pair_conditional = np.zeros(len(names))
@@ -309,14 +365,10 @@ def forward(d, method, top_k, min_score, device):
     def update(name, z):
         refs.append(name)
         for idx in chunks(remaining, cfg.feature_batch_size):
-            cols = [xs[i] for i in idx]
-            cube = tables(cols, d.y, d.k, cfg, device, z)
+            cmi, residual_h, v = cache.measures(d, device, xs, name, z, idx)
             if method == "mrmr":
                 # I(X;Y|S) - (I(X;Y)-I(X;S)) = I(X;S|Y) for raw MI in both modes.
-                cmi = info(cube)[0]
                 pair_conditional[idx] += cmi
-                x_s = cube.sum(axis=3).transpose(0, 2, 1)[:, None, :, :]
-                v = info(x_s)[0]
                 strongest[idx] = np.where(v > largest[idx], len(refs) - 1, strongest[idx])
                 largest[idx] = np.maximum(largest[idx], v)
                 exhausted[idx] |= hx[idx] - v < 1e-12
@@ -324,7 +376,7 @@ def forward(d, method, top_k, min_score, device):
                     for i, pair, cond in zip(idx, v, cmi):
                         trace[i].append((name, pair, cond))
             else:
-                v, residual_h, _ = info(cube)
+                v = cmi
                 exhausted[idx] |= residual_h < 1e-12
                 smallest[idx] = np.minimum(smallest[idx], v)
             total[idx] += v

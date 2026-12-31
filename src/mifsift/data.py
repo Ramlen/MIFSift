@@ -445,6 +445,7 @@ class Data:
         self.bin_device = "cpu"
         self._code_budget = 0
         self._code_cache = {}
+        self._quantile_sample = None
 
     def subset_frame(self, rows, columns):
         """Take only the requested cells, without copying unused history or audit rows."""
@@ -607,7 +608,15 @@ class Data:
         cap = self.cfg.bin_sample
         all_fit = fit
         if cap is not None and n > cap:
-            sample = np.random.default_rng(self.seed).choice(n, cap, replace=False)
+            # Only relative positions are reusable. Map through each fit's own
+            # rows, so disjoint CV folds cannot exchange training data.
+            key = n, cap, self.seed
+            if self._quantile_sample is not None and self._quantile_sample[0] == key:
+                sample = self._quantile_sample[1]
+            else:
+                sample = np.random.default_rng(self.seed).choice(n, cap, replace=False)
+                if sample.nbytes <= 2 * 1024**2 and isinstance(self.seed, (int, np.integer)):
+                    self._quantile_sample = key, sample
             fit = sample if fit is None else fit[sample]
         ref = a if fit is None else a[fit]
         ref = ref[np.isfinite(ref)]

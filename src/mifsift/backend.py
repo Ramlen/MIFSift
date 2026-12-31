@@ -21,6 +21,16 @@ def bucketize(values, cuts, row_size, plan):
                 chunk = torch.tensor(values[sl], device=device)
                 code = torch.bucketize(chunk, edges, out_int32=True)
                 out[sl] = (code + 1).to(torch.uint8).cpu().numpy()
+            elif len(cuts) <= 16 and len(out[sl]) >= 4096:
+                # Short quantile grids fit in a branch-free pass per cut.
+                # Work on contiguous tiles, keeping only one boolean scratch
+                # array, even for strided columns of wide NumPy inputs.
+                chunk = np.ascontiguousarray(values[sl], dtype=np.result_type(values, cuts))
+                result = out[sl]
+                result.fill(1)
+                scratch = np.empty(len(result), dtype=bool)
+                for edge in cuts:
+                    result += np.greater(chunk, edge, out=scratch)
             else:
                 out[sl] = np.searchsorted(cuts, values[sl], side="left") + 1
             out[sl][~np.isfinite(values[sl])] = 0

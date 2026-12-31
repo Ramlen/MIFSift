@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import numpy as np
 from scipy import stats
-from scipy.special import xlogy
+from scipy.special import rel_entr, xlogy
 
 from .inference import _table_draws, deviation_interval, result, tail
 
-ASSOCIATION = ("chi2", "g_test", "hellinger")
+BINARY_EFFECTS = ("hellinger", "iv", "balanced_js")
+ASSOCIATION = ("chi2", "g_test", *BINARY_EFFECTS)
 _METRICS = {
     "chi2": "corrected_cramers_v",
     "g_test": "g_over_target_entropy",
     "hellinger": "hellinger_distance",
+    "iv": "information_value",
+    "balanced_js": "balanced_jensen_shannon_bits",
 }
 
 
@@ -50,11 +53,28 @@ def effects(a, methods):
         g = np.maximum(0, 2 * xlogy(t, _divide(t, expected)).sum(axis=(1, 2, 3)))
         entropy_mass = -xlogy(cols, _divide(cols, total)).sum(axis=(1, 2, 3))
         out["g_test"] = (g, np.clip(_divide(g, 2 * entropy_mass), 0, 1))
-    if "hellinger" in methods:
-        conditional = np.sqrt(_divide(t, cols))
-        h2 = 0.5 * ((conditional[:, :, :, 0] - conditional[:, :, :, 1]) ** 2).sum(-1)
-        h = np.sqrt(np.clip(_divide((nz * h2 * (c == 2)).sum(1), n), 0, 1))
-        out["hellinger"] = (h, h)
+    if "hellinger" in methods or "balanced_js" in methods:
+        conditional = _divide(t, cols)
+        if "hellinger" in methods:
+            root = np.sqrt(conditional)
+            h2 = 0.5 * ((root[..., 0] - root[..., 1]) ** 2).sum(-1)
+            h = np.sqrt(np.clip(_divide((nz * h2 * (c == 2)).sum(1), n), 0, 1))
+            out["hellinger"] = (h, h)
+        if "balanced_js" in methods:
+            # MI in bits under a 50:50 mixture of the conditional distributions.
+            mix = conditional.mean(axis=-1, keepdims=True)
+            js = rel_entr(conditional, mix).sum(axis=(2, 3)) / (2 * np.log(2.0))
+            score = np.clip(_divide((nz * js * (c == 2)).sum(1), n), 0, 1)
+            out["balanced_js"] = (score, score)
+    if "iv" in methods:
+        # A half count for each class on *observed* levels only. Padding
+        # up to the block's widest feature must never change this effect.
+        smooth = t + 0.5 * (rows > 0)
+        freq = _divide(smooth, smooth.sum(axis=2, keepdims=True))
+        p, q = freq[..., 1], freq[..., 0]
+        iv = (rel_entr(p, q) + rel_entr(q, p)).sum(axis=-1)
+        score = np.maximum(0, _divide((nz * iv * (c == 2)).sum(1), n))
+        out["iv"] = (score, score)
     active = (expected > 0) & (df[:, :, None, None] > 0)
     out["df"] = df.sum(1)
     out["sparse"] = ((expected < 5) & active).any(axis=(1, 2, 3))
@@ -94,7 +114,7 @@ def _tests(d, tab, items):
         p = {name: (exact, "fisher_exact") for name in items}
     else:
         for name, row in items.items():
-            if name != "hellinger" and not row["sparse_table"]:
+            if name in ("chi2", "g_test") and not row["sparse_table"]:
                 p[name] = (
                     stats.chi2.sf(row["statistic"], row["degrees_of_freedom"]),
                     "pearson_chi2" if name == "chi2" else "likelihood_ratio_chi2",
@@ -119,7 +139,8 @@ def _tests(d, tab, items):
     out = {}
     for name, row in items.items():
         scores = np.concatenate(boot[name])
-        bounds = deviation_interval(scores, row["score"], d.level, (0.0, 1.0))
+        upper = np.inf if name == "iv" else 1.0
+        bounds = deviation_interval(scores, row["score"], d.level, (0.0, upper))
         out[name] = result(
             p[name][0], bounds, p[name][1], "stratified_absolute_bootstrap", resamples=d.B
         )

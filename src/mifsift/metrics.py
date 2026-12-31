@@ -1,4 +1,4 @@
-"""Classification metrics with a single stable sort, including ties at the alert budget."""
+"""Classification metrics with a single sort, including ties at the alert budget."""
 
 from __future__ import annotations
 
@@ -7,7 +7,9 @@ from scipy.stats import kendalltau, rankdata
 
 
 def _rank_counts(y, score):
-    order = np.argsort(score, kind="stable")[::-1]
+    # Only complete tied groups are read, with exact integer counts. The
+    # order within ties cannot affect the result.
+    order = np.argsort(score)[::-1]
     pred = score[order]
     ends = np.r_[np.flatnonzero(pred[1:] != pred[:-1]), len(y) - 1]
     tp = np.cumsum(y[order], dtype=np.int64)[ends]

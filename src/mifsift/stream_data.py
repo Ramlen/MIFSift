@@ -144,8 +144,10 @@ class StreamingData:
         self.duplicates = set(self.matches)
         if len(self.labels) < 2:
             raise ValueError("Expected at least two target classes")
-        if len(self.labels) != 2 and set(methods) & {"pearson", "hellinger"}:
-            raise ValueError("pearson and hellinger require a binary target")
+        from .association import BINARY_EFFECTS
+
+        if len(self.labels) != 2 and set(methods) & {"pearson", *BINARY_EFFECTS}:
+            raise ValueError("pearson, hellinger, iv and balanced_js require a binary target")
         ordered = pd.Index(list(self.labels)).sort_values()
         if positive_label is not None:
             if len(ordered) != 2 or positive_label not in ordered:
