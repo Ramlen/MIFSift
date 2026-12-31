@@ -276,7 +276,7 @@ class AutoSelector(TransformerMixin, CheckedInputs, BaseEstimator):
             contest = _Contest(self.policy, prices, sample)
         frame, schema, rows = sample.frame, sample.schema, sample.rows
         a, b, cutoff = sample.a, sample.b, sample.cutoff
-        thread_count = worker_count(resources, len(rows) * len(frame.columns))
+        thread_count = worker_count(resources, len(rows) * len(frame.columns), training_rows=a)
         gpu = resources["gpu_free_bytes"]
         feature_batch = max(1, min(32, min(gpu) // (a * 96))) if gpu else 4
         device = resources["device"]

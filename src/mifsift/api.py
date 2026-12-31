@@ -413,6 +413,15 @@ def select(
     d.want_ranks = d.cfg.extra_metrics or metric in RANKING or bool(requested.intersection(RANKING))
     filters, newton, raw = None, None, None
     screen = associations = vectors = ordered = None
+    if (
+        not d.infer
+        and not d.given
+        and backend == "cpu"
+        and d.cfg.conditioning != "risk"
+        and requested.intersection(DIRECT)
+        and requested.intersection(ORDERED)
+    ):
+        raw = ordered = direct(d, requested, share_order=True)
     tested_mi = None
     all_rows = []
     for name in methods:

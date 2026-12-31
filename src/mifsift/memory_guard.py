@@ -53,7 +53,7 @@ def guard_methods(d, methods):
         elif method in ("mrmr", "jmi", "cmim"):
             # Repeated greedy passes keep one uint8 vector per candidate.
             estimates[method] = (16 + width) * n
-        elif method in ("xi", "cvm"):
+        elif method in ("xi", "cvm", "ks", "raw_ap", "raw_pr_auc", "raw_roc_auc"):
             # One full column plus order, groups and the cumulative traces.
             estimates[method] = 128 * n
     if estimates:

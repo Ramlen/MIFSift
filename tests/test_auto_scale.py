@@ -188,3 +188,14 @@ def test_large_rare_text_labels_use_same_positions_as_binary_target():
     np.testing.assert_array_equal(a.positions, b.positions)
     np.testing.assert_array_equal(a.weights, b.weights)
     np.testing.assert_array_equal(ya, yb)
+
+
+def test_threads_bound_by_actual_probe_rows_and_limits(monkeypatch):
+    monkeypatch.delenv("OMP_NUM_THREADS", raising=False)
+    cores = {"cpu_count": 32}
+    assert resources.worker_count(cores, 10**9, training_rows=8000) == 1
+    assert resources.worker_count(cores, 10**9, training_rows=70000) == 6
+    assert resources.worker_count(cores, 120000, training_rows=34000) == 4
+    monkeypatch.setenv("OMP_NUM_THREADS", "2")
+    assert resources.worker_count(cores, 10**9, training_rows=70000) == 2
+    assert resources.worker_count({"cpu_count": 1}, 10**9, training_rows=70000) == 1

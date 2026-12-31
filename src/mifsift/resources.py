@@ -143,14 +143,19 @@ def automatic_resources(cells):
     return info
 
 
-def worker_count(info, cells):
+def worker_count(info, cells, *, training_rows=None):
     """Bound parallelism by task size, CPU quota and explicit OpenMP caps."""
     cap = os.environ.get("OMP_NUM_THREADS", "")
+    useful = 1 + cells // 500000
+    if training_rows is not None:
+        # A probe sees a narrow subset, even when the input table is very wide.
+        # Small tree fits spend more time on scheduling than on histogram work.
+        useful = 1 if training_rows < 16384 else min(6, max(useful, 1 + training_rows // 10000))
     return max(
         1,
         min(
             info["cpu_count"],
             int(cap) if cap.isdecimal() else info["cpu_count"],
-            1 + cells // 500000,
+            useful,
         ),
     )

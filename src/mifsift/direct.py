@@ -12,7 +12,7 @@ from .metrics import _curve, _rank_counts
 DIRECT = ("raw_roc_auc", "raw_ap", "raw_pr_auc")
 
 
-def ordered_values(d, name):
+def _values(d, name, track_missing):
     s = d.frame[name]
     if isinstance(s.dtype, pd.CategoricalDtype) and s.cat.ordered:
         x = s.cat.codes.to_numpy(dtype=float)
@@ -20,16 +20,45 @@ def ordered_values(d, name):
     elif name not in d.cats or is_bool_dtype(s.dtype):
         x = d.numerical(name)
     else:
-        return None
-    if np.isnan(x).any():
-        x = np.where(np.isnan(x), 0.0 if np.isnan(x).all() else np.nanmedian(x), x)
-    return x
+        return None, None
+    missing = np.isnan(x)
+    restore = None
+    if missing.any():
+        median = 0.0 if missing.all() else np.nanmedian(x)
+        if track_missing:
+            # Direct ranks impute the median. Ordered filters place missing
+            # first. Keep three counts so one sort can serve both conventions.
+            events = int(d.y[missing].sum())
+            restore = (np.count_nonzero(x < median), events, int(missing.sum()) - events)
+        x = np.where(missing, median, x)
+    return x, restore
+
+
+def ordered_values(d, name):
+    return _values(d, name, False)[0]
 
 
 def grouped_scores(x, y):
     """Counts of positives and negatives, in ascending score order."""
     if not len(x):
         return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
+    if len(x) >= 4096 and x.dtype.kind in "biuf":
+        head = x[:64]
+        if (
+            np.all(np.abs(head.astype(float)) < 2**31)
+            and np.equal(head, head.astype(np.int32)).all()
+        ):
+            lo, hi = float(x.min()), float(x.max())
+            if -(2**31) <= lo <= hi < 2**31 and hi - lo <= 4095:
+                # Verify every value. A single fractional tail score requires
+                # the ordinary sort, even on a nearly binary column.
+                codes = x.astype(np.int32)
+                if np.equal(x, codes).all():
+                    codes -= int(lo)
+                    sizes = np.bincount(codes)
+                    pos = np.bincount(codes[y == 1], minlength=len(sizes))
+                    used = sizes > 0
+                    return pos[used], (sizes - pos)[used]
     hits, ends = _rank_counts(y, x)
     pos = np.diff(hits, prepend=0)
     total = np.diff(ends, prepend=-1)
@@ -113,19 +142,56 @@ def bidirectional_scores(pos, neg, keys, cfg):
     return rows, high, low
 
 
-def direct(d, requested):
+def _ordered(pos, neg, restore, methods):
+    from .kolmogorov import grouped_statistics
+
+    sizes = pos + neg
+    if restore is not None:
+        before, hit, other = restore
+        i = np.searchsorted(np.cumsum(sizes), before, side="right")
+        pos = np.r_[hit, pos]
+        sizes = np.r_[hit + other, sizes]
+        pos[i + 1] -= hit
+        sizes[i + 1] -= hit + other
+        if not sizes[i + 1]:
+            pos = np.delete(pos, i + 1)
+            sizes = np.delete(sizes, i + 1)
+    hits = np.cumsum(pos)
+    return grouped_statistics(hits, np.cumsum(sizes) - 1, sizes, hits[-1], methods)
+
+
+def direct(d, requested, *, share_order=False):
     from .inference import direct_tests
+    from .kolmogorov import _METRICS, ORDERED
 
     keys = [name[4:] for name in DIRECT if name in requested]
     plan = d.bin_device if isinstance(d.bin_device, tuple) else None
     out = {"raw_" + k: [] for k in keys}
+    ordered = tuple(m for m in ORDERED if share_order and m in requested)
+    out.update({m: [] for m in ordered})
     for c in d.features:
-        x = ordered_values(d, c)
+        x, restore = _values(d, c, share_order)
         if x is not None:
             pos, neg = partitioned_scores(x, d.y, plan) if plan else grouped_scores(x, d.y)
             results, high, low = bidirectional_scores(pos, neg, keys, d.cfg)
+            if ordered:
+                scores = _ordered(pos, neg, restore, ordered)
             if d.infer:
                 tests = direct_tests(d, x, pos, neg, high, low, keys)
+        for m in ordered:
+            row = dict(
+                feature=c,
+                metric=_METRICS[m],
+                conditioning="marginal",
+                device="cpu",
+                strata=1,
+                n_scored=d.n,
+            )
+            if x is None:
+                row.update(unavailable="unordered_category", score=np.nan)
+            else:
+                row.update(score=min(1.0, scores[m]))
+            out[m].append(row)
         for k in keys:
             row = dict(
                 feature=c,

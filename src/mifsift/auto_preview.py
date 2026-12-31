@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+from threadpoolctl import threadpool_limits
 
 from .cost_search import cost_search
 
@@ -55,14 +56,15 @@ def promote(search, shortlist, limit, budget):
     proxy.train_weight = weights / weights.mean()
     proxy.eval_weight = p.eval_weight
 
-    res = cost_search(
-        shortlist,
-        lambda names: proxy.score(names)[0],
-        strategy="pareto",
-        top_k=limit,
-        search_budget=budget,
-        random_state=42,
-    )
+    with threadpool_limits(limits=1, user_api="openmp"):
+        res = cost_search(
+            shortlist,
+            lambda names: proxy.score(names)[0],
+            strategy="pareto",
+            top_k=limit,
+            search_budget=budget,
+            random_state=42,
+        )
     search.preview_fits = proxy.fits
     candidates = [
         t for t in res.trials if t.features and frozenset(t.features) not in search.unique

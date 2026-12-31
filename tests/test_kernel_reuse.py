@@ -96,3 +96,69 @@ def test_forward_methods_share_work_without_changing_results(monkeypatch, order,
         part = multi.loc[multi.method == method, single.columns].reset_index(drop=True)
         pd.testing.assert_frame_equal(part, single, check_exact=True, check_dtype=False)
     assert joint < sum(calls)
+
+
+@pytest.mark.parametrize("size", [19, 92, 503, 6005])
+def test_one_order_two_missing_conventions(size):
+    rng = np.random.default_rng(size)
+    flag = rng.integers(2, size=size).astype(bool)
+    x = pd.DataFrame(
+        dict(
+            flag=flag,
+            continuous=rng.normal(size=size),
+            count=rng.integers(-2, 3, size=size).astype(float),
+            empty=np.nan,
+            category=rng.choice(["X", "Y"], size),
+            grade=pd.Categorical(rng.choice(["one", "two", None], size), ordered=True),
+        )
+    )
+    x.loc[::4, "count"] = np.nan
+    x.loc[::5, "continuous"] = np.inf
+    y = rng.binomial(1, 0.2, size=size)
+    methods = ["raw_ap", "ks", "xi", "raw_pr_auc", "cvm", "raw_roc_auc"]
+    combined = ms.select(x, y, method=methods, device="cpu")
+    for name in methods:
+        single = ms.select(x, y, method=name, device="cpu")
+        cols = ["rank", "feature", "method", "metric", "score", "reason", "n_scored", "selected"]
+        pd.testing.assert_frame_equal(
+            single[cols],
+            combined.loc[combined.method == name, cols].reset_index(drop=True),
+            check_exact=True,
+        )
+
+
+@pytest.mark.parametrize("special", [np.nan, 3.25, 1e15, -3, 0, 3])
+def test_short_grid_declines_fractional_tail(special):
+    rng = np.random.default_rng(42)
+    x = rng.integers(-4, 5, size=8193).astype(float)
+    x[-1] = special
+    y = rng.integers(0, 2, size=len(x))
+    if np.isnan(special):
+        x[-1] = np.median(x[:-1]) + 0.5
+    p, n = grouped_scores(x, y)
+    assert list(p) == [y[x == v].sum() for v in np.unique(x)]
+    assert list(n) == [(1 - y[x == v]).sum() for v in np.unique(x)]
+
+
+def test_single_order_per_column_on_cpu(monkeypatch):
+    from mifsift import direct
+
+    rng = np.random.default_rng(726)
+    x = pd.DataFrame(rng.normal(size=(5000, 10)))
+    x.loc[3::19, 0] = np.nan
+    target = rng.integers(0, 2, size=len(x))
+    original = direct.grouped_scores
+    calls = []
+
+    def count(*args):
+        calls.append(True)
+        return original(*args)
+
+    monkeypatch.setattr(direct, "grouped_scores", count)
+
+    def forbid(*args):
+        pytest.fail("the ordered family sorted a second time")
+
+    monkeypatch.setattr("mifsift.api.ordered_scores", forbid)
+    ms.select(x, target, method=["xi", "cvm", "ks", "raw_ap", "raw_roc_auc"], device="cpu")
+    assert len(calls) == 10
