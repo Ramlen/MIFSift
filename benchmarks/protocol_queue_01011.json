@@ -1,0 +1,51 @@
+{
+  "edition": "0.10.11",
+  "amendment": 2,
+  "exposure": "Independent evaluation of an optional, deterministic negative-count floor. Proposed after observing the main 12-seed drift comparison. No changes to the earlier scores or defaults. Old seeds are not used in this experiment.",
+  "seeds": [
+    113007,
+    113014,
+    113021,
+    113028,
+    113035,
+    113042,
+    113049,
+    113056,
+    113063,
+    113070,
+    113077,
+    113084,
+    113091,
+    113098,
+    113105,
+    113112,
+    113119,
+    113126,
+    113133,
+    113140,
+    113147,
+    113154,
+    113161,
+    113168
+  ],
+  "train": "Same independent data generator and train, calibration, evaluation boundaries as drift_01011.py. Per seed fit the light AP branch once, then refit the common model and threshold once. Evaluate the identical frozen predictor and complete score cohorts under each cap. No selection using evaluation outcomes.",
+  "rules": {
+    "queue_rate": 0.02,
+    "max_fpr": 0.01,
+    "max_prevalence": 0.1,
+    "policies": [
+      "fixed",
+      "queue",
+      "guard"
+    ],
+    "scenarios": [
+      "stationary",
+      "prior_shift",
+      "score_shift",
+      "weaker_signal",
+      "beyond_ceiling"
+    ]
+  },
+  "shift": "For beyond_ceiling only, independently draw future labels with probability .30 and apply the final score shift 1.30/.65/.4/.35 with reversed effects on all future positives, keeping the train and calibration distributions exactly the same. The ceiling assumption is violated by design.",
+  "metrics": "Per future block AP, FPR, rate of FPR violations, recall, monetary recall, cost per 1000, alert fraction, observed prevalence and guard bound when applicable. Paired 95% resampling by independent seed, 9999 draws. No inference about an unknown prevalence upper bound. FPR may exceed the level when it fails."
+}
