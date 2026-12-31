@@ -32,7 +32,7 @@ from .selector import MIFSiftSelector
 from .sequences import SequenceSelector, select_sequences
 from .sources import BatchSource
 from .states import StateSelector, discover_states
-from .stream import select_stream
+from .stream import STREAM_METHODS, select_stream
 from .tabular import FeatureGenerator, generate_features
 from .temporal import UnconfirmedSelectionWarning
 from .vectors import EmbeddingFeatures, VectorSpec
@@ -41,6 +41,7 @@ from .visualization import FeatureReport, visualize
 __version__ = "0.10.11"
 __all__ = [
     "METHODS",
+    "STREAM_METHODS",
     "AutoSelector",
     "BatchSource",
     "Config",

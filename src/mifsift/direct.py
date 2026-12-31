@@ -90,6 +90,29 @@ def null_means(sizes, positives):
     return {"roc_auc": 0.5, "ap": ap, "pr_auc": (ap + before) * 0.5}
 
 
+def bidirectional_scores(pos, neg, keys, cfg):
+    """Score and direction diagnostics common to exact ranks and ordered histograms."""
+    high, low = both_directions(pos, neg, cfg)
+    if tuple(keys) == ("roc_auc",):
+        ref_high = ref_low = {"roc_auc": 0.5}
+    else:
+        sizes = pos + neg
+        ref_high = null_means(sizes[::-1], pos.sum())
+        ref_low = null_means(sizes, pos.sum())
+    rows = {}
+    for k in keys:
+        up, down = high[k], low[k]
+        tie = abs(up - down) <= 1e-14
+        rows[k] = dict(
+            score=max(up, down),
+            score_up=up,
+            score_down=down,
+            direction="tie" if tie else "higher" if up > down else "lower",
+            null_score=ref_high[k] if up >= down else ref_low[k],
+        )
+    return rows, high, low
+
+
 def direct(d, requested):
     from .inference import direct_tests
 
@@ -100,13 +123,7 @@ def direct(d, requested):
         x = ordered_values(d, c)
         if x is not None:
             pos, neg = partitioned_scores(x, d.y, plan) if plan else grouped_scores(x, d.y)
-            high, low = both_directions(pos, neg, d.cfg)
-            if keys == ["roc_auc"]:
-                ref_high = ref_low = {"roc_auc": 0.5}
-            else:
-                sizes = pos + neg
-                ref_high = null_means(sizes[::-1], pos.sum())
-                ref_low = null_means(sizes, pos.sum())
+            results, high, low = bidirectional_scores(pos, neg, keys, d.cfg)
             if d.infer:
                 tests = direct_tests(d, x, pos, neg, high, low, keys)
         for k in keys:
@@ -127,15 +144,7 @@ def direct(d, requested):
                     unavailable="unordered_category",
                 )
             else:
-                up, down = high[k], low[k]
-                tie = abs(up - down) <= 1e-14
-                row.update(
-                    score=max(up, down),
-                    score_up=up,
-                    score_down=down,
-                    direction="tie" if tie else "higher" if up > down else "lower",
-                    null_score=ref_high[k] if up >= down else ref_low[k],
-                )
+                row.update(results[k])
                 if d.infer:
                     row.update(tests[k])
             out["raw_" + k].append(row)

@@ -11,12 +11,25 @@ import pandas as pd
 from .association import _METRICS, ASSOCIATION, effects
 from .data import Config, _names
 from .devices import describe, row_workers
+from .direct import DIRECT, bidirectional_scores
 from .information import expected, info, mrmr_components
+from .kolmogorov import ORDERED, grouped_statistics
 from .metrics import _eta
 from .normalization import denominator, divide, metric_name, report_fields
 from .stream_codes import binary_counts
 
-_METHODS = ("mi", "conditional_mi", "entropy", "pearson", "anova", *ASSOCIATION, "mrmr")
+_RANKED = tuple("binned_" + name[4:] for name in DIRECT)
+_BINNED = (*_RANKED, *("binned_" + m for m in ORDERED))
+STREAM_METHODS = (
+    "mi",
+    "conditional_mi",
+    "entropy",
+    "pearson",
+    "anova",
+    *ASSOCIATION,
+    "mrmr",
+    *_BINNED,
+)
 
 
 def _schema(frame, target, features, given, categorical):
@@ -47,9 +60,64 @@ def _schema(frame, target, features, given, categorical):
     return names
 
 
+def _binned(data, i, methods, cfg):
+    """A fixed-size table is enough. Never assign ranks to unordered levels."""
+    tab = data.counts[i]
+    rows = {}
+    numeric = data.names[i] not in data.cats
+    ranked = [m[7:] for m in _RANKED if m in methods]
+    ordered = [m for m in ORDERED if "binned_" + m in methods]
+    mode = "ordered_codes" if data.discrete else "prefix_bins"
+    if not numeric:
+        return {
+            key: dict(
+                metric=key,
+                score=np.nan,
+                unavailable="unordered_category",
+                n_scored=0,
+                representation=mode,
+            )
+            for key in methods.intersection(_BINNED)
+        }
+    if ranked:
+        marginal = tab.sum(axis=0)
+        used = marginal.sum(axis=1) > 0
+        scores, _, _ = bidirectional_scores(marginal[used, 1], marginal[used, 0], ranked, cfg)
+        for key, row in scores.items():
+            name = "binned_" + key
+            rows[name] = dict(
+                metric=name, conditioning="marginal", strata=1, representation=mode, **row
+            )
+    if ordered:
+        mixed = np.all(tab.sum(axis=1) > 0, axis=1)
+        n = int(tab[mixed].sum())
+        totals = dict.fromkeys(ordered, 0.0)
+        for group in tab[mixed]:
+            sizes = group.sum(axis=1)
+            used = sizes > 0
+            sizes = sizes[used]
+            hits = np.cumsum(group[used, 1])
+            stats = grouped_statistics(hits, np.cumsum(sizes) - 1, sizes, hits[-1], ordered)
+            for key, score in stats.items():
+                totals[key] += score * (int(sizes.sum()) / n)
+        for key, total in totals.items():
+            name = "binned_" + key
+            rows[name] = dict(
+                metric=name,
+                score=min(1.0, total),
+                strata=int(mixed.sum()),
+                n_scored=n,
+                representation=mode,
+            )
+            if not n:
+                rows[name].update(score=np.nan, unavailable="no_mixed_strata")
+    return rows
+
+
 def _summary(data, i, methods, cfg):
     tab = data.counts[i]
-    mi, hx, hy = (float(v[0]) for v in info(tab[None]))
+    if methods.intersection(("mi", "conditional_mi", "entropy")):
+        mi, hx, hy = (float(v[0]) for v in info(tab[None]))
     penalty = 0.0
     if cfg.bias_correction and methods.intersection(("mi", "conditional_mi")):
         penalty = float(expected(tab[None])[0])
@@ -87,6 +155,8 @@ def _summary(data, i, methods, cfg):
             out[key] = row
     if methods.intersection(("pearson", "anova")):
         out.update(_continuous(data, i, methods))
+    if methods.intersection(_BINNED):
+        out.update(_binned(data, i, methods, cfg))
     return out
 
 
@@ -152,6 +222,8 @@ def _continuous(data, i, methods):
 
 
 def _report(data, methods, cfg, top_k, min_score, selected_only, plan):
+    if len(data.labels) != 2 and set(methods).intersection(_BINNED):
+        raise ValueError("Ordered binned scores require a binary target")
     records = {m: [] for m in methods}
     for i, c in enumerate(data.names):
         for name, row in _summary(data, i, set(methods), cfg).items():
@@ -170,26 +242,29 @@ def _report(data, methods, cfg, top_k, min_score, selected_only, plan):
     totals = data.counts[0].sum(axis=(0, 1))
     for name, group in records.items():
         if name != "mrmr":
-            group.sort(key=lambda r: -r["score"])
+            group.sort(key=lambda r: np.inf if r.get("unavailable") else -r["score"])
         chosen = 0
         for rank, row in enumerate(group, 1):
             c = row["feature"]
-            row.update(method=name, rank=rank, n_scored=data.n, **profile[c], **describe(plan))
+            row.update(method=name, rank=rank, **profile[c], **describe(plan))
+            row.setdefault("n_scored", data.n)
             if name != "mrmr":
-                row.update(
-                    conditioning="joint_bins" if data.given else "marginal",
-                    strata=data.counts.shape[1],
-                )
+                row.setdefault("conditioning", "joint_bins" if data.given else "marginal")
+                row.setdefault("strata", data.counts.shape[1])
             if len(data.labels) == 2:
                 row.update(positive_label=data.labels[1], prevalence=totals[1] / data.n)
-            if not np.isfinite(row["score"]):
+            if not row.get("unavailable") and not np.isfinite(row["score"]):
                 raise FloatingPointError(f"Nonfinite {name} score for {c!r}")
-            if row["constant"]:
+            if row.get("unavailable"):
+                reason = row["unavailable"]
+            elif row["constant"]:
                 reason = "constant"
             elif c in data.duplicates or row.get("redundant", False):
                 reason = "redundant"
             elif name == "entropy":
                 reason = "diagnostic_only"
+            elif name in _RANKED and row["score"] <= row["null_score"] + 1e-14:
+                reason = "no_lift"
             elif row["score"] <= min_score:
                 reason = "below_threshold"
             elif top_k is not None and chosen >= top_k:
@@ -239,13 +314,15 @@ def select_stream(
     target: column name or one aligned vector. All scored rows must have a target.
     fit_rows: initial prefix used for cut points, imputation and category pooling.
     discrete: use uint8 codes directly. All 256 codes are observed values.
+    binned_*: evaluate ordered codes, merging complete ties. In continuous
+    mode use prefix bins with missing first, not the original numeric order.
     max_passes: hard scan limit for mRMR. Other methods share one feature scan.
     """
     from .resources import resource_info
 
     methods = _names(method)
-    if not methods or len(set(methods)) != len(methods) or set(methods) - set(_METHODS):
-        raise ValueError(f"Choose distinct stream methods from {_METHODS}")
+    if not methods or len(set(methods)) != len(methods) or set(methods) - set(STREAM_METHODS):
+        raise ValueError(f"Choose distinct stream methods from {STREAM_METHODS}")
     for k, v in (("batch_size", batch_size), ("fit_rows", fit_rows), ("max_passes", max_passes)):
         if not isinstance(v, Integral) or isinstance(v, bool) or v < 1:
             raise ValueError(f"{k} must be a positive integer")

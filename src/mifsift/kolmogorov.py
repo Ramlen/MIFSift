@@ -34,12 +34,21 @@ _METRICS = {"ks": "ks_distance", "cvm": "symmetric_cvm", "xi": "chatterjee_xi"}
 
 def _scores(y, ends, sizes, n_pos, methods):
     """One cumulative pass within a mixed stratum, only complete ties."""
-    n = len(y)
-    denom = n_pos * (n - n_pos)
     hits = np.cumsum(y, dtype=np.int64)[ends]
+    return grouped_statistics(hits, ends, sizes, n_pos, methods, y)
+
+
+def grouped_statistics(hits, ends, sizes, n_pos, methods, labels=None):
+    """Exact statistics on ordered group counts without expanding a stream."""
+    n = int(ends[-1]) + 1
+    n_pos = int(n_pos)
+    denom = n_pos * (n - n_pos)
     out = {}
     if "ks" in methods or "cvm" in methods:
-        diff = hits * n - (ends + 1) * n_pos
+        if n * n_pos <= np.iinfo(np.int64).max:
+            diff = hits * n - (ends + 1) * n_pos
+        else:
+            diff = hits * float(n) - (ends + 1) * float(n_pos)
         if "ks" in methods:
             out["ks"] = float(np.max(np.abs(diff))) / denom
         if "cvm" in methods:
@@ -51,7 +60,9 @@ def _scores(y, ends, sizes, n_pos, methods):
         # Average uniformly over permutations *inside* tied X blocks. An
         # inner edge crosses classes with probability 2pq/(s(s-1)).
         if len(ends) == n:
-            transitions = np.count_nonzero(y[1:] != y[:-1])
+            if labels is None:
+                labels = np.diff(hits, prepend=0)
+            transitions = np.count_nonzero(labels[1:] != labels[:-1])
         else:
             pos = np.diff(hits, prepend=0)
             rate = pos / sizes
