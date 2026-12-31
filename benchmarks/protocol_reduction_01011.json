@@ -1,0 +1,41 @@
+{
+  "edition": "0.10.11",
+  "amendment": 1,
+  "exposure": "Additional, opt-in ReductionSelector, motivated by the gap between all and AP-selected fields in APS. The original source candidate and the 4 public audits in protocol_01011.json are exposed. No changes to defaults in response. Report the new method separately, never choose its settings on the new audits. Any APS result for this method is exploratory. No rows redistributed.",
+  "seed": 111073,
+  "sources": {
+    "miniboone": {
+      "uci": 199,
+      "doi": "10.24432/C5QC87",
+      "archive": "miniboone+particle+identification",
+      "data": "All 50 supplied numeric attributes, unaltered. First header count is the number of signal rows, followed by background. Event = signal. Shuffle rows with the locked seed."
+    },
+    "musk": {
+      "uci": 75,
+      "doi": "10.24432/C51608",
+      "archive": "musk+version+2",
+      "data": "All 166 numeric inputs from clean2.data, excluding both IDs. Shuffle molecule identities using the locked seed, preserve conformations within a molecule, no identity in more than one partition. Event = musk. Score rows, resample by molecule. This task measures per-conformation predictions, heavily represented molecules receive proportionally greater weight."
+    },
+    "phishing": {
+      "uci": 327,
+      "doi": "10.24432/C51W2X",
+      "archive": "phishing+websites",
+      "data": "All 30 numeric codes from the ARFF, event = Result -1. Split groups of identical predictors together, shuffle group identities with locked seed. Preserve conflicting labels. Cluster resampling by group."
+    }
+  },
+  "partitions": "Partition independently shuffled rows/groups into 48% discovery, 16% tuning, 16% internal audit, 20% locked external evaluation using cumulative integer boundaries. Split by groups whenever specified. No time assumed. No stratification. The outer comparison refits each locked set on the first 80% of rows/groups. Report the provisional set even after a failed internal audit and make a failed audit visible. No adjustment of candidates or parameters on either audit.",
+  "model": "Same CPU CatBoostClassifier as protocol_01011.json (seed 42, depth 4, learning rate .1, 100 iterations, 2 threads). Use training-only built-in importance for recursive elimination. Candidate sizes ceil(p/2) repeatedly down to 1, capped at 8 steps, plus complete baseline. Paired delete-block standard error scale 1, tolerated absolute AP loss 0.005. No change in response to results.",
+  "controls": [
+    "all",
+    "anova_10",
+    "mi_10",
+    "mrmr_10",
+    "auto_medium_0.10.10",
+    "auto_medium_0.10.11",
+    "auto_heavy_0.10.10",
+    "auto_heavy_0.10.11",
+    "reduction_path"
+  ],
+  "metrics": "External AP, ROC AUC, selected features, relative reduction, seconds selection and transform, peak RSS before external model. 1999 paired percentile bootstrap draws conditional on fixed external scores, sampling rows or entire groups. Omit single-class draws and report number retained. Independent worker process per run. One timing per method. No claim of superiority from timing.",
+  "synthetic": "Seeds 111091, 111103, 111119, 111121, 111143, 111149, 111167, 111187. 10k rows, 128 standard normals. Sparse labels from 4 nonzero coordinates, diffuse labels from 64, independent contamination 10% label noise, plus global null labels. Same 48/16/16/20 split. Compare to all, ANOVA top 10 and automatic medium. AP and width by seed."
+}
