@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from itertools import combinations
+from itertools import combinations, islice
 
 import numpy as np
 import pandas as pd
 
 from .auto_policy import _wins
-from .auto_search import _paired_error
+from .auto_search import _delete_scores, _paired_se
 
 _FIELDS = [
     "candidate",
@@ -32,7 +32,46 @@ _FIELDS = [
     "reason",
     "winner",
     "selected",
+    "worst_delete_gain",
 ]
+
+
+def _support(probe):
+    """Smallest effective class count in one of the held-out tuning blocks."""
+    truth = probe.y[probe.start :]
+    smallest = len(truth)
+    for block in probe.groups:
+        labels = truth[block]
+        if probe.eval_weight is None:
+            sizes = np.bincount(labels, minlength=len(probe.keys))
+        else:
+            # Kish effective counts within each class, invariant to rescaling.
+            weights = probe.eval_weight[block]
+            weights = weights / max(weights.max(initial=0), np.finfo(float).tiny)
+            total = np.bincount(labels, weights=weights, minlength=len(probe.keys))
+            squares = np.bincount(labels, weights=weights**2, minlength=len(probe.keys))
+            sizes = np.divide(total**2, squares, where=squares > 0, out=np.zeros_like(total))
+        smallest = min(smallest, sizes.min())
+    return float(smallest)
+
+
+def _stability_choice(current, choice, changes, costlier):
+    """Guard only a qualified incumbent, never restore rejected features."""
+    if len(changes) < 2 or not np.isfinite(changes).all():
+        return None
+    blocks = np.subtract(choice["block_ap"], current["block_ap"])
+    if len(blocks) < 2 or not np.isfinite(blocks).all():
+        return None
+    if (
+        choice["score"] < current["score"]
+        and choice["tune_ap"] < current["tune_ap"]
+        and np.all(blocks < 0)
+        and np.all(changes < 0)
+    ):
+        return "dominated"
+    if costlier and (changes.min() <= 0 or np.median(blocks) <= 0 or blocks[-1] < 0):
+        return "fragile_expansion"
+    return None
 
 
 def _group(family):
@@ -119,7 +158,7 @@ def _pool(search, live, groups, effort, excluded):
         if effort != "light":
             yield "compact", tuple(singles)
         if effort == "heavy":
-            for pair in list(combinations(singles, 2))[:4]:
+            for pair in islice(combinations(singles, 2), 4):
                 yield "pair", tuple(dict.fromkeys((*base, *pair)))
 
 
@@ -128,10 +167,12 @@ def compete(search, proposed, origins, operators, builder_info, excluded, effort
     p = search.probe
     live = tuple(proposed)
     fits = p.fits
+    diagnostics = {}
 
     def finish(status, rows=(), result=live):
         report = pd.DataFrame(rows, columns=_FIELDS)
         report.attrs.update(mode=mode, status=status, fits=p.fits - fits, rows=len(p.y) - p.start)
+        report.attrs.update(diagnostics)
         return list(result), report
 
     if mode == "off" or not live or not p.valid:
@@ -184,6 +225,7 @@ def compete(search, proposed, origins, operators, builder_info, excluded, effort
                 reason="memory",
                 winner=False,
                 selected=False,
+                worst_delete_gain=np.nan,
             )
         )
     # The proxy already holds a bounded cache. Never allocate a second bank
@@ -204,7 +246,16 @@ def compete(search, proposed, origins, operators, builder_info, excluded, effort
     )
     threshold_factor = max(1.0, np.sqrt(2 * np.log(max(1, len(candidates) - 1))))
     approved = []
-    ref_predictions = None
+    # Store only up to eight AP values per design. Reuse them for every
+    # paired comparison, even if the bounded prediction cache has evicted it.
+    deletions = {}
+
+    def deleted(row):
+        key = row["features"]
+        if key not in deletions:
+            deletions[key] = _delete_scores(p.y[p.start :], p.predict(key), p.time, p.eval_weight)
+        return deletions[key]
+
     for row in candidates[1:]:
         if row["matrix_bytes"] * 4 > budget:
             continue
@@ -228,12 +279,13 @@ def compete(search, proposed, origins, operators, builder_info, excluded, effort
         elif len(valid) < 2 or not (np.median(valid) > 0 and differences[-1] >= 0):
             row["reason"] = "unstable_gain"
         else:
-            if ref_predictions is None:
-                ref_predictions = p.predict(base["features"])
-            se = _paired_error(
-                p.y[p.start :], p.predict(names), ref_predictions, p.time, p.eval_weight
+            changes = deleted(row) - deleted(base)
+            se = _paired_se(changes)
+            row.update(
+                block_se=se,
+                threshold=threshold_factor * se,
+                worst_delete_gain=changes.min() if np.isfinite(se) else np.nan,
             )
-            row.update(block_se=se, threshold=threshold_factor * se)
             if np.isfinite(se) and delta > row["threshold"]:
                 row["reason"] = "passed"
                 approved.append(row)
@@ -272,13 +324,7 @@ def compete(search, proposed, origins, operators, builder_info, excluded, effort
         if best is leader and simpler:
             other = max(simpler, key=lambda row: row["score"])
             advantage = np.subtract(leader["block_ap"], other["block_ap"])
-            se = _paired_error(
-                p.y[p.start :],
-                p.predict(leader["features"]),
-                p.predict(other["features"]),
-                p.time,
-                p.eval_weight,
-            )
+            se = _paired_se(deleted(leader) - deleted(other))
             if not (
                 leader["delta"] - other["delta"] > threshold_factor * se
                 and np.nanmedian(advantage) > 0
@@ -288,12 +334,38 @@ def compete(search, proposed, origins, operators, builder_info, excluded, effort
         if best is not leader:
             leader["reason"] = "prefer_simpler"
 
+        # A few rare examples can decide a large contest. Use the same
+        # diagnostics on the proposed switch, not just against the raw base.
+        current = next((r for r in approved if r["features"] == live), None)
+        thin = False
+        if effort == "heavy":
+            support = _support(p)
+            thin = support < len(candidates) - 1
+            diagnostics.update(min_class_support=support, sparse=thin)
+
+        def guarded(choice):
+            if not thin or current is None or choice is current:
+                return False
+            changes = deleted(choice) - deleted(current)
+            reason = _stability_choice(current, choice, changes, cost(choice) > cost(current))
+            if reason:
+                diagnostics.update(
+                    guard=reason,
+                    switch_min=float(changes.min()),
+                    switch_max=float(changes.max()),
+                )
+                choice["reason"] = reason
+                current["reason"] = "stable_incumbent"
+            return bool(reason)
+
         # Reuse the pre-existing compact-policy permutation guard. When the
         # cheaper option loses AP, check whether the leading predictor actually
         # relies on the omitted fields. A heuristic, not a significance test.
         strongest = max(approved, key=lambda row: row["tune_ap"])
         omitted = set(strongest["features"]) - set(best["features"])
-        if (
+        if guarded(best):
+            best = current
+        elif (
             omitted
             and cost(best) < cost(strongest)
             and strongest["delta"] > best["delta"]
@@ -302,7 +374,9 @@ def compete(search, proposed, origins, operators, builder_info, excluded, effort
             names = strongest["features"]
             wins, total = _wins(p, names, omitted, p.predict(names))
             strongest.update(permutation_wins=wins, permutations=total)
-            if wins == total:
+            if wins == total and guarded(strongest):
+                best = current
+            elif wins == total:
                 best["reason"] = "extra_signal"
                 best = strongest
                 best["reason"] = "protected"

@@ -1,5 +1,6 @@
 """MIFSift – conditional feature selection for classification."""
 
+from .adaptive import adaptive_cutoff
 from .api import METHODS, select
 from .asof import as_of_split
 from .auto import AutoSelector, auto_select
@@ -31,7 +32,7 @@ from .temporal import UnconfirmedSelectionWarning
 from .vectors import EmbeddingFeatures, VectorSpec
 from .visualization import FeatureReport, visualize
 
-__version__ = "0.10.8"
+__version__ = "0.10.9"
 __all__ = [
     "METHODS",
     "AutoSelector",
@@ -51,6 +52,7 @@ __all__ = [
     "TemporalFeatures",
     "UnconfirmedSelectionWarning",
     "VectorSpec",
+    "adaptive_cutoff",
     "as_of_split",
     "audit_contributions",
     "audit_cutoff",

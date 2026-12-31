@@ -19,6 +19,9 @@ _REASONS_AUTO = {
     "family_removed": "Семейство не прошло сравнение",
     "prefer_simpler": "Выигрыш не оправдал дополнительное семейство или поля",
     "compact_incumbent": "Сохранён более узкий набор с лучшими AP и критерием",
+    "stable_incumbent": "На малой выборке преимущество замены не подтвердилось",
+    "dominated": "Замена проиграла на всех блоках и при исключении каждого блока",
+    "fragile_expansion": "Более дорогой вариант не дал устойчивого прироста",
     "complexity": "Прирост не оправдал сложность",
     "memory": "Превышен бюджет памяти",
     "passed": "Подтверждён на подборе",
@@ -394,6 +397,20 @@ def _comparison(s, metric):
         )
         if results.attrs.get("mode") == "report":
             parts.append("<p>Режим отчёта. Выбор семьи не меняет состав набора.</p>")
+        if results.attrs.get("sparse"):
+            support = _number(results.attrs["min_class_support"])
+            parts.append(
+                f"<p>Минимальный эффективный размер класса в блоке — {support}. "
+                "При замене прошедшего проверку набора учитывается устойчивость AP "
+                "к исключению отдельных периодов.</p>"
+            )
+            if results.attrs.get("guard"):
+                low = _number(results.attrs["switch_min"])
+                high = _number(results.attrs["switch_max"])
+                parts.append(
+                    "<p>Замена отклонена. При исключении блоков изменение AP относительно "
+                    f"прежнего финалиста составляло от {low} до {high}.</p>"
+                )
         parts.append(
             _grid(
                 results,
@@ -403,6 +420,7 @@ def _comparison(s, metric):
                     tune_ap=metric,
                     block_ap="AP по блокам",
                     delta="Δ AP",
+                    worst_delete_gain="Мин. Δ AP к базе без одного блока",
                     block_se="Ошибка Δ",
                     threshold="Порог",
                     score="Критерий",

@@ -6,7 +6,13 @@ The library includes 39 tabular selectors, feature generation from ordinary colu
 
 **[Documentation](https://ramlen.github.io/MIFSift/)** · [API reference](https://ramlen.github.io/MIFSift/api/) · [Methods](https://ramlen.github.io/MIFSift/methods/) · [Examples and notebook](https://ramlen.github.io/MIFSift/examples/) · [Release notes](https://github.com/Ramlen/MIFSift/releases)
 
-## New in 0.10.8
+## New in 0.10.9
+
+- [Adaptive thresholds](https://ramlen.github.io/MIFSift/guides/adaptive/) with `adaptive_cutoff`. Update a frozen model's decision threshold using only mature historical negatives. Replay a schedule and inspect both false positive rate and recall, including delayed outcomes. This is opt-in. A shifting score distribution can still breach a target FPR.
+- [Generator tournaments](https://ramlen.github.io/MIFSift/guides/families/) reuse fitted predictions and delete-block scores with bounded memory. In `heavy`, comparisons on sparse validation blocks now check the stability of switches between qualified proposals.
+- [Paired benchmarks against 0.10.8](https://ramlen.github.io/MIFSift/guides/benchmark-0109/) include timing, peak memory, AP and output width.
+
+## Feature selection and model audits
 
 - [Generator tournaments](https://ramlen.github.io/MIFSift/guides/families/) compare raw fields, generated families and combinations on the same chronological validation blocks. Inspect `family_tournament_` for paired gains and selection decisions. Set `family_tournament="report"` for diagnostics or `"off"` for the 0.10.7 selection policy.
 - [Information loss](https://ramlen.github.io/MIFSift/guides/certificate/) uses a logarithmic lower bound on the oracle Brier gap when you explicitly confirm independent audit conditions. Use `bound="hoeffding"` to reproduce the previous bound.

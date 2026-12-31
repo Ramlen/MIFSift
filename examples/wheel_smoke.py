@@ -34,6 +34,11 @@ t = ms.calibrate_cutoff(np.linspace(0,1,1000), .01,confidence_level=.95, return_
 assert t.status.item()=="ok" and t.violation_bound.item() <= .05
 blocks=ms.audit_cutoff([0,1,0,1],[.1,.9,.2,1.],t.threshold.item(),blocks=[1,1,2,2],limit=.01)
 assert len(blocks)==2 and not blocks.over_limit.any()
+clock=pd.date_range("2026", periods=1000, freq="min")
+cal=ms.adaptive_cutoff(np.zeros(1000),np.arange(1000),.01,time=clock,
+                       available_at=clock,cutoffs=clock[[500,750]],audit_at=clock[-1])
+assert cal.status.eq("ok").all() and cal.calibration_negatives.tolist()==[500,750]
+assert cal.fp.tolist()==[250,249] and cal.recall.isna().all()
 assert ms.information_loss([0,1],[0.,1.],independent_audit=True).bound.item()=="log"
 data.to_csv("input.csv",index=False)
 """

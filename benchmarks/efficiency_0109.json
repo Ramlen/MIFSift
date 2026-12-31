@@ -1,0 +1,90 @@
+{
+  "protocol": "18 five-feature proposals, then revisit the six best. Train 8000, tune 4000, 64 MiB budget. Separate timing for 20 paired delete-block errors on 24000 tied binary scores. Alternating fresh CPU processes. Synthetic diagnostic only.",
+  "seed": 109577,
+  "repeats": 5,
+  "python": "3.12.13",
+  "numpy": "2.4.6",
+  "sklearn": "1.8.0",
+  "source_sha256": {
+    "0.10.8": "c45a7612f50201aa7a1c4ca2aa0e99d24ba674b065868af6a37daf13757fdba8",
+    "0.10.9": "2a4c7120d0e46727ac15473361ad583530db255e2860de9d874b361fb200defe"
+  },
+  "medians": {
+    "0.10.8": {
+      "fits": 22,
+      "fits_seconds": 0.23988366685807705,
+      "paired_seconds": 0.32941554207354784
+    },
+    "0.10.9": {
+      "fits": 18,
+      "fits_seconds": 0.1990276670549065,
+      "paired_seconds": 0.07989487517625093
+    }
+  },
+  "runs": {
+    "0.10.8": [
+      {
+        "fits": 22,
+        "fits_seconds": 0.24010337493382394,
+        "paired_seconds": 0.33098116680048406,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      },
+      {
+        "fits": 22,
+        "fits_seconds": 0.2400278327986598,
+        "paired_seconds": 0.33230850007385015,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      },
+      {
+        "fits": 22,
+        "fits_seconds": 0.23988366685807705,
+        "paired_seconds": 0.32941554207354784,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      },
+      {
+        "fits": 22,
+        "fits_seconds": 0.23779087490402162,
+        "paired_seconds": 0.3262834169436246,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      },
+      {
+        "fits": 22,
+        "fits_seconds": 0.2363590421155095,
+        "paired_seconds": 0.3277493747882545,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      }
+    ],
+    "0.10.9": [
+      {
+        "fits": 18,
+        "fits_seconds": 0.2010867919307202,
+        "paired_seconds": 0.08052975009195507,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      },
+      {
+        "fits": 18,
+        "fits_seconds": 0.19900137488730252,
+        "paired_seconds": 0.07597666699439287,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      },
+      {
+        "fits": 18,
+        "fits_seconds": 0.1990276670549065,
+        "paired_seconds": 0.08058133302256465,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      },
+      {
+        "fits": 18,
+        "fits_seconds": 0.21117720799520612,
+        "paired_seconds": 0.07989487517625093,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      },
+      {
+        "fits": 18,
+        "fits_seconds": 0.1957097090780735,
+        "paired_seconds": 0.07739166589453816,
+        "hash": "e7409904ed5eabdf48abb07798d959c967354dfc88ecc308391af429eed8b992"
+      }
+    ]
+  }
+}

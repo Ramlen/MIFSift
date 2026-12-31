@@ -1,0 +1,1431 @@
+{
+  "source_sha256": {
+    "0.10.8": "9f7eb532c8f1667ea5027d9771aa3cbd646c9a0fec5fa7a0a38324e4827d1926",
+    "0.10.9": "e4dd6ffcc714a037808d1ead26481e00582742e82b675b64828814ec58f3b318"
+  },
+  "script_sha256": "ae2934fb98f39c2160871aad770f4fddd692b3279ae5b15e7f11b4addcb48f5b",
+  "exposure": "Digits is exposed. Remove 10% of train without replacement and preserve order. Audit and model tuning remain fixed. Other cases reproduce holdout_0108 distributions at smaller train size with new seeds. No retuning.",
+  "model": "HGB, 55 iterations, depth 2 or 4 by AP on separate tune, seed 871031",
+  "seeds": [
+    892031,
+    892032,
+    892033,
+    892034,
+    892035,
+    892036,
+    892037,
+    892038,
+    892039,
+    892040,
+    892041,
+    892042
+  ],
+  "runs": {
+    "0.10.8": {
+      "digits": [
+        {
+          "seed": 892031,
+          "ap": 0.6524473770236048,
+          "width": 7,
+          "features": [
+            "pixel_15",
+            "pixel_19",
+            "pixel_49",
+            "hybrid__rule_0001",
+            "hybrid__rule_0002",
+            "hybrid__rule_0003",
+            "beam_mdl__rule_0007"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892032,
+          "ap": 0.5747309368891711,
+          "width": 8,
+          "features": [
+            "hybrid__rule_0003",
+            "pixel_42",
+            "pixel_27",
+            "pixel_23",
+            "pixel_18",
+            "pixel_39",
+            "hybrid__rule_0004",
+            "pixel_50"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892033,
+          "ap": 0.6995215035809871,
+          "width": 5,
+          "features": [
+            "hybrid__rule_0001",
+            "beam_mdl__rule_0006",
+            "pixel_23",
+            "beam_mdl__rule_0004",
+            "pixel_41"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892034,
+          "ap": 0.5502400856942882,
+          "width": 7,
+          "features": [
+            "pixel_26",
+            "pixel_50",
+            "pixel_27",
+            "pixel_41",
+            "pixel_49",
+            "pixel_23",
+            "pixel_15"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892035,
+          "ap": 0.6422384092371072,
+          "width": 8,
+          "features": [
+            "beam_mdl__rule_0002",
+            "beam_mdl__rule_0006",
+            "hybrid__rule_0002",
+            "hybrid__rule_0003",
+            "pixel_27",
+            "beam_mdl__rule_0004",
+            "pixel_22",
+            "hybrid__rule_0004"
+          ],
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892036,
+          "ap": 0.5193087905466703,
+          "width": 8,
+          "features": [
+            "pixel_27",
+            "pixel_50",
+            "pixel_18",
+            "pixel_39",
+            "pixel_47",
+            "pixel_42",
+            "pixel_23",
+            "pixel_55"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892037,
+          "ap": 0.7282901720895596,
+          "width": 6,
+          "features": [
+            "pixel_22",
+            "pixel_15",
+            "pixel_49",
+            "pixel_26",
+            "pixel_19",
+            "pixel_42"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892038,
+          "ap": 0.7015717081054395,
+          "width": 8,
+          "features": [
+            "hybrid__rule_0001",
+            "hybrid__rule_0002",
+            "hybrid__rule_0004",
+            "pixel_22",
+            "pixel_42",
+            "pixel_19",
+            "pixel_15",
+            "pixel_27"
+          ],
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892039,
+          "ap": 0.7009234131738887,
+          "width": 8,
+          "features": [
+            "hybrid__rule_0001",
+            "hybrid__rule_0002",
+            "hybrid__rule_0003",
+            "pixel_22",
+            "pixel_15",
+            "pixel_26",
+            "pixel_27",
+            "pixel_42"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892040,
+          "ap": 0.5031390639939436,
+          "width": 5,
+          "features": [
+            "hybrid__rule_0001",
+            "beam_mdl__rule_0005",
+            "pixel_42",
+            "pixel_27",
+            "pixel_50"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892041,
+          "ap": 0.6094526126610451,
+          "width": 8,
+          "features": [
+            "hybrid__rule_0003",
+            "pixel_27",
+            "pixel_39",
+            "pixel_50",
+            "hybrid__rule_0002",
+            "pixel_42",
+            "pixel_41",
+            "hybrid__rule_0001"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892042,
+          "ap": 0.572567934757283,
+          "width": 4,
+          "features": [
+            "beam_mdl__rule_0004",
+            "pixel_27",
+            "pixel_22",
+            "hybrid__rule_0003"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        }
+      ],
+      "raw": [
+        {
+          "seed": 892031,
+          "ap": 0.5923067821758873,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892032,
+          "ap": 0.6401893238634477,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892033,
+          "ap": 0.5146784098251288,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892034,
+          "ap": 0.6073336985957868,
+          "width": 4,
+          "features": [
+            "amount",
+            "vec__left__std",
+            "gap__cos__1d",
+            "balance"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892035,
+          "ap": 0.5473384102579889,
+          "width": 6,
+          "features": [
+            "amount",
+            "balance",
+            "gap__q0.1__3",
+            "gap__since",
+            "gap__trend__3",
+            "gap__cos__7d"
+          ],
+          "builders": [
+            "TemporalFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892036,
+          "ap": 0.5461885807560861,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892037,
+          "ap": 0.5349588951073427,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892038,
+          "ap": 0.5225774707558513,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892039,
+          "ap": 0.5479183844776945,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892040,
+          "ap": 0.5466439415194024,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892041,
+          "ap": 0.5198526523578869,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892042,
+          "ap": 0.5066590847760425,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        }
+      ],
+      "joint": [
+        {
+          "seed": 892031,
+          "ap": 0.5761741535846912,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892032,
+          "ap": 0.6244647482978171,
+          "width": 3,
+          "features": [
+            "pair__left__right__dot",
+            "pair__left__right__cos",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892033,
+          "ap": 0.46313058586328976,
+          "width": 3,
+          "features": [
+            "balance",
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892034,
+          "ap": 0.4398805076006975,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892035,
+          "ap": 0.4170067892642486,
+          "width": 7,
+          "features": [
+            "pair__left__right__dot",
+            "pair__left__right__angle",
+            "gap__since",
+            "vec__right__min",
+            "pair__left__right__l2",
+            "vec__left__norm",
+            "gap__cos__1d"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892036,
+          "ap": 0.48654544017657264,
+          "width": 9,
+          "features": [
+            "pair__left__right__dot",
+            "pair__left__right__cos",
+            "gap__since",
+            "vec__left__std",
+            "vec__left__norm",
+            "vec__left__min",
+            "vec__left__max",
+            "pair__left__right__norm_difference",
+            "vec__right__max"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892037,
+          "ap": 0.48591759873663326,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892038,
+          "ap": 0.06317925726617672,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892039,
+          "ap": 0.5298445173577644,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892040,
+          "ap": 0.5227708013590452,
+          "width": 4,
+          "features": [
+            "amount",
+            "balance",
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892041,
+          "ap": 0.0801396704038632,
+          "width": 1,
+          "features": [
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892042,
+          "ap": 0.544702118805392,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        }
+      ],
+      "noise": [
+        {
+          "seed": 892031,
+          "ap": 0.02942490799518987,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892032,
+          "ap": 0.027743453555140258,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892033,
+          "ap": 0.01919430467151581,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892034,
+          "ap": 0.020914196313513454,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892035,
+          "ap": 0.036720789559037445,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892036,
+          "ap": 0.025743135814241404,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892037,
+          "ap": 0.026822085782985547,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892038,
+          "ap": 0.039909742011919866,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892039,
+          "ap": 0.026243573883313137,
+          "width": 1,
+          "features": [
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892040,
+          "ap": 0.02212474149473978,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892041,
+          "ap": 0.02702485627952851,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892042,
+          "ap": 0.019941245444118783,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        }
+      ]
+    },
+    "0.10.9": {
+      "digits": [
+        {
+          "seed": 892031,
+          "ap": 0.6524473770236048,
+          "width": 7,
+          "features": [
+            "pixel_15",
+            "pixel_19",
+            "pixel_49",
+            "hybrid__rule_0001",
+            "hybrid__rule_0002",
+            "hybrid__rule_0003",
+            "beam_mdl__rule_0007"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892032,
+          "ap": 0.5747309368891711,
+          "width": 8,
+          "features": [
+            "hybrid__rule_0003",
+            "pixel_42",
+            "pixel_27",
+            "pixel_23",
+            "pixel_18",
+            "pixel_39",
+            "hybrid__rule_0004",
+            "pixel_50"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892033,
+          "ap": 0.6995215035809871,
+          "width": 5,
+          "features": [
+            "hybrid__rule_0001",
+            "beam_mdl__rule_0006",
+            "pixel_23",
+            "beam_mdl__rule_0004",
+            "pixel_41"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892034,
+          "ap": 0.5502400856942882,
+          "width": 7,
+          "features": [
+            "pixel_26",
+            "pixel_50",
+            "pixel_27",
+            "pixel_41",
+            "pixel_49",
+            "pixel_23",
+            "pixel_15"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892035,
+          "ap": 0.6422384092371072,
+          "width": 8,
+          "features": [
+            "beam_mdl__rule_0002",
+            "beam_mdl__rule_0006",
+            "hybrid__rule_0002",
+            "hybrid__rule_0003",
+            "pixel_27",
+            "beam_mdl__rule_0004",
+            "pixel_22",
+            "hybrid__rule_0004"
+          ],
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892036,
+          "ap": 0.5193087905466703,
+          "width": 8,
+          "features": [
+            "pixel_27",
+            "pixel_50",
+            "pixel_18",
+            "pixel_39",
+            "pixel_47",
+            "pixel_42",
+            "pixel_23",
+            "pixel_55"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892037,
+          "ap": 0.7282901720895596,
+          "width": 6,
+          "features": [
+            "pixel_22",
+            "pixel_15",
+            "pixel_49",
+            "pixel_26",
+            "pixel_19",
+            "pixel_42"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892038,
+          "ap": 0.7015717081054395,
+          "width": 8,
+          "features": [
+            "hybrid__rule_0001",
+            "hybrid__rule_0002",
+            "hybrid__rule_0004",
+            "pixel_22",
+            "pixel_42",
+            "pixel_19",
+            "pixel_15",
+            "pixel_27"
+          ],
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892039,
+          "ap": 0.7009234131738887,
+          "width": 8,
+          "features": [
+            "hybrid__rule_0001",
+            "hybrid__rule_0002",
+            "hybrid__rule_0003",
+            "pixel_22",
+            "pixel_15",
+            "pixel_26",
+            "pixel_27",
+            "pixel_42"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892040,
+          "ap": 0.5031390639939436,
+          "width": 5,
+          "features": [
+            "hybrid__rule_0001",
+            "beam_mdl__rule_0005",
+            "pixel_42",
+            "pixel_27",
+            "pixel_50"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892041,
+          "ap": 0.6094526126610451,
+          "width": 8,
+          "features": [
+            "hybrid__rule_0003",
+            "pixel_27",
+            "pixel_39",
+            "pixel_50",
+            "hybrid__rule_0002",
+            "pixel_42",
+            "pixel_41",
+            "hybrid__rule_0001"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892042,
+          "ap": 0.572567934757283,
+          "width": 4,
+          "features": [
+            "beam_mdl__rule_0004",
+            "pixel_27",
+            "pixel_22",
+            "hybrid__rule_0003"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        }
+      ],
+      "raw": [
+        {
+          "seed": 892031,
+          "ap": 0.5923067821758873,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892032,
+          "ap": 0.6401893238634477,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892033,
+          "ap": 0.5146784098251288,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892034,
+          "ap": 0.6073336985957868,
+          "width": 4,
+          "features": [
+            "amount",
+            "vec__left__std",
+            "gap__cos__1d",
+            "balance"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892035,
+          "ap": 0.5473384102579889,
+          "width": 6,
+          "features": [
+            "amount",
+            "balance",
+            "gap__q0.1__3",
+            "gap__since",
+            "gap__trend__3",
+            "gap__cos__7d"
+          ],
+          "builders": [
+            "TemporalFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892036,
+          "ap": 0.5461885807560861,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892037,
+          "ap": 0.5349588951073427,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892038,
+          "ap": 0.5225774707558513,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892039,
+          "ap": 0.5479183844776945,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892040,
+          "ap": 0.5466439415194024,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892041,
+          "ap": 0.5198526523578869,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892042,
+          "ap": 0.5066590847760425,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": true,
+          "guard": null
+        }
+      ],
+      "joint": [
+        {
+          "seed": 892031,
+          "ap": 0.5761741535846912,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892032,
+          "ap": 0.6244647482978171,
+          "width": 3,
+          "features": [
+            "pair__left__right__dot",
+            "pair__left__right__cos",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892033,
+          "ap": 0.46313058586328976,
+          "width": 3,
+          "features": [
+            "balance",
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892034,
+          "ap": 0.4398805076006975,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892035,
+          "ap": 0.4170067892642486,
+          "width": 7,
+          "features": [
+            "pair__left__right__dot",
+            "pair__left__right__angle",
+            "gap__since",
+            "vec__right__min",
+            "pair__left__right__l2",
+            "vec__left__norm",
+            "gap__cos__1d"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892036,
+          "ap": 0.48654544017657264,
+          "width": 9,
+          "features": [
+            "pair__left__right__dot",
+            "pair__left__right__cos",
+            "gap__since",
+            "vec__left__std",
+            "vec__left__norm",
+            "vec__left__min",
+            "vec__left__max",
+            "pair__left__right__norm_difference",
+            "vec__right__max"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892037,
+          "ap": 0.48591759873663326,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892038,
+          "ap": 0.06317925726617672,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892039,
+          "ap": 0.5298445173577644,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892040,
+          "ap": 0.5227708013590452,
+          "width": 4,
+          "features": [
+            "amount",
+            "balance",
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        },
+        {
+          "seed": 892041,
+          "ap": 0.0801396704038632,
+          "width": 1,
+          "features": [
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892042,
+          "ap": 0.544702118805392,
+          "width": 2,
+          "features": [
+            "pair__left__right__dot",
+            "gap__since"
+          ],
+          "builders": [
+            "TemporalFeatures",
+            "EmbeddingFeatures"
+          ],
+          "confirmed": true,
+          "guard": null
+        }
+      ],
+      "noise": [
+        {
+          "seed": 892031,
+          "ap": 0.02942490799518987,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892032,
+          "ap": 0.027743453555140258,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892033,
+          "ap": 0.01919430467151581,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892034,
+          "ap": 0.020914196313513454,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892035,
+          "ap": 0.036720789559037445,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892036,
+          "ap": 0.025743135814241404,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892037,
+          "ap": 0.026822085782985547,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892038,
+          "ap": 0.039909742011919866,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892039,
+          "ap": 0.026243573883313137,
+          "width": 1,
+          "features": [
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892040,
+          "ap": 0.02212474149473978,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892041,
+          "ap": 0.02702485627952851,
+          "width": 2,
+          "features": [
+            "balance",
+            "amount"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        },
+        {
+          "seed": 892042,
+          "ap": 0.019941245444118783,
+          "width": 2,
+          "features": [
+            "amount",
+            "balance"
+          ],
+          "builders": [],
+          "confirmed": false,
+          "guard": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,1094 @@
+{
+  "exposure": "Previously exposed 0.10.8 periods. Frozen model, limits and four audit blocks. One rolling count window matched to initial calibration size, plus default 10,000. No tuning on audit outcomes. New Gaussian paths.",
+  "sha256": {
+    "creditcard": "fdaf12730dc1fc426f318b71349f24f5c5fd00aa1152940be7e7509ae3d89d2a",
+    "electricity": "2d86fbc74c69a5c04bcde0119bce280dd6d8efa0115987edc75b77ccf024d7f2",
+    "bike": "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401"
+  },
+  "versions": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "scipy": "1.17.1",
+    "sklearn": "1.8.0"
+  },
+  "model": {
+    "max_iter": 55,
+    "early_stopping": false,
+    "random_state": 871031,
+    "l2_regularization": 1.0,
+    "max_depth": 4
+  },
+  "confidence": 0.95,
+  "bike": {
+    "limit": 0.01,
+    "split": [
+      {
+        "stage": "screen",
+        "rows": 10427,
+        "used": 10425,
+        "immature": 2
+      },
+      {
+        "stage": "tune",
+        "rows": 3476,
+        "used": 3474,
+        "immature": 2
+      },
+      {
+        "stage": "audit",
+        "rows": 3476,
+        "used": 3476,
+        "immature": 0
+      }
+    ],
+    "window": 1814,
+    "empirical": {
+      "total": {
+        "positives": 1491,
+        "negatives": 1985,
+        "tp": 889,
+        "fp": 47,
+        "recall": 0.596244131455399,
+        "fpr": 0.02367758186397985,
+        "over": 2
+      },
+      "blocks": [
+        {
+          "fp": 3,
+          "tp": 277,
+          "fpr": 0.007211538461538462,
+          "recall": 0.5982721382289417,
+          "threshold": 0.4669016019366367
+        },
+        {
+          "fp": 1,
+          "tp": 256,
+          "fpr": 0.0023923444976076554,
+          "recall": 0.5553145336225597,
+          "threshold": 0.4669016019366367
+        },
+        {
+          "fp": 16,
+          "tp": 215,
+          "fpr": 0.03131115459882583,
+          "recall": 0.649546827794562,
+          "threshold": 0.4669016019366367
+        },
+        {
+          "fp": 27,
+          "tp": 141,
+          "fpr": 0.0421875,
+          "recall": 0.597457627118644,
+          "threshold": 0.4669016019366367
+        }
+      ]
+    },
+    "guarded": {
+      "total": {
+        "positives": 1491,
+        "negatives": 1985,
+        "tp": 769,
+        "fp": 19,
+        "recall": 0.5157612340710932,
+        "fpr": 0.009571788413098237,
+        "over": 2
+      },
+      "blocks": [
+        {
+          "fp": 1,
+          "tp": 263,
+          "fpr": 0.002403846153846154,
+          "recall": 0.5680345572354212,
+          "threshold": 0.6173223098095877
+        },
+        {
+          "fp": 0,
+          "tp": 234,
+          "fpr": 0.0,
+          "recall": 0.5075921908893709,
+          "threshold": 0.6173223098095877
+        },
+        {
+          "fp": 10,
+          "tp": 174,
+          "fpr": 0.019569471624266144,
+          "recall": 0.525679758308157,
+          "threshold": 0.6173223098095877
+        },
+        {
+          "fp": 8,
+          "tp": 98,
+          "fpr": 0.0125,
+          "recall": 0.4152542372881356,
+          "threshold": 0.6173223098095877
+        }
+      ]
+    },
+    "rolling": {
+      "total": {
+        "positives": 1491,
+        "negatives": 1985,
+        "tp": 783,
+        "fp": 20,
+        "recall": 0.5251509054325956,
+        "fpr": 0.010075566750629723,
+        "over": 1
+      },
+      "blocks": [
+        {
+          "cutoff": "2012-08-07 12:00:00.000000000",
+          "status": "ok",
+          "threshold": 0.6173223098095877,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 1814,
+          "minimum_negatives": 299,
+          "allowed_fp": 10,
+          "rows": 879,
+          "excluded": 0,
+          "positives": 463,
+          "negatives": 416,
+          "tp": 263,
+          "fp": 1,
+          "fpr": 0.002403846153846154,
+          "recall": 0.5680345572354212,
+          "over_limit": false
+        },
+        {
+          "cutoff": "2012-09-13 02:45:00.000000001",
+          "status": "ok",
+          "threshold": 0.596620262343422,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 1814,
+          "minimum_negatives": 299,
+          "allowed_fp": 10,
+          "rows": 879,
+          "excluded": 0,
+          "positives": 461,
+          "negatives": 418,
+          "tp": 240,
+          "fp": 0,
+          "fpr": 0.0,
+          "recall": 0.5206073752711496,
+          "over_limit": false
+        },
+        {
+          "cutoff": "2012-10-19 17:30:00.000000001",
+          "status": "ok",
+          "threshold": 0.5173414693642105,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 1814,
+          "minimum_negatives": 299,
+          "allowed_fp": 10,
+          "rows": 842,
+          "excluded": 0,
+          "positives": 331,
+          "negatives": 511,
+          "tp": 204,
+          "fp": 14,
+          "fpr": 0.0273972602739726,
+          "recall": 0.6163141993957704,
+          "over_limit": true
+        },
+        {
+          "cutoff": "2012-11-25 08:15:00.000000001",
+          "status": "ok",
+          "threshold": 0.6861039018127068,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 1814,
+          "minimum_negatives": 299,
+          "allowed_fp": 10,
+          "rows": 876,
+          "excluded": 0,
+          "positives": 236,
+          "negatives": 640,
+          "tp": 76,
+          "fp": 5,
+          "fpr": 0.0078125,
+          "recall": 0.3220338983050847,
+          "over_limit": false
+        }
+      ]
+    },
+    "default_window": {
+      "total": {
+        "positives": 1491,
+        "negatives": 1985,
+        "tp": 800,
+        "fp": 25,
+        "recall": 0.5365526492287056,
+        "fpr": 0.012594458438287154,
+        "over": 2
+      },
+      "blocks": [
+        {
+          "cutoff": "2012-08-07 12:00:00.000000000",
+          "status": "ok",
+          "threshold": 0.6173223098095877,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 1814,
+          "minimum_negatives": 299,
+          "allowed_fp": 10,
+          "rows": 879,
+          "excluded": 0,
+          "positives": 463,
+          "negatives": 416,
+          "tp": 263,
+          "fp": 1,
+          "fpr": 0.002403846153846154,
+          "recall": 0.5680345572354212,
+          "over_limit": false
+        },
+        {
+          "cutoff": "2012-09-13 02:45:00.000000001",
+          "status": "ok",
+          "threshold": 0.5727338671988348,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 2229,
+          "minimum_negatives": 299,
+          "allowed_fp": 14,
+          "rows": 879,
+          "excluded": 0,
+          "positives": 461,
+          "negatives": 418,
+          "tp": 241,
+          "fp": 0,
+          "fpr": 0.0,
+          "recall": 0.5227765726681128,
+          "over_limit": false
+        },
+        {
+          "cutoff": "2012-10-19 17:30:00.000000001",
+          "status": "ok",
+          "threshold": 0.5332197851518846,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 2649,
+          "minimum_negatives": 299,
+          "allowed_fp": 17,
+          "rows": 842,
+          "excluded": 0,
+          "positives": 331,
+          "negatives": 511,
+          "tp": 194,
+          "fp": 14,
+          "fpr": 0.0273972602739726,
+          "recall": 0.5861027190332326,
+          "over_limit": true
+        },
+        {
+          "cutoff": "2012-11-25 08:15:00.000000001",
+          "status": "ok",
+          "threshold": 0.596620262343422,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 3158,
+          "minimum_negatives": 299,
+          "allowed_fp": 22,
+          "rows": 876,
+          "excluded": 0,
+          "positives": 236,
+          "negatives": 640,
+          "tp": 102,
+          "fp": 10,
+          "fpr": 0.015625,
+          "recall": 0.4322033898305085,
+          "over_limit": true
+        }
+      ]
+    }
+  },
+  "creditcard": {
+    "limit": 0.001,
+    "split": [
+      {
+        "stage": "screen",
+        "rows": 144786,
+        "used": 143631,
+        "immature": 1155
+      },
+      {
+        "stage": "tune",
+        "rows": 47445,
+        "used": 45349,
+        "immature": 2096
+      },
+      {
+        "stage": "audit",
+        "rows": 92576,
+        "used": 92576,
+        "immature": 0
+      }
+    ],
+    "window": 45259,
+    "empirical": {
+      "total": {
+        "positives": 115,
+        "negatives": 92461,
+        "tp": 84,
+        "fp": 58,
+        "recall": 0.7304347826086957,
+        "fpr": 0.0006272915066893068,
+        "over": 0
+      },
+      "blocks": [
+        {
+          "fp": 20,
+          "tp": 18,
+          "fpr": 0.0008339935782494475,
+          "recall": 0.6923076923076923,
+          "threshold": 0.1046426652352404
+        },
+        {
+          "fp": 14,
+          "tp": 29,
+          "fpr": 0.0005482456140350877,
+          "recall": 0.7837837837837838,
+          "threshold": 0.1046426652352404
+        },
+        {
+          "fp": 10,
+          "tp": 31,
+          "fpr": 0.0004198329065032117,
+          "recall": 0.775,
+          "threshold": 0.1046426652352404
+        },
+        {
+          "fp": 14,
+          "tp": 6,
+          "fpr": 0.0007320261437908497,
+          "recall": 0.5,
+          "threshold": 0.1046426652352404
+        }
+      ]
+    },
+    "guarded": {
+      "total": {
+        "positives": 115,
+        "negatives": 92461,
+        "tp": 83,
+        "fp": 37,
+        "recall": 0.7217391304347827,
+        "fpr": 0.0004001687197845578,
+        "over": 0
+      },
+      "blocks": [
+        {
+          "fp": 11,
+          "tp": 18,
+          "fpr": 0.0004586964680371961,
+          "recall": 0.6923076923076923,
+          "threshold": 0.13097504168211796
+        },
+        {
+          "fp": 10,
+          "tp": 28,
+          "fpr": 0.00039160401002506263,
+          "recall": 0.7567567567567568,
+          "threshold": 0.13097504168211796
+        },
+        {
+          "fp": 5,
+          "tp": 31,
+          "fpr": 0.00020991645325160586,
+          "recall": 0.775,
+          "threshold": 0.13097504168211796
+        },
+        {
+          "fp": 11,
+          "tp": 6,
+          "fpr": 0.0005751633986928105,
+          "recall": 0.5,
+          "threshold": 0.13097504168211796
+        }
+      ]
+    },
+    "rolling": {
+      "total": {
+        "positives": 115,
+        "negatives": 92461,
+        "tp": 85,
+        "fp": 57,
+        "recall": 0.7391304347826086,
+        "fpr": 0.0006164761358843188,
+        "over": 1
+      },
+      "blocks": [
+        {
+          "cutoff": "1970-01-02 12:00:00.000000000",
+          "status": "ok",
+          "threshold": 0.13097504168211796,
+          "limit": 0.001,
+          "confidence_level": 0.95,
+          "calibration_negatives": 45259,
+          "minimum_negatives": 2995,
+          "allowed_fp": 33,
+          "rows": 24007,
+          "excluded": 0,
+          "positives": 26,
+          "negatives": 23981,
+          "tp": 18,
+          "fp": 11,
+          "fpr": 0.0004586964680371961,
+          "recall": 0.6923076923076923,
+          "over_limit": false
+        },
+        {
+          "cutoff": "1970-01-02 14:59:58.000000001",
+          "status": "ok",
+          "threshold": 0.10540066553213588,
+          "limit": 0.001,
+          "confidence_level": 0.95,
+          "calibration_negatives": 45260,
+          "minimum_negatives": 2995,
+          "allowed_fp": 34,
+          "rows": 25573,
+          "excluded": 0,
+          "positives": 37,
+          "negatives": 25536,
+          "tp": 29,
+          "fp": 14,
+          "fpr": 0.0005482456140350877,
+          "recall": 0.7837837837837838,
+          "over_limit": false
+        },
+        {
+          "cutoff": "1970-01-02 17:59:56.000000001",
+          "status": "ok",
+          "threshold": 0.10301873396171674,
+          "limit": 0.001,
+          "confidence_level": 0.95,
+          "calibration_negatives": 45261,
+          "minimum_negatives": 2995,
+          "allowed_fp": 34,
+          "rows": 23859,
+          "excluded": 0,
+          "positives": 40,
+          "negatives": 23819,
+          "tp": 31,
+          "fp": 11,
+          "fpr": 0.0004618161971535329,
+          "recall": 0.775,
+          "over_limit": false
+        },
+        {
+          "cutoff": "1970-01-02 20:59:54.000000001",
+          "status": "ok",
+          "threshold": 0.07089073780021266,
+          "limit": 0.001,
+          "confidence_level": 0.95,
+          "calibration_negatives": 45262,
+          "minimum_negatives": 2995,
+          "allowed_fp": 34,
+          "rows": 19137,
+          "excluded": 0,
+          "positives": 12,
+          "negatives": 19125,
+          "tp": 7,
+          "fp": 21,
+          "fpr": 0.0010980392156862745,
+          "recall": 0.5833333333333334,
+          "over_limit": true
+        }
+      ]
+    },
+    "default_window": {
+      "total": {
+        "positives": 115,
+        "negatives": 92461,
+        "tp": 83,
+        "fp": 54,
+        "recall": 0.7217391304347827,
+        "fpr": 0.0005840300234693546,
+        "over": 0
+      },
+      "blocks": [
+        {
+          "cutoff": "1970-01-02 12:00:00.000000000",
+          "status": "ok",
+          "threshold": 0.13911971749945976,
+          "limit": 0.001,
+          "confidence_level": 0.95,
+          "calibration_negatives": 10002,
+          "minimum_negatives": 2995,
+          "allowed_fp": 4,
+          "rows": 24007,
+          "excluded": 0,
+          "positives": 26,
+          "negatives": 23981,
+          "tp": 18,
+          "fp": 9,
+          "fpr": 0.00037529711021225135,
+          "recall": 0.6923076923076923,
+          "over_limit": false
+        },
+        {
+          "cutoff": "1970-01-02 14:59:58.000000001",
+          "status": "ok",
+          "threshold": 0.1303245475390626,
+          "limit": 0.001,
+          "confidence_level": 0.95,
+          "calibration_negatives": 10002,
+          "minimum_negatives": 2995,
+          "allowed_fp": 4,
+          "rows": 25573,
+          "excluded": 0,
+          "positives": 37,
+          "negatives": 25536,
+          "tp": 28,
+          "fp": 10,
+          "fpr": 0.00039160401002506263,
+          "recall": 0.7567567567567568,
+          "over_limit": false
+        },
+        {
+          "cutoff": "1970-01-02 17:59:56.000000001",
+          "status": "ok",
+          "threshold": 0.07099310499516298,
+          "limit": 0.001,
+          "confidence_level": 0.95,
+          "calibration_negatives": 10001,
+          "minimum_negatives": 2995,
+          "allowed_fp": 4,
+          "rows": 23859,
+          "excluded": 0,
+          "positives": 40,
+          "negatives": 23819,
+          "tp": 31,
+          "fp": 18,
+          "fpr": 0.0007556992317057811,
+          "recall": 0.775,
+          "over_limit": false
+        },
+        {
+          "cutoff": "1970-01-02 20:59:54.000000001",
+          "status": "ok",
+          "threshold": 0.08673685055454286,
+          "limit": 0.001,
+          "confidence_level": 0.95,
+          "calibration_negatives": 10001,
+          "minimum_negatives": 2995,
+          "allowed_fp": 4,
+          "rows": 19137,
+          "excluded": 0,
+          "positives": 12,
+          "negatives": 19125,
+          "tp": 6,
+          "fp": 17,
+          "fpr": 0.0008888888888888889,
+          "recall": 0.5,
+          "over_limit": false
+        }
+      ]
+    }
+  },
+  "electricity": {
+    "limit": 0.01,
+    "split": [
+      {
+        "stage": "screen",
+        "rows": 24000,
+        "used": 23996,
+        "immature": 4
+      },
+      {
+        "stage": "tune",
+        "rows": 9600,
+        "used": 9596,
+        "immature": 4
+      },
+      {
+        "stage": "audit",
+        "rows": 11712,
+        "used": 11712,
+        "immature": 0
+      }
+    ],
+    "window": 5679,
+    "empirical": {
+      "total": {
+        "positives": 5029,
+        "negatives": 6683,
+        "tp": 2607,
+        "fp": 208,
+        "recall": 0.5183933187512428,
+        "fpr": 0.031123746820290288,
+        "over": 3
+      },
+      "blocks": [
+        {
+          "fp": 25,
+          "tp": 224,
+          "fpr": 0.013206550449022716,
+          "recall": 0.21642512077294687,
+          "threshold": 0.814417783805621
+        },
+        {
+          "fp": 104,
+          "tp": 754,
+          "fpr": 0.06046511627906977,
+          "recall": 0.6241721854304636,
+          "threshold": 0.814417783805621
+        },
+        {
+          "fp": 63,
+          "tp": 1036,
+          "fpr": 0.04503216583273767,
+          "recall": 0.6775670372792675,
+          "threshold": 0.814417783805621
+        },
+        {
+          "fp": 16,
+          "tp": 593,
+          "fpr": 0.009575104727707959,
+          "recall": 0.47175815433572,
+          "threshold": 0.814417783805621
+        }
+      ]
+    },
+    "guarded": {
+      "total": {
+        "positives": 5029,
+        "negatives": 6683,
+        "tp": 2477,
+        "fp": 180,
+        "recall": 0.49254324915490155,
+        "fpr": 0.026934011671405057,
+        "over": 3
+      },
+      "blocks": [
+        {
+          "fp": 20,
+          "tp": 215,
+          "fpr": 0.010565240359218173,
+          "recall": 0.20772946859903382,
+          "threshold": 0.8314589837324831
+        },
+        {
+          "fp": 98,
+          "tp": 716,
+          "fpr": 0.056976744186046514,
+          "recall": 0.5927152317880795,
+          "threshold": 0.8314589837324831
+        },
+        {
+          "fp": 51,
+          "tp": 981,
+          "fpr": 0.036454610436025735,
+          "recall": 0.6415958142576847,
+          "threshold": 0.8314589837324831
+        },
+        {
+          "fp": 11,
+          "tp": 565,
+          "fpr": 0.006582884500299222,
+          "recall": 0.4494828957836118,
+          "threshold": 0.8314589837324831
+        }
+      ]
+    },
+    "rolling": {
+      "total": {
+        "positives": 5029,
+        "negatives": 6683,
+        "tp": 1815,
+        "fp": 127,
+        "recall": 0.360906740902764,
+        "fpr": 0.019003441568158013,
+        "over": 2
+      },
+      "blocks": [
+        {
+          "cutoff": "2001-12-01 00:00:00.000000000",
+          "status": "ok",
+          "threshold": 0.8314589837324831,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 5679,
+          "minimum_negatives": 299,
+          "allowed_fp": 44,
+          "rows": 2928,
+          "excluded": 0,
+          "positives": 1035,
+          "negatives": 1893,
+          "tp": 215,
+          "fp": 20,
+          "fpr": 0.010565240359218173,
+          "recall": 0.20772946859903382,
+          "over_limit": true
+        },
+        {
+          "cutoff": "2002-01-30 23:52:30.000000001",
+          "status": "ok",
+          "threshold": 0.838791585581695,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 5679,
+          "minimum_negatives": 299,
+          "allowed_fp": 44,
+          "rows": 2928,
+          "excluded": 0,
+          "positives": 1208,
+          "negatives": 1720,
+          "tp": 702,
+          "fp": 93,
+          "fpr": 0.05406976744186046,
+          "recall": 0.5811258278145696,
+          "over_limit": true
+        },
+        {
+          "cutoff": "2002-04-01 23:45:00.000000001",
+          "status": "ok",
+          "threshold": 0.907574297742498,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 5679,
+          "minimum_negatives": 299,
+          "allowed_fp": 44,
+          "rows": 2928,
+          "excluded": 0,
+          "positives": 1529,
+          "negatives": 1399,
+          "tp": 587,
+          "fp": 13,
+          "fpr": 0.009292351679771264,
+          "recall": 0.3839110529758012,
+          "over_limit": false
+        },
+        {
+          "cutoff": "2002-06-01 23:37:30.000000001",
+          "status": "ok",
+          "threshold": 0.9182018046464151,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 5679,
+          "minimum_negatives": 299,
+          "allowed_fp": 44,
+          "rows": 2928,
+          "excluded": 0,
+          "positives": 1257,
+          "negatives": 1671,
+          "tp": 311,
+          "fp": 1,
+          "fpr": 0.0005984440454817474,
+          "recall": 0.24741447891805887,
+          "over_limit": false
+        }
+      ]
+    },
+    "default_window": {
+      "total": {
+        "positives": 5029,
+        "negatives": 6683,
+        "tp": 2057,
+        "fp": 141,
+        "recall": 0.40902763968979916,
+        "fpr": 0.02109830914260063,
+        "over": 3
+      },
+      "blocks": [
+        {
+          "cutoff": "2001-12-01 00:00:00.000000000",
+          "status": "ok",
+          "threshold": 0.8314589837324831,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 5679,
+          "minimum_negatives": 299,
+          "allowed_fp": 44,
+          "rows": 2928,
+          "excluded": 0,
+          "positives": 1035,
+          "negatives": 1893,
+          "tp": 215,
+          "fp": 20,
+          "fpr": 0.010565240359218173,
+          "recall": 0.20772946859903382,
+          "over_limit": true
+        },
+        {
+          "cutoff": "2002-01-30 23:52:30.000000001",
+          "status": "ok",
+          "threshold": 0.8314589837324831,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 7570,
+          "minimum_negatives": 299,
+          "allowed_fp": 61,
+          "rows": 2928,
+          "excluded": 0,
+          "positives": 1208,
+          "negatives": 1720,
+          "tp": 716,
+          "fp": 98,
+          "fpr": 0.056976744186046514,
+          "recall": 0.5927152317880795,
+          "over_limit": true
+        },
+        {
+          "cutoff": "2002-04-01 23:45:00.000000001",
+          "status": "ok",
+          "threshold": 0.891338354487804,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 9289,
+          "minimum_negatives": 299,
+          "allowed_fp": 76,
+          "rows": 2928,
+          "excluded": 0,
+          "positives": 1529,
+          "negatives": 1399,
+          "tp": 733,
+          "fp": 21,
+          "fpr": 0.01501072194424589,
+          "recall": 0.47939829954218444,
+          "over_limit": true
+        },
+        {
+          "cutoff": "2002-06-01 23:37:30.000000001",
+          "status": "ok",
+          "threshold": 0.8981720606380622,
+          "limit": 0.01,
+          "confidence_level": 0.95,
+          "calibration_negatives": 10000,
+          "minimum_negatives": 299,
+          "allowed_fp": 83,
+          "rows": 2928,
+          "excluded": 0,
+          "positives": 1257,
+          "negatives": 1671,
+          "tp": 393,
+          "fp": 2,
+          "fpr": 0.0011968880909634949,
+          "recall": 0.3126491646778043,
+          "over_limit": false
+        }
+      ]
+    }
+  },
+  "simulation": {
+    "seed": 109871,
+    "repeats": 120,
+    "limit": 0.001,
+    "rows_per_day": 10000,
+    "mature_negatives": 8000,
+    "window": "1D",
+    "description": "N(shift,1) negatives, N(3,1) positives. Daily updates. Fixed first guarded cutoff versus rolling guarded. Exact population rates conditional on each realized threshold.",
+    "periods": [
+      {
+        "shift": 0,
+        "fpr": {
+          "fixed": 0.0004930877294308412,
+          "rolling": 0.0004930877294308412,
+          "delta": 0.0,
+          "mc95": [
+            0.0,
+            0.0
+          ]
+        },
+        "recall": {
+          "fixed": 0.37395897618851326,
+          "rolling": 0.37395897618851326,
+          "delta": 0.0,
+          "mc95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "shift": 0.15,
+        "fpr": {
+          "fixed": 0.0008282618831170205,
+          "rolling": 0.0008130943105542187,
+          "delta": -1.5167572562801765e-05,
+          "mc95": [
+            -0.00010912925728244077,
+            7.879411215683725e-05
+          ]
+        },
+        "recall": {
+          "fixed": 0.37395897618851326,
+          "rolling": 0.3729916453284685,
+          "delta": -0.0009673308600446859,
+          "mc95": [
+            -0.013464689551962446,
+            0.011530027831873076
+          ]
+        }
+      },
+      {
+        "shift": 0.35,
+        "fpr": {
+          "fixed": 0.0016015870248612333,
+          "rolling": 0.0010539533016854447,
+          "delta": -0.0005476337231757886,
+          "mc95": [
+            -0.0007078945810417119,
+            -0.00038737286530986535
+          ]
+        },
+        "recall": {
+          "fixed": 0.37395897618851326,
+          "rolling": 0.3247727706864624,
+          "delta": -0.049186205502050905,
+          "mc95": [
+            -0.06252095142193703,
+            -0.03585145958216478
+          ]
+        }
+      },
+      {
+        "shift": 0.6,
+        "fpr": {
+          "fixed": 0.0034695395385444974,
+          "rolling": 0.0012533856490316126,
+          "delta": -0.002216153889512885,
+          "mc95": [
+            -0.0024928795457618627,
+            -0.0019394282332639075
+          ]
+        },
+        "recall": {
+          "fixed": 0.37395897618851326,
+          "rolling": 0.25874785154961627,
+          "delta": -0.11521112463889699,
+          "mc95": [
+            -0.12765357525175403,
+            -0.10276867402603994
+          ]
+        }
+      },
+      {
+        "shift": 0.6,
+        "fpr": {
+          "fixed": 0.0034695395385444974,
+          "rolling": 0.0004923161327095577,
+          "delta": -0.00297722340583494,
+          "mc95": [
+            -0.0032349230549968107,
+            -0.0027195237566730694
+          ]
+        },
+        "recall": {
+          "fixed": 0.37395897618851326,
+          "rolling": 0.1792279169563121,
+          "delta": -0.1947310592322012,
+          "mc95": [
+            -0.2057874909274463,
+            -0.18367462753695607
+          ]
+        }
+      },
+      {
+        "shift": 0.6,
+        "fpr": {
+          "fixed": 0.0034695395385444974,
+          "rolling": 0.0004968153220664359,
+          "delta": -0.002972724216478062,
+          "mc95": [
+            -0.0032262718728155166,
+            -0.0027191765601406073
+          ]
+        },
+        "recall": {
+          "fixed": 0.37395897618851326,
+          "rolling": 0.17922033953135746,
+          "delta": -0.19473863665715582,
+          "mc95": [
+            -0.20545766326027282,
+            -0.18401961005403883
+          ]
+        }
+      },
+      {
+        "shift": 0,
+        "fpr": {
+          "fixed": 0.0004930877294308412,
+          "rolling": 4.818183206784076e-05,
+          "delta": -0.0004449058973630004,
+          "mc95": [
+            -0.0004893012941279104,
+            -0.00040051050059809035
+          ]
+        },
+        "recall": {
+          "fixed": 0.37395897618851326,
+          "rolling": 0.17602793306156297,
+          "delta": -0.19793104312695028,
+          "mc95": [
+            -0.20991453387781278,
+            -0.1859475523760878
+          ]
+        }
+      },
+      {
+        "shift": 0,
+        "fpr": {
+          "fixed": 0.0004930877294308412,
+          "rolling": 0.0004898650578011314,
+          "delta": -3.22267162970979e-06,
+          "mc95": [
+            -6.285158631572298e-05,
+            5.6406243056303405e-05
+          ]
+        },
+        "recall": {
+          "fixed": 0.37395897618851326,
+          "rolling": 0.3706834954562897,
+          "delta": -0.003275480732223526,
+          "mc95": [
+            -0.01704620640198087,
+            0.010495244937533819
+          ]
+        }
+      },
+      {
+        "shift": 0,
+        "fpr": {
+          "fixed": 0.0004930877294308412,
+          "rolling": 0.0004834534724184246,
+          "delta": -9.634257012416604e-06,
+          "mc95": [
+            -6.84091393769376e-05,
+            4.914062535210439e-05
+          ]
+        },
+        "recall": {
+          "fixed": 0.37395897618851326,
+          "rolling": 0.3721272958756374,
+          "delta": -0.0018316803128758088,
+          "mc95": [
+            -0.015082353944490288,
+            0.01141899331873867
+          ]
+        }
+      }
+    ],
+    "overall": {
+      "fpr": {
+        "fixed": 0.001645646493481679,
+        "rolling": 0.000624905867529501,
+        "delta": -0.0010207406259521783,
+        "mc95": [
+          -0.0011423008027685044,
+          -0.0008991804491358523
+        ]
+      },
+      "recall": {
+        "fixed": 0.37395897618851326,
+        "rolling": 0.2897509138482467,
+        "delta": -0.08420806234026657,
+        "mc95": [
+          -0.09274268143025016,
+          -0.07567344325028297
+        ]
+      }
+    }
+  }
+}

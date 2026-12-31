@@ -7,6 +7,7 @@
 | Рассчитать статистики по всей таблице | [Потоковая обработка](API.md#streaming) · [select_stream](API.md#select_stream) | [Проходы, калибровка и память](../STREAMING.md) |
 | Подключиться к S3 через роль, профиль AWS или собственный клиент | [S3 и авторизация](API.md#s3) · [BatchSource](API.md#BatchSource) | [Настройка S3](../S3.md) · [Форматы файлов](../SOURCES.md) |
 | Применить формулы к новым порциям | [transform_batches](API.md#AutoSelector.transform_batches) · [checkpoint_status](API.md#AutoSelector.checkpoint_status) | [Контрольные точки](../CHECKPOINTS.md) |
+| Обновить порог и проверить FPR и полноту по времени | [adaptive_cutoff](API.md#adaptive_cutoff) · [audit_cutoff](API.md#audit_cutoff) | [Калибровка по расписанию](../ADAPTIVE.md) |
 
 В автономном HTML откройте `#streaming` или `#s3`. Пример потоковой обработки использует временные файлы CSV. В разделе S3 показана функция для своего хранилища. Проверка справочника запускает её с имитацией ответов S3, поэтому облачные учётные данные не требуются.
 

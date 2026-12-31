@@ -168,6 +168,7 @@ guides = [
             ("EVIDENCE", "Статистический аудит", "chart"),
             ("CERTIFICATE", "Потеря информации", "select"),
             ("FPR", "Порог и дрейф FPR", "graph"),
+            ("ADAPTIVE", "Обновление порога", "graph"),
             ("CLEANING", "Очистка столбцов", "select"),
             ("REDUNDANCY", "Избыточность признаков", "nodes"),
             ("QUICK", "Быстрый отбор", "bolt"),

@@ -1,0 +1,726 @@
+{
+  "source_sha256": {
+    "0.10.8": "9f7eb532c8f1667ea5027d9771aa3cbd646c9a0fec5fa7a0a38324e4827d1926",
+    "0.10.9": "e4dd6ffcc714a037808d1ead26481e00582742e82b675b64828814ec58f3b318"
+  },
+  "python": "3.12.13",
+  "platform": "Darwin",
+  "architecture": "arm64",
+  "catboost": "1.2.10",
+  "pandas": "3.0.3",
+  "sklearn": "1.8.0",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "repeats": 2,
+  "jobs": 1,
+  "trials": [
+    {
+      "dataset": "bike",
+      "effort": "light",
+      "runs": {
+        "0.10.8": {
+          "version": "0.10.8",
+          "sizes": [
+            10425,
+            3474,
+            3476
+          ],
+          "features": [
+            "hr",
+            "gap__cos__1d",
+            "temp",
+            "gap__sin__1d",
+            "atemp",
+            "mnth",
+            "season",
+            "gap__sin__7d",
+            "gap__cos__7d",
+            "gap__mean__24"
+          ],
+          "assisted": false,
+          "builders": [
+            "TemporalFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.9054146987777658,
+          "measurements": [
+            {
+              "seconds": 0.3949768340680748,
+              "peak_mib": 230.1
+            },
+            {
+              "seconds": 0.398551374906674,
+              "peak_mib": 226.7
+            }
+          ],
+          "seconds": 0.3967641044873744,
+          "peak_mib": 228.39999999999998
+        },
+        "0.10.9": {
+          "version": "0.10.9",
+          "sizes": [
+            10425,
+            3474,
+            3476
+          ],
+          "features": [
+            "hr",
+            "gap__cos__1d",
+            "temp",
+            "gap__sin__1d",
+            "atemp",
+            "mnth",
+            "season",
+            "gap__sin__7d",
+            "gap__cos__7d",
+            "gap__mean__24"
+          ],
+          "assisted": false,
+          "builders": [
+            "TemporalFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.9054146987777658,
+          "measurements": [
+            {
+              "seconds": 0.38475216599181294,
+              "peak_mib": 229.6
+            },
+            {
+              "seconds": 0.4023611252196133,
+              "peak_mib": 227.0
+            }
+          ],
+          "seconds": 0.39355664560571313,
+          "peak_mib": 228.3
+        }
+      },
+      "change": {
+        "delta": 0.0,
+        "sensitivity": [
+          0.0,
+          0.0
+        ],
+        "block": 24
+      }
+    },
+    {
+      "dataset": "bike",
+      "effort": "medium",
+      "runs": {
+        "0.10.9": {
+          "version": "0.10.9",
+          "sizes": [
+            10425,
+            3474,
+            3476
+          ],
+          "features": [
+            "hybrid__rule_0002",
+            "hybrid__rule_0001",
+            "gap__cos__1d",
+            "gap__sin__1d",
+            "hr",
+            "hybrid__rule_0006",
+            "hybrid__rule_0005",
+            "atemp",
+            "workingday",
+            "temp"
+          ],
+          "assisted": false,
+          "builders": [
+            "TemporalFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.930894313016883,
+          "measurements": [
+            {
+              "seconds": 0.7923947498202324,
+              "peak_mib": 233.4
+            },
+            {
+              "seconds": 0.7974015001673251,
+              "peak_mib": 233.8
+            }
+          ],
+          "seconds": 0.7948981249937788,
+          "peak_mib": 233.60000000000002
+        },
+        "0.10.8": {
+          "version": "0.10.8",
+          "sizes": [
+            10425,
+            3474,
+            3476
+          ],
+          "features": [
+            "hybrid__rule_0002",
+            "hybrid__rule_0001",
+            "gap__cos__1d",
+            "gap__sin__1d",
+            "hr",
+            "hybrid__rule_0006",
+            "hybrid__rule_0005",
+            "atemp",
+            "workingday",
+            "temp"
+          ],
+          "assisted": false,
+          "builders": [
+            "TemporalFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.930894313016883,
+          "measurements": [
+            {
+              "seconds": 0.8416786249727011,
+              "peak_mib": 233.5
+            },
+            {
+              "seconds": 0.8534176251851022,
+              "peak_mib": 233.5
+            }
+          ],
+          "seconds": 0.8475481250789016,
+          "peak_mib": 233.5
+        }
+      },
+      "change": {
+        "delta": 0.0,
+        "sensitivity": [
+          0.0,
+          0.0
+        ],
+        "block": 24
+      }
+    },
+    {
+      "dataset": "bike",
+      "effort": "heavy",
+      "runs": {
+        "0.10.8": {
+          "version": "0.10.8",
+          "sizes": [
+            10425,
+            3474,
+            3476
+          ],
+          "features": [
+            "hybrid__rule_0002",
+            "hybrid__rule_0001",
+            "gap__cos__1d",
+            "gap__sin__1d",
+            "hr",
+            "hybrid__rule_0006",
+            "hybrid__rule_0005",
+            "atemp",
+            "workingday",
+            "temp",
+            "geometry_heavy__log_margin__c1",
+            "geometry_heavy__mean_distance__c1",
+            "geometry_heavy__neighbor_share__c1",
+            "geometry_heavy__log_distance__c1"
+          ],
+          "assisted": false,
+          "builders": [
+            "TemporalFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.9314376236555177,
+          "measurements": [
+            {
+              "seconds": 2.196076292078942,
+              "peak_mib": 246.7
+            },
+            {
+              "seconds": 2.186733583919704,
+              "peak_mib": 245.5
+            }
+          ],
+          "seconds": 2.191404937999323,
+          "peak_mib": 246.1
+        },
+        "0.10.9": {
+          "version": "0.10.9",
+          "sizes": [
+            10425,
+            3474,
+            3476
+          ],
+          "features": [
+            "hybrid__rule_0002",
+            "hybrid__rule_0001",
+            "gap__cos__1d",
+            "gap__sin__1d",
+            "hr",
+            "hybrid__rule_0006",
+            "hybrid__rule_0005",
+            "atemp",
+            "workingday",
+            "temp",
+            "geometry_heavy__log_margin__c1",
+            "geometry_heavy__mean_distance__c1",
+            "geometry_heavy__neighbor_share__c1",
+            "geometry_heavy__log_distance__c1"
+          ],
+          "assisted": false,
+          "builders": [
+            "TemporalFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.9314376236555177,
+          "measurements": [
+            {
+              "seconds": 2.081744458992034,
+              "peak_mib": 248.1
+            },
+            {
+              "seconds": 2.0826628329232335,
+              "peak_mib": 247.4
+            }
+          ],
+          "seconds": 2.082203645957634,
+          "peak_mib": 247.75
+        }
+      },
+      "change": {
+        "delta": 0.0,
+        "sensitivity": [
+          0.0,
+          0.0
+        ],
+        "block": 24
+      }
+    },
+    {
+      "dataset": "digits",
+      "effort": "light",
+      "runs": {
+        "0.10.9": {
+          "version": "0.10.9",
+          "sizes": [
+            1078,
+            359,
+            360
+          ],
+          "features": [
+            "pixel_22",
+            "pixel_15",
+            "pixel_49",
+            "pixel_19",
+            "pixel_26",
+            "pair__left__right__l2",
+            "pixel_42",
+            "pair__left__right__angle"
+          ],
+          "assisted": false,
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.7265017200125634,
+          "measurements": [
+            {
+              "seconds": 0.16319804196245968,
+              "peak_mib": 200.5
+            },
+            {
+              "seconds": 0.15931825013831258,
+              "peak_mib": 200.5
+            }
+          ],
+          "seconds": 0.16125814605038613,
+          "peak_mib": 200.5
+        },
+        "0.10.8": {
+          "version": "0.10.8",
+          "sizes": [
+            1078,
+            359,
+            360
+          ],
+          "features": [
+            "pixel_22",
+            "pixel_15",
+            "pixel_49",
+            "pixel_19",
+            "pixel_26",
+            "pair__left__right__l2",
+            "pixel_42",
+            "pair__left__right__angle"
+          ],
+          "assisted": false,
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.7265017200125634,
+          "measurements": [
+            {
+              "seconds": 0.17440866609103978,
+              "peak_mib": 200.5
+            },
+            {
+              "seconds": 0.1755474170204252,
+              "peak_mib": 200.3
+            }
+          ],
+          "seconds": 0.1749780415557325,
+          "peak_mib": 200.4
+        }
+      },
+      "change": {
+        "delta": 0.0,
+        "sensitivity": [
+          0.0,
+          0.0
+        ],
+        "block": 10
+      }
+    },
+    {
+      "dataset": "digits",
+      "effort": "medium",
+      "runs": {
+        "0.10.8": {
+          "version": "0.10.8",
+          "sizes": [
+            1078,
+            359,
+            360
+          ],
+          "features": [
+            "hybrid__rule_0001",
+            "hybrid__rule_0002",
+            "hybrid__rule_0003",
+            "pixel_22",
+            "pixel_15",
+            "pixel_49",
+            "pixel_26",
+            "pixel_19",
+            "pixel_42"
+          ],
+          "assisted": false,
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.7456399529324922,
+          "measurements": [
+            {
+              "seconds": 0.3964500417932868,
+              "peak_mib": 202.5
+            },
+            {
+              "seconds": 0.4025682909414172,
+              "peak_mib": 202.5
+            }
+          ],
+          "seconds": 0.399509166367352,
+          "peak_mib": 202.5
+        },
+        "0.10.9": {
+          "version": "0.10.9",
+          "sizes": [
+            1078,
+            359,
+            360
+          ],
+          "features": [
+            "hybrid__rule_0001",
+            "hybrid__rule_0002",
+            "hybrid__rule_0003",
+            "pixel_22",
+            "pixel_15",
+            "pixel_49",
+            "pixel_26",
+            "pixel_19",
+            "pixel_42"
+          ],
+          "assisted": false,
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "depth": 4,
+          "confirmed": true,
+          "ap": 0.7456399529324922,
+          "measurements": [
+            {
+              "seconds": 0.36783670797012746,
+              "peak_mib": 202.6
+            },
+            {
+              "seconds": 0.36767049995251,
+              "peak_mib": 202.6
+            }
+          ],
+          "seconds": 0.36775360396131873,
+          "peak_mib": 202.6
+        }
+      },
+      "change": {
+        "delta": 0.0,
+        "sensitivity": [
+          0.0,
+          0.0
+        ],
+        "block": 10
+      }
+    },
+    {
+      "dataset": "digits",
+      "effort": "heavy",
+      "runs": {
+        "0.10.9": {
+          "version": "0.10.9",
+          "sizes": [
+            1078,
+            359,
+            360
+          ],
+          "features": [
+            "beam_mdl__rule_0003",
+            "hybrid__rule_0001",
+            "hybrid__rule_0002",
+            "pixel_27"
+          ],
+          "assisted": false,
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "depth": 2,
+          "confirmed": true,
+          "ap": 0.6627672149220023,
+          "measurements": [
+            {
+              "seconds": 0.7540897920262069,
+              "peak_mib": 205.2
+            },
+            {
+              "seconds": 0.7533532921224833,
+              "peak_mib": 205.1
+            }
+          ],
+          "seconds": 0.753721542074345,
+          "peak_mib": 205.14999999999998
+        },
+        "0.10.8": {
+          "version": "0.10.8",
+          "sizes": [
+            1078,
+            359,
+            360
+          ],
+          "features": [
+            "beam_mdl__rule_0003",
+            "hybrid__rule_0001",
+            "pixel_27"
+          ],
+          "assisted": false,
+          "builders": [],
+          "depth": 2,
+          "confirmed": true,
+          "ap": 0.6329781036448066,
+          "measurements": [
+            {
+              "seconds": 0.8030600419733673,
+              "peak_mib": 204.9
+            },
+            {
+              "seconds": 0.802748457994312,
+              "peak_mib": 204.9
+            }
+          ],
+          "seconds": 0.8029042499838397,
+          "peak_mib": 204.9
+        }
+      },
+      "change": {
+        "delta": 0.029789111277195746,
+        "sensitivity": [
+          -0.05015073858927177,
+          0.11126219502412854
+        ],
+        "block": 10
+      }
+    },
+    {
+      "dataset": "sphere",
+      "effort": "medium",
+      "runs": {
+        "0.10.8": {
+          "version": "0.10.8",
+          "sizes": [
+            3000,
+            1000,
+            1000
+          ],
+          "features": [
+            "pair__left__right__cos",
+            "pair__left__right__l2"
+          ],
+          "assisted": false,
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "depth": 2,
+          "confirmed": true,
+          "ap": 1.0,
+          "measurements": [
+            {
+              "seconds": 0.19909900007769465,
+              "peak_mib": 199.5
+            },
+            {
+              "seconds": 0.2116219170857221,
+              "peak_mib": 199.7
+            }
+          ],
+          "seconds": 0.20536045858170837,
+          "peak_mib": 199.6
+        },
+        "0.10.9": {
+          "version": "0.10.9",
+          "sizes": [
+            3000,
+            1000,
+            1000
+          ],
+          "features": [
+            "pair__left__right__cos",
+            "pair__left__right__l2"
+          ],
+          "assisted": false,
+          "builders": [
+            "EmbeddingFeatures"
+          ],
+          "depth": 2,
+          "confirmed": true,
+          "ap": 1.0,
+          "measurements": [
+            {
+              "seconds": 0.20452241599559784,
+              "peak_mib": 199.3
+            },
+            {
+              "seconds": 0.19372120802290738,
+              "peak_mib": 199.5
+            }
+          ],
+          "seconds": 0.1991218120092526,
+          "peak_mib": 199.4
+        }
+      },
+      "change": {
+        "delta": 0.0,
+        "sensitivity": [
+          0.0,
+          0.0
+        ],
+        "block": 1
+      }
+    },
+    {
+      "dataset": "null",
+      "effort": "medium",
+      "runs": {
+        "0.10.9": {
+          "version": "0.10.9",
+          "sizes": [
+            3000,
+            1000,
+            1000
+          ],
+          "features": [
+            "pixel_7",
+            "pixel_12",
+            "pixel_4",
+            "pixel_0",
+            "pixel_10",
+            "pixel_14",
+            "pixel_8",
+            "pixel_15"
+          ],
+          "assisted": false,
+          "builders": [],
+          "depth": 2,
+          "confirmed": false,
+          "ap": 0.05794674950695762,
+          "measurements": [
+            {
+              "seconds": 0.2637745419051498,
+              "peak_mib": 201.1
+            },
+            {
+              "seconds": 0.26515870820730925,
+              "peak_mib": 201.4
+            }
+          ],
+          "seconds": 0.26446662505622953,
+          "peak_mib": 201.25
+        },
+        "0.10.8": {
+          "version": "0.10.8",
+          "sizes": [
+            3000,
+            1000,
+            1000
+          ],
+          "features": [
+            "pixel_7",
+            "pixel_12",
+            "pixel_4",
+            "pixel_0",
+            "pixel_10",
+            "pixel_14",
+            "pixel_8",
+            "pixel_15"
+          ],
+          "assisted": false,
+          "builders": [],
+          "depth": 2,
+          "confirmed": false,
+          "ap": 0.05794674950695762,
+          "measurements": [
+            {
+              "seconds": 0.2689331250730902,
+              "peak_mib": 201.4
+            },
+            {
+              "seconds": 0.27615283289924264,
+              "peak_mib": 201.6
+            }
+          ],
+          "seconds": 0.2725429789861664,
+          "peak_mib": 201.5
+        }
+      },
+      "change": {
+        "delta": 0.0,
+        "sensitivity": [
+          0.0,
+          0.0
+        ],
+        "block": 1
+      }
+    }
+  ],
+  "exposure": "Development. All eight cases and splits reused from families_0108.",
+  "seed": 871031,
+  "bike_sha256": "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401",
+  "input_sha256": {
+    "bike": "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401",
+    "digits": "d026c96d3673e9accd0e1ef067f7e09d0829f98a26d3a706429cc033e9deb5c9",
+    "sphere": "c385d99e624b75f99e9f1de72822744740b5899b9d7054fdde80bae632ee8c44",
+    "null": "d4410e05f172cdcacad13a6cb97deab3dc2fe2470534fa1f18cc30a7996a953a"
+  }
+}

@@ -1,4 +1,4 @@
-# MIFSift 0.10.8 · Справочник API
+# MIFSift 0.10.9 · Справочник API
 
 <a id="contents"></a>
 
@@ -14,7 +14,7 @@
 
 **Функции**
 
-[quick_select](#quick_select) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [device_info](#device_info) · [gaussian_knockoffs](#gaussian_knockoffs) · [dependence_report](#dependence_report) · [prune_redundancy](#prune_redundancy) · [as_of_split](#as_of_split) · [nearest_positive_tail](#nearest_positive_tail) · [prior_information](#prior_information) · [event_tests](#event_tests) · [information_loss](#information_loss) · [calibrate_cutoff](#calibrate_cutoff) · [low_fpr](#low_fpr) · [audit_cutoff](#audit_cutoff) · [audit_contributions](#audit_contributions) · [transform_cost](#transform_cost)
+[quick_select](#quick_select) · [select](#select) · [recommend](#recommend) · [visualize](#visualize) · [device_info](#device_info) · [gaussian_knockoffs](#gaussian_knockoffs) · [dependence_report](#dependence_report) · [prune_redundancy](#prune_redundancy) · [as_of_split](#as_of_split) · [nearest_positive_tail](#nearest_positive_tail) · [prior_information](#prior_information) · [event_tests](#event_tests) · [information_loss](#information_loss) · [adaptive_cutoff](#adaptive_cutoff) · [calibrate_cutoff](#calibrate_cutoff) · [low_fpr](#low_fpr) · [audit_cutoff](#audit_cutoff) · [audit_contributions](#audit_contributions) · [transform_cost](#transform_cost)
 
 **Табличные признаки**
 
@@ -1319,6 +1319,65 @@ print(ms.information_loss(y, p, retained=[0,0,0,1,1]))
 
 [audit_contributions](#audit_contributions) · [event_tests](#event_tests)
 
+<a id="adaptive_cutoff"></a>
+
+## adaptive_cutoff
+
+[К оглавлению](#contents)
+
+**Обновление порога по расписанию**
+
+Рассчитывает пороги одной замороженной модели по отрицательным примерам, доступным до каждого момента принятия решения.
+
+```python
+mifsift.adaptive_cutoff(y, score, limit, *, time, available_at, cutoffs,
+    window=10000, min_negatives=1, confidence_level=0.95, on_insufficient='skip',
+    initial_threshold=None, audit_at=None)
+```
+
+### Параметры
+
+| Имя | Тип | По умолчанию | Назначение |
+|---|---|---|---|
+| `y` | `vector` | обязательный | Метки 0 и 1 для строк с известным исходом. Метка 0 означает отрицательный пример. |
+| `score` | `vector` | обязательный | Конечные скоры одной замороженной модели на тех же строках. Больший скор означает больший риск. |
+| `limit` | `float` | обязательный | Допустимая доля ложных тревог среди отрицательных объектов, от 0 до 1. |
+| `time` | `vector` | обязательный | Время события каждой строки, включая исходную калибровку. |
+| `available_at` | `vector` | обязательный | Время появления метки. Обе даты должны быть строго раньше обновления. Неизвестные даты меток исключаются. |
+| `cutoffs` | `sequence[datetime]` | обязательный | Непустое строго возрастающее расписание. Решение действует с текущей даты включительно до следующей исключительно. |
+| `window` | `int \| str \| pandas.Timedelta \| None` | `10000` | Последние N зрелых отрицательных примеров по времени события со всеми совпадениями на границе, длительность до отсечки либо вся история при None. |
+| `min_negatives` | `int` | `1` | Положительный минимум размера калибровки. При заданной надёжности действует также статистический минимум. |
+| `confidence_level` | `float \| None` | `0.95` | Надёжность одной калибровки от 0 до 1 без границ. При None используется эмпирическое правило. |
+| `on_insufficient` | `str` | `'skip'` | При нехватке данных 'skip' оставит порог пустым, 'hold' сохранит последний доступный порог. |
+| `initial_threshold` | `float \| None` | `None` | Исходный замороженный порог для 'hold' до первой успешной калибровки. |
+| `audit_at` | `datetime \| None` | `None` | Конец последнего блока и момент проверки доступности меток аудита. Должен быть позже последней отсечки. При None возвращается только история порогов. |
+
+### Результат
+
+`pandas.DataFrame` — Строка на отсечку. `status` и `threshold` задают возможность применения и значение порога. `calibration_negatives`, `minimum_negatives` и `updated_at` описывают опору. При `audit_at` добавляются объём аудита, исключённые строки, числа срабатываний, FPR, полнота и флаг превышения лимита.
+
+### Условия применения
+
+План обновлений фиксируется заранее. Для одной отсечки передайте `cutoffs=[now]`. Соблюдение лимита по вероятности относится к отдельной калибровке при независимости и стабильности распределения отрицательных скоров. Временной дрейф, зависимость меток и многократное применение могут нарушить гарантию. Сравнивайте FPR и полноту вместе.
+
+### Пример
+
+Используется [таблица из примера](#data).
+
+```python
+at = pd.date_range("2026-01-01", periods=1000, freq="min")
+labels = np.arange(len(at)) % 10 == 0
+scores = np.random.default_rng(42).normal(2 * labels)
+report = ms.adaptive_cutoff(labels, scores, .01, time=at,
+    available_at=at + pd.Timedelta("1h"), cutoffs=at[[600, 800]],
+    window=400, audit_at=at[-1] + pd.Timedelta("2h"))
+print(report[["cutoff", "status", "threshold", "fpr", "recall"]])
+```
+
+### См. также
+
+[calibrate_cutoff](#calibrate_cutoff) · [audit_cutoff](#audit_cutoff) · [low_fpr](#low_fpr)
+
 <a id="calibrate_cutoff"></a>
 
 ## calibrate_cutoff
@@ -1364,7 +1423,7 @@ print(ms.calibrate_cutoff(np.linspace(0, 1, 1000), .01,
 
 ### См. также
 
-[audit_cutoff](#audit_cutoff) · [low_fpr](#low_fpr)
+[adaptive_cutoff](#adaptive_cutoff) · [audit_cutoff](#audit_cutoff) · [low_fpr](#low_fpr)
 
 <a id="low_fpr"></a>
 
@@ -2219,7 +2278,7 @@ mifsift.auto_select(data, target, *, effort='medium', schema=None, tabular=True,
 | `review` | `str` | `'auto'` | `'auto'` сравнивает семьи признаков по блокам, предлагает сокращение и отдельно перепроверяет новый сигнал. `'report'` вычисляет диагностику без изменения исходного предложения. `'off'` отключает этот этап. В двух последних режимах сохраняется полный бюджет поиска предыдущей версии. |
 | `split` | `AsOfSplit \| None` | `None` | Явный план для входной таблицы в пределах бюджета памяти. Без него работает автоматическая выборка. |
 | `builders` | `sequence \| None` | `None` | Целевые метки недоступны генераторам TemporalFeatures и EmbeddingFeatures. Для исходных столбцов задайте schema['features']. Используйте fit_transform для обучающей истории. |
-| `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает этот турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
+| `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. В heavy при малом числе примеров проверяется устойчивость замены к исключению блоков. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
 
 ### Результат
 
@@ -2302,7 +2361,7 @@ mifsift.AutoSelector(effort='medium', *, schema=None, tabular=True,
 | `review` | `str` | `'auto'` | `'auto'` сравнивает семьи признаков по блокам, предлагает сокращение и отдельно перепроверяет новый сигнал. `'report'` вычисляет диагностику без изменения исходного предложения. `'off'` отключает этот этап. В двух последних режимах сохраняется полный бюджет поиска предыдущей версии. |
 | `split` | `AsOfSplit \| None` | `None` | Явный план для входной таблицы в пределах бюджета памяти. Без него работает автоматическая выборка. |
 | `builders` | `sequence \| None` | `None` | Целевые метки недоступны генераторам TemporalFeatures и EmbeddingFeatures. Для исходных столбцов задайте schema['features']. Используйте fit_transform для обучающей истории. |
-| `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает этот турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
+| `family_tournament` | `str` | `'auto'` | `'auto'` сравнивает наборы по семействам генераторов на общих блоках подбора. В heavy при малом числе примеров проверяется устойчивость замены к исключению блоков. `'report'` сохраняет таблицу `family_tournament_` без замены предложения. `'off'` отключает турнир, как в 0.10.7. Явные builders сравниваются и при generation='off'. |
 
 ### Результат
 

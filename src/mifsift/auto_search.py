@@ -43,18 +43,49 @@ def _periods(n, time, parts):
     ]
 
 
-def _paired_error(y, left, right, time, weights=None):
-    """Delete whole time blocks, preserving the pairing of the two predictions."""
-    changes = []
-    for group in _periods(len(y), time, 8):
-        keep = np.ones(len(y), dtype=bool)
-        keep[group] = False
-        if keep.any():
+def _delete_scores(y, pred, time, weights=None):
+    """AP after deleting each whole time block, in chronological order."""
+    groups = _periods(len(y), time, 8) if len(y) else []
+    if len(groups) < 2:
+        return np.empty(0)
+    if weights is not None or pred.shape[1] != 2:
+        # Preserve sklearn's weighted summation order and multiclass conventions.
+        scores = []
+        for group in groups:
+            keep = np.ones(len(y), dtype=bool)
+            keep[group] = False
             w = None if weights is None else weights[keep]
-            changes.append(_metric(y[keep], left[keep], w) - _metric(y[keep], right[keep], w))
+            scores.append(_metric(y[keep], pred[keep], w))
+        return np.asarray(scores)
+
+    # Deletion preserves the relative order of remaining rows. Rank once,
+    # then recompute tie endpoints and the positive denominator after each
+    # deletion. A whole tie group can vanish. Use O(n) scratch, not n x 8.
+    order = np.argsort(pred[:, 1], kind="stable")[::-1]
+    ranked = pred[order, 1]
+    labels = y[order]
+    scores = np.full(len(groups), np.nan)
+    for i, group in enumerate(groups):
+        keep = (order < group[0]) | (order > group[-1])
+        values = ranked[keep]
+        ends = np.r_[np.flatnonzero(values[1:] != values[:-1]), len(values) - 1]
+        hits = np.cumsum(labels[keep], dtype=np.int64)[ends]
+        if 0 < hits[-1] < len(values):
+            scores[i] = np.diff(np.r_[0.0, hits / hits[-1]]) @ (hits / (ends + 1))
+    return scores
+
+
+def _paired_se(changes):
     if len(changes) < 2 or not np.isfinite(changes).all():
         return np.nan
     return float(np.std(changes) * np.sqrt(len(changes) - 1))
+
+
+def _paired_error(y, left, right, time, weights=None):
+    """Delete whole time blocks, preserving the pairing of the two predictions."""
+    return _paired_se(
+        _delete_scores(y, left, time, weights) - _delete_scores(y, right, time, weights)
+    )
 
 
 def _column(s, n):
@@ -92,30 +123,55 @@ class _Probe:
         )
         self.scored = {}
         self.recent = {}
+        self.recent_bytes = 0
         self.evaluations = {}
         self.fits = 0
         self.reused = 0
         self.last = None
         self.model_bytes = min(8 << 20, budget // 64)
-        self.prediction_limit = min(6, (budget // 32) // max(1, 8 * (end - start) * len(self.keys)))
+        # Exact predictions, local to this train/tune boundary. Bound both
+        # payload bytes and entry count, even for tiny validation periods.
+        self.prediction_bytes = min(6 << 20, budget // 32)
+        self.incumbent = None
         self.time = time
         self.groups = _periods(end - start, time, 3) if end > start else []
+
+    def _remember(self, key, predictions):
+        stored = predictions
+        if predictions.shape[1] == 2 and np.array_equal(predictions[:, 0], 1 - predictions[:, 1]):
+            # Store a copy, not a view retaining both columns. Reconstruct
+            # the complement only when that operation is exactly lossless.
+            stored = predictions[:, 1].copy()
+        if stored.nbytes > self.prediction_bytes:
+            return
+        while len(self.recent) >= 64 or self.recent_bytes + stored.nbytes > self.prediction_bytes:
+            # Preserve recent proposals for local comparisons. Older high
+            # scorers and the incumbent are frequently used again in review.
+            older = list(self.recent)[: max(1, len(self.recent) // 2)]
+            victim = min(
+                older, key=lambda k: (k == self.incumbent, self.evaluations.get(k, (-np.inf,))[0])
+            )
+            self.recent_bytes -= self.recent.pop(victim).nbytes
+        self.recent[key] = stored
+        self.recent_bytes += stored.nbytes
 
     def predict(self, names, residual=None):
         s = self.start
         key = tuple(names)
         if residual is None and key in self.recent:
             self.reused += 1
-            return self.recent[key]
+            predictions = self.recent.pop(key)
+            self.recent[key] = predictions
+            if predictions.ndim == 1:
+                return np.column_stack((1 - predictions, predictions))
+            return predictions
         if not names and residual is None:
             prior = np.bincount(self.y[:s], weights=self.train_weight) / s
             return np.broadcast_to(prior, (len(self.y) - s, len(prior)))
         model, x = self._fit(names, residual)
         predictions = model.predict_proba(x)
-        if residual is None and self.prediction_limit:
-            if len(self.recent) >= self.prediction_limit:
-                del self.recent[next(iter(self.recent))]
-            self.recent[key] = predictions
+        if residual is None and predictions[:, 0].nbytes <= self.prediction_bytes:
+            self._remember(key, predictions)
         return predictions
 
     def _fit(self, names, residual=None):
@@ -318,6 +374,7 @@ class Tournament:
 
     def stage_search(self, stage, new):
         previous = self.best
+        self.probe.incumbent = previous["features"] if previous is not None else None
         before = len(self.trials)
         self._proposals(stage, new)
         if stage == "light" and self.probe.valid and self.best is not None:
