@@ -170,6 +170,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
     builders = None
     family_tournament = "off"
     policy = None
+    search_mode = "full"
 
     def __init__(
         self,
@@ -184,6 +185,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         builders=None,
         family_tournament="auto",
         policy=None,
+        search_mode="adaptive",
     ):
         self.effort = effort
         self.schema = schema
@@ -195,6 +197,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         self.builders = builders
         self.family_tournament = family_tournament
         self.policy = policy
+        self.search_mode = search_mode
 
     def __sklearn_is_fitted__(self):
         return hasattr(self, "audit_")
@@ -221,6 +224,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             raise ValueError("family_tournament must be auto, report or off")
         if self.policy is not None and not isinstance(self.policy, OperatingPolicy):
             raise ValueError("policy must be an OperatingPolicy or None")
+        if self.search_mode not in ("adaptive", "full"):
+            raise ValueError("search_mode must be adaptive or full")
 
     def fit(self, X, y):
         """Learn on an earlier period, tune, then audit one already locked set."""
@@ -326,6 +331,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             weights=sample.weights,
             device=device,
             feature_batch_size=feature_batch,
+            search_mode=self.search_mode,
         )
         operators = {}
         generation = {}
@@ -333,6 +339,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         omitted = {}
         selected_formulas = {}
         self.geometry_ = {}
+        self.nonlinear_report_ = pd.DataFrame()
         policy = GenerationPolicy(self.generation, bool(schema["events"] and schema["values"]))
 
         def process(gen, result, stage, new, *, tabular=False):
@@ -426,6 +433,12 @@ class AutoSelector(TransformerMixin, BaseEstimator):
                     )
                 before = perf_counter()
                 prev = len(search.trials)
+                if stage == "heavy" and inputs and not search.stop_expansion:
+                    from .auto_preview import ranked_signals
+
+                    self.nonlinear_report_ = ranked_signals(search, inputs, clock, release)
+                    extra = self.nonlinear_report_
+                    search.specialists = extra.loc[extra.proposed.astype(bool), "feature"].tolist()
                 search.stage_search(stage, new)
                 if stage == "light":
                     policy.assess(
@@ -535,6 +548,8 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             )
             self.review_budget_.update(
                 search_budget=search.search_budget if self.effort == "heavy" else 0,
+                preview_fits=search.preview_fits,
+                search_mode=self.search_mode,
                 fits=search.probe.fits,
                 reused=search.probe.reused,
             )
@@ -775,6 +790,10 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             search.records, columns=["stage", "method", "feature", "score", "rank", "reason"]
         )
         self.generation_ = generation
+        self.previews_ = pd.DataFrame(
+            search.previews,
+            columns=["features", "preview_score", "train_rows", "tune_rows", "promoted", "reason"],
+        )
         self.steps_ = pd.DataFrame(steps)
         self.trials_ = pd.DataFrame(
             search.trials,
@@ -965,6 +984,7 @@ def auto_select(
     builders=None,
     family_tournament="auto",
     policy=None,
+    search_mode="adaptive",
 ):
     """Fit a reporting AutoSelector. Use its transform or use AutoSelector in a Pipeline."""
     return AutoSelector(
@@ -978,4 +998,5 @@ def auto_select(
         builders=builders,
         family_tournament=family_tournament,
         policy=policy,
+        search_mode=search_mode,
     ).fit(data, target)

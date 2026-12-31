@@ -49,9 +49,12 @@ def test_estimator_contract_and_pipeline():
         builders=None,
         family_tournament="auto",
         policy=None,
+        search_mode="adaptive",
     )
     legacy = clone(fresh)
     del legacy.tabular
+    del legacy.search_mode
+    assert clone(legacy).search_mode == "full"
     assert clone(legacy).tabular is False
     with pytest.raises(NotFittedError):
         fresh.transform(x)

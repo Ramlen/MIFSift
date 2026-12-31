@@ -107,8 +107,9 @@ def _column(s, n):
 class _Probe:
     """Fixed proxy with bounded encodings and a small cache of recent predictions."""
 
-    def __init__(self, values, y, start, end, budget, time=None, weights=None):
+    def __init__(self, values, y, start, end, budget, time=None, weights=None, *, preview=False):
         self.values = values
+        self.preview = preview
         self.y = y[:end]
         self.start = start
         self.train_weight = None if weights is None else weights[:start] / np.mean(weights[:start])
@@ -196,8 +197,9 @@ class _Probe:
             cats.append(False)
         x = np.column_stack(cols)
         model = HistGradientBoostingClassifier(
-            max_iter=28,
-            max_leaf_nodes=9,
+            max_iter=7 if self.preview else 28,
+            max_leaf_nodes=5 if self.preview else 9,
+            max_bins=64 if self.preview else 255,
             learning_rate=0.12,
             min_samples_leaf=max(3, min(20, s // 50)),
             categorical_features=cats,
@@ -286,6 +288,7 @@ class Tournament:
         weights=None,
         device="cpu",
         feature_batch_size=4,
+        search_mode="adaptive",
     ):
         self.values = values
         self.y = y[:a]
@@ -302,6 +305,11 @@ class Tournament:
         self.stage = "light"
         self.stop_expansion = False
         self.search_budget = 32
+        self.search_mode = search_mode
+        self.memory = budget
+        self.previews = []
+        self.preview_fits = 0
+        self.specialists = []
         self.cfg = Config(
             classic_max_rows=4096,
             bins=12,
@@ -397,6 +405,10 @@ class Tournament:
             self.probe.eval_weight,
         )
         count = len(self.trials) - before
+        if stage == "heavy":
+            # Cheap proposals also saw tuning labels, so count them in
+            # the search-width guard even if rejected before a full fit.
+            count += sum(not p["promoted"] for p in self.previews)
         factor = 1.0 if stage == "light" else max(1.0, float(np.sqrt(2 * np.log(max(count, 1)))))
         threshold = factor * se
         passed = bool(
@@ -529,6 +541,26 @@ class Tournament:
                         advanced=True,
                     )
 
+    def _explore(self, shortlist, limit):
+        """Only full-budget fits can enter trials or become the incumbent."""
+        from .auto_preview import promote
+
+        for strategy, budget in (("stochastic", 12), ("pareto", 20)):
+            if strategy == "pareto" and self.search_mode == "adaptive":
+                promoted = promote(self, shortlist, limit, budget)
+                if promoted is not None:
+                    for names in promoted:
+                        self.offer(names, strategy)
+                    continue
+            cost_search(
+                shortlist,
+                lambda names, strategy=strategy: self.offer(names, strategy),
+                strategy=strategy,
+                top_k=limit,
+                search_budget=budget,
+                random_state=42,
+            )
+
     def _proposals(self, stage, new):
         self.stage = stage
         if not new and not self.shortlist:
@@ -584,17 +616,15 @@ class Tournament:
             if self.stop_expansion:
                 self.search_budget = 0
                 return
+            if self.specialists:
+                self.offer(self.specialists, "replicated_xi")
+                if self.best is not None:
+                    self.offer(
+                        _mix([self.specialists, list(self.best["features"])], limit), "joint_xi"
+                    )
             # The shortlist is capped independently of the number of raw columns.
             shortlist = consensus[:16]
-            for strategy, budget in (("stochastic", 12), ("pareto", 20)):
-                cost_search(
-                    shortlist,
-                    lambda names, strategy=strategy: self.offer(names, strategy),
-                    strategy=strategy,
-                    top_k=limit,
-                    search_budget=budget,
-                    random_state=42,
-                )
+            self._explore(shortlist, limit)
             if self.best is not None:
                 # Backward elimination only sees the tuning outcomes.
                 for c in reversed(self.best["features"]):
