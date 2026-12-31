@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import KW_ONLY, dataclass
 from itertools import zip_longest
 
 import numpy as np
 import pandas as pd
 
+from .alerts import _count
 from .auto_search import _metric, _paired_error, _periods
 from .costs import _amount, decision_cost, optimize_cutoff
 from .operating import _rate
+from .pricing import pricing_model
 from .redundancy import _auto_prune
 
 
@@ -31,14 +34,39 @@ class OperatingPolicy:
     review_cost: float | str = 0.0
     max_candidates: int = 8
     protect_ap: bool = True
+    _: KW_ONLY
+    max_alerts: int | None = None
+    max_alert_rate: float | None = None
+    min_monetary_recall: float = 0.0
+    feature_costs: Mapping | None = None
+    feature_resources: Mapping | None = None
+    resource_costs: Mapping | None = None
+    generation_cost: float = 0.0
+    max_feature_cost: float | None = None
+    validation_periods: int = 1
+    min_pass_fraction: float = 1.0
 
     def __post_init__(self):
         _rate(self.max_fpr, "max_fpr", endpoints=True)
         _rate(self.min_recall, "min_recall", endpoints=True)
         if not isinstance(self.protect_ap, (bool, np.bool_)):
             raise ValueError("protect_ap must be boolean")
-        if not isinstance(self.objective, str) or self.objective not in ("recall", "cost"):
-            raise ValueError("objective must be 'recall' or 'cost'")
+        if not isinstance(self.objective, str) or self.objective not in (
+            "recall",
+            "cost",
+            "monetary_recall",
+        ):
+            raise ValueError("objective must be 'recall', 'monetary_recall' or 'cost'")
+        if self.max_alerts is not None:
+            _count(self.max_alerts)
+        if self.max_alert_rate is not None:
+            _rate(self.max_alert_rate, "max_alert_rate", endpoints=True)
+        _rate(self.min_monetary_recall, "min_monetary_recall", endpoints=True)
+        if type(self.validation_periods) is not int or not 1 <= self.validation_periods <= 32:
+            raise ValueError("validation_periods must be an integer in 1..32")
+        if _rate(self.min_pass_fraction, "min_pass_fraction", endpoints=True) == 0:
+            raise ValueError("min_pass_fraction must be positive")
+        pricing_model(self)
         if type(self.max_candidates) is not int or not 1 <= self.max_candidates <= 64:
             raise ValueError("max_candidates must be an integer in 1..64")
         for name, value in self._prices().items():
@@ -69,11 +97,12 @@ def _windows(probe, release, split):
         mature = split.training(tune[left], tune[right], stage="operating_calibration")
         left = left[np.isin(tune[left], mature)]
     elif release is not None:
-        left = left[release[a + left] < probe.time[right[0]]]
+        known = release[a + left]
+        left = left[(known != np.iinfo(np.int64).min) & (known < probe.time[right[0]])]
     return left, right
 
 
-def _pool(search, live, excluded):
+def _pool(search, live, excluded, pricing=None):
     yield "incumbent", tuple(live)
     # Alternate compact challengers with AP finalists. Respect review exclusions.
     singles = (("single", (c,)) for c in search.shortlist)
@@ -81,7 +110,8 @@ def _pool(search, live, excluded):
         (r["method"], r["features"])
         for r in sorted(search.trials, key=lambda r: (-r["score"], r["size"]))
     )
-    for pair in zip_longest(singles, finalists):
+    alternatives = pricing.alternatives(search, live, excluded) if pricing is not None else ()
+    for pair in zip_longest(alternatives, singles, finalists):
         for item in pair:
             if item is not None and not excluded.intersection(item[1]):
                 yield item
@@ -122,6 +152,9 @@ class _Contest:
         self.threshold = np.nan
         self.passed = False
         self.prediction = None
+        self.price = 0.0
+        self.periods = []
+        self.audit_time = None
 
     def _args(self, idx):
         prices = {k: v[idx] if isinstance(v, np.ndarray) else v for k, v in self.prices.items()}
@@ -130,46 +163,115 @@ class _Contest:
         return prices
 
     def _passes(self, row):
+        p = self.policy
         return bool(
             row.status == "ok"
-            and row.fpr <= self.policy.max_fpr
-            and row.recall >= self.policy.min_recall
+            and row.fpr <= p.max_fpr
+            and row.recall >= p.min_recall
+            and (p.max_alert_rate is None or row.alert_rate <= p.max_alert_rate)
+            and (p.max_alerts is None or row.alerts <= p.max_alerts)
+            and (
+                (p.min_monetary_recall == 0 and p.objective != "monetary_recall")
+                or row.monetary_recall >= p.min_monetary_recall
+            )
         )
 
-    def _compare(self, y, score, left, right, size):
-        """Check pre-specified margins on the second half of tuning."""
+    def _check(self, y, score, threshold, rows, time, price, phase):
+        """One pooled check plus prespecified contiguous periods. Keep full ties."""
+        p = self.policy
+        total = (
+            decision_cost(y, score, threshold, feature_cost=price, **self._args(rows))
+            .iloc[0]
+            .copy()
+        )
+        splits = _periods(len(y), time, p.validation_periods)
+        details = []
+        for i, ix in enumerate(splits):
+            record = (
+                total
+                if len(splits) == 1
+                else decision_cost(
+                    y[ix], score[ix], threshold, feature_cost=price, **self._args(rows[ix])
+                ).iloc[0]
+            )
+            details.append(
+                dict(phase=phase, period=i + 1, **record.to_dict(), passed=self._passes(record))
+            )
+        count = sum(row["passed"] for row in details)
+        total["periods_checked"] = len(details)
+        total["periods_passed"] = count
+        total["pass_fraction"] = count / p.validation_periods
+        # A missing class fails its block. Too few distinct timestamps cannot
+        # stand in for the requested number of periods.
+        total["feasible"] = bool(
+            self._passes(total)
+            and len(details) == p.validation_periods
+            and total.pass_fraction >= p.min_pass_fraction
+        )
+        total.attrs["periods"] = details
+        return total
+
+    def _compare(self, y, score, left, right, size, *, price=0.0, time=None):
+        """Calibrate on the earlier half. Inspect candidates only within tuning."""
         p = self.policy
         tested = set()
-        # If no threshold passes, retain the original AP proposal and the
-        # first calibration result, marked provisional.
         best = None
-        for limit in dict.fromkeys((p.max_fpr, p.max_fpr / 2, 0.0)):
+        margins = [
+            (r, p.max_alerts, p.max_alert_rate)
+            for r in dict.fromkeys((p.max_fpr, p.max_fpr / 2, 0.0))
+        ]
+        if p.max_alerts is not None or p.max_alert_rate is not None:
+            margins.append(
+                (
+                    p.max_fpr,
+                    None if p.max_alerts is None else p.max_alerts // 2,
+                    None if p.max_alert_rate is None else p.max_alert_rate / 2,
+                )
+            )
+        for limit, alerts, rate in margins:
             cal = optimize_cutoff(
                 y[left],
                 score[left],
                 max_fpr=limit,
                 min_recall=p.min_recall,
+                min_monetary_recall=p.min_monetary_recall,
                 objective=p.objective,
+                max_alerts=alerts,
+                max_alert_rate=rate,
+                feature_cost=price,
                 **self._args(left + self.a),
             ).iloc[0]
+            if np.isnan(cal.threshold):
+                return None
             if cal.threshold in tested:
                 continue
             tested.add(cal.threshold)
-            check = decision_cost(
-                y[right], score[right], cal.threshold, **self._args(right + self.a)
-            ).iloc[0]
-            eligible = bool(cal.feasible and self._passes(check))
-            key = (check.recall, -check.mean_cost)
+            check = self._check(
+                y[right],
+                score[right],
+                cal.threshold,
+                right + self.a,
+                None if time is None else time[right],
+                price,
+                "validation",
+            )
+            eligible = bool(cal.feasible and check.feasible)
             if p.objective == "cost":
-                key = key[::-1]
+                key = (-check.mean_cost, check.recall)
+            elif p.objective == "monetary_recall":
+                key = (check.monetary_recall, check.recall, -check.mean_cost)
+            else:
+                key = (check.recall, -check.mean_cost)
             rank = (1, *key, -check.fpr, -size) if eligible else (0,)
             if best is None or rank > best[0]:
                 best = (rank, cal, check, limit)
-            if not cal.feasible:
+            if not cal.feasible and len(tested) == 1:
                 break
         return best
 
-    def select(self, search, live, excluded, effort, generation, release, split, budget):
+    def select(
+        self, search, live, excluded, effort, generation, release, split, budget, *, pricing=None
+    ):
         probe = search.probe
         left, right = _windows(probe, release, split)
         y = probe.y[self.a :]
@@ -177,21 +279,32 @@ class _Contest:
         rows = []
         best = None
         seen = set()
+        attempted = set()
         retained = set()
         p = self.policy
-        for source, names in _pool(search, live, excluded):
+        winner = None
+        for source, names in _pool(search, live, excluded, pricing):
             if len(seen) >= p.max_candidates:
                 break
-            if frozenset(names) in seen:
+            key = frozenset(names)
+            if key in attempted:
                 continue
+            attempted.add(key)
             if source != "incumbent" and 32 * self.n * len(names) > budget // 2:
                 continue
-            seen.add(frozenset(names))
+            if pricing is not None and pricing.quote(names, source) is None:
+                continue
+            seen.add(key)
             reduction = _auto_prune(search, list(names), effort, generated=generation)
             chosen = tuple(reduction.loc[reduction.selected, "feature"])
+            price = 0.0 if pricing is None else pricing.quote(chosen)
+            if price is None:
+                raise RuntimeError("Reducing the proposed set unexpectedly increased its cost")
+            if winner is None:
+                winner = list(names), reduction
+                self.price = price
             if not valid or not chosen:
                 if not rows:
-                    winner = list(names), reduction
                     break
                 continue
             if frozenset(chosen) in retained:
@@ -201,7 +314,12 @@ class _Contest:
             score = prediction[:, 1]
             weights = None if probe.eval_weight is None else probe.eval_weight[right]
             validation_ap = _metric(y[right], prediction[right], weights)
-            rank, cal, check, limit = self._compare(y, score, left, right, len(chosen))
+            compared = self._compare(
+                y, score, left, right, len(chosen), price=price, time=probe.time
+            )
+            if compared is None:
+                break
+            rank, cal, check, limit = compared
             eligible = bool(rank[0])
             rows.append(
                 dict(
@@ -214,6 +332,14 @@ class _Contest:
                     fpr=check.fpr,
                     recall=check.recall,
                     monetary_recall=check.monetary_recall,
+                    calibration_alerts=cal.alerts,
+                    calibration_alert_rate=cal.alert_rate,
+                    alerts=check.alerts,
+                    alert_rate=check.alert_rate,
+                    feature_cost=price,
+                    periods_checked=check.periods_checked,
+                    periods_passed=check.periods_passed,
+                    pass_fraction=check.pass_fraction,
                     mean_cost=check.mean_cost,
                     validation_ap=validation_ap,
                     protected=False,
@@ -232,9 +358,17 @@ class _Contest:
                 best = rank
                 winner = list(names), reduction
                 index = len(rows) - 1
+                self.price = price
+                self.periods = check.attrs["periods"]
                 self.threshold = cal.threshold
                 self.passed = eligible
                 self.prediction = score.copy()
+        if winner is None:
+            if live:
+                raise ValueError(
+                    "No priced candidate fits max_feature_cost. Check feature_costs and the production budget"
+                )
+            winner = [], _auto_prune(search, [], effort, generated=generation)
         if rows:
             rows[index]["winner"] = True
         self.trials = pd.DataFrame(
@@ -249,6 +383,14 @@ class _Contest:
                 "fpr",
                 "recall",
                 "monetary_recall",
+                "calibration_alerts",
+                "calibration_alert_rate",
+                "alerts",
+                "alert_rate",
+                "feature_cost",
+                "periods_checked",
+                "periods_passed",
+                "pass_fraction",
                 "mean_cost",
                 "validation_ap",
                 "protected",
@@ -258,6 +400,10 @@ class _Contest:
         )
         self.trials.attrs.update(
             calibration_rows=len(left),
+            validation_periods=p.validation_periods,
+            min_pass_fraction=p.min_pass_fraction,
+            max_alerts=p.max_alerts,
+            max_alert_rate=p.max_alert_rate,
             validation_rows=len(right),
             purged=self.b - self.a - len(left) - len(right),
             status="ok" if self.passed else "infeasible" if rows else "insufficient",
@@ -271,6 +417,7 @@ class _Contest:
                 dict(
                     status="insufficient",
                     threshold=self.threshold,
+                    feature_cost=self.price,
                     rows=len(truth),
                     tp=np.nan,
                     fp=np.nan,
@@ -295,11 +442,18 @@ class _Contest:
         cut = self.b - self.a
         if not np.array_equal(prediction[:cut, 1], self.prediction):
             raise RuntimeError("Frozen operating model did not reproduce its tuning scores")
-        self.result = decision_cost(
-            truth, prediction[cut:, 1], self.threshold, **self._args(slice(self.b, None))
+        checked = self._check(
+            truth,
+            prediction[cut:, 1],
+            self.threshold,
+            np.arange(self.b, self.n),
+            self.audit_time,
+            self.price,
+            "audit",
         )
-        feasible = self._passes(self.result.iloc[0])
-        self.result["feasible"] = feasible
+        self.periods.extend(checked.attrs["periods"])
+        self.result = pd.DataFrame([checked.to_dict()])
+        feasible = bool(checked.feasible)
         self.result["tuning_feasible"] = self.passed
         if self.result.status.item() == "insufficient":
             return "insufficient_classes"

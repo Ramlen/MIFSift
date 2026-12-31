@@ -301,12 +301,13 @@ def test_full_catalogue_no_inference_changes_score():
     )
     plain = select(x, y, **kw)
     r = select(x, y, p_value=True, n_bootstrap=29, **kw)
-    assert len(r) == len(METHODS) * 3 and len(METHODS) == 39
+    assert len(METHODS) == 44
+    assert r.groupby("method").size().to_dict() == dict.fromkeys(METHODS, 3)
     assert r.p_value.between(0, 1).all() and r.q_value.between(0, 1).all()
     assert (r.ci_low <= r.ci_high).all()
     pd.testing.assert_frame_equal(
-        plain[["method", "feature", "score", "selected"]],
-        r[["method", "feature", "score", "selected"]],
+        plain[["method", "feature", "rank", "score", "selected"]],
+        r[["method", "feature", "rank", "score", "selected"]],
     )
 
 

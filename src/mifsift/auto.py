@@ -242,7 +242,7 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             return self
         return self._fit_frame(X, y)
 
-    def _fit_frame(self, X, y, *, builder_info=None):
+    def _fit_frame(self, X, y, *, builder_info=None, builder_sources=None):
         start = perf_counter()
         full, target, removed = _labelled(X, y)
         input_columns = full.columns
@@ -596,8 +596,22 @@ class AutoSelector(TransformerMixin, BaseEstimator):
             if contest is None:
                 self.redundancy_ = _auto_prune(search, proposed, self.effort, generated=generation)
             else:
+                from .pricing import ProductionPrices
+
+                pricing = ProductionPrices(
+                    self.policy, full.columns, origins, operators, builder_sources
+                )
+                contest.audit_time = None if clock is None else clock[b:]
                 proposed, self.redundancy_ = contest.select(
-                    search, proposed, excluded, self.effort, generation, release, self.split, memory
+                    search,
+                    proposed,
+                    excluded,
+                    self.effort,
+                    generation,
+                    release,
+                    self.split,
+                    memory,
+                    pricing=pricing,
                 )
                 self.operating_trials_ = contest.trials
                 self.operating_threshold_ = contest.threshold
@@ -652,6 +666,11 @@ class AutoSelector(TransformerMixin, BaseEstimator):
         )
         if contest is not None:
             self.operating_audit_ = contest.result
+            self.operating_periods_ = pd.DataFrame(contest.periods)
+            self.feature_cost_ = pricing.quote(chosen, "winner")
+            self.pricing_ = pricing.report()
+            if self.feature_cost_ is None or self.feature_cost_ != contest.price:
+                raise RuntimeError("The final feature set differs from its production quote")
         used = {origins[c] for c in chosen}
         generators = [v for k, v in operators.items() if k in used]
         for gen in generators:

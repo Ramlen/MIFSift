@@ -118,7 +118,10 @@ def build(op, X, y, training=False):
     }
     outputs = [tuple(v.columns) for v in values]
     del values
-    inner._fit_frame(table, target, builder_info=info)
+    dependencies = {
+        name: tuple(_columns(builder)) for builder, cols in zip(builders, outputs) for name in cols
+    }
+    inner._fit_frame(table, target, builder_info=info, builder_sources=dependencies)
     transform = inner.transform(table) if training else None
     for name in vars(inner):
         if name.endswith("_"):

@@ -1,6 +1,7 @@
 """MIFSift – conditional feature selection for classification."""
 
 from .adaptive import adaptive_cutoff
+from .alerts import allocate_alerts
 from .api import METHODS, select
 from .asof import as_of_split
 from .auto import AutoSelector, auto_select
@@ -59,6 +60,7 @@ __all__ = [
     "UnconfirmedSelectionWarning",
     "VectorSpec",
     "adaptive_cutoff",
+    "allocate_alerts",
     "as_of_split",
     "audit_contributions",
     "audit_cutoff",

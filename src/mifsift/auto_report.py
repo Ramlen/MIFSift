@@ -18,7 +18,7 @@ _REASONS_AUTO = {
     **_REASONS,
     "policy_removed": "Вне набора, выбранного по ограничениям",
     "operating_insufficient": "Для проверки порога не хватило данных с обоими классами.",
-    "operating_infeasible": "Ни один набор не выполнил ограничения на подборе. Сохранён исходный набор по AP.",
+    "operating_infeasible": "На подборе ни один набор не выполнил все условия. Предложение требует проверки.",
     "operating_drift": "На контроле фиксированный порог нарушил ограничения.",
     "family_removed": "Семейство не прошло сравнение",
     "prefer_simpler": "Выигрыш не оправдал дополнительное семейство или поля",
@@ -237,18 +237,41 @@ def _summary(s, a, metric):
     parts.append(_selection(s))
     if hasattr(s, "operating_trials_"):
         policy = s.policy
-        goal = "Минимум расходов" if policy.objective == "cost" else "Максимум полноты"
+        goal = {
+            "recall": "Максимум полноты",
+            "monetary_recall": "Максимум защищённой суммы",
+            "cost": "Минимум расходов",
+        }[policy.objective]
         counts = s.operating_trials_.attrs
         parts.append(f"""</article><article><h2>Рабочий порог · {goal}</h2>
         <p>FPR ≤ {policy.max_fpr:.4%} · recall ≥ {policy.min_recall:.4%}</p>
         <p>Калибровка {counts["calibration_rows"]} · Сравнение {counts["validation_rows"]}
         · Исключено из калибровки {counts["purged"]}</p>""")
+        limits = []
+        if policy.max_alerts is not None:
+            limits.append(f"Срабатываний ≤ {policy.max_alerts} на выборку")
+        if policy.max_alert_rate is not None:
+            limits.append(f"Доля срабатываний ≤ {policy.max_alert_rate:.3%}")
+        if policy.min_monetary_recall:
+            limits.append(f"Доля суммы ≥ {policy.min_monetary_recall:.3%}")
+        if policy.max_feature_cost is not None:
+            limits.append(f"Цена признаков ≤ {policy.max_feature_cost:g} на строку")
+        if policy.validation_periods > 1:
+            limits.append(
+                f"Условия должны выполняться в {policy.min_pass_fraction:.1%} из {policy.validation_periods} периодов"
+            )
+        if limits:
+            parts.append("<p>" + " · ".join(limits) + "</p>")
         rates = dict(
             threshold="Порог",
+            alerts="Срабатывания",
+            alert_rate="Доля срабатываний",
             fpr="FPR",
             recall="Recall",
             monetary_recall="Доля суммы",
+            feature_cost="Цена признаков",
             mean_cost="Расход на строку",
+            pass_fraction="Доля успешных периодов",
             feasible="Условия выполнены",
         )
         parts.append(
@@ -270,6 +293,40 @@ def _summary(s, a, metric):
         parts.append(
             _grid(s.operating_audit_, dict(**rates, savings="Экономия к отсутствию сработок"))
         )
+        if policy.validation_periods > 1 and hasattr(s, "operating_periods_"):
+            periods = s.operating_periods_.copy()
+            if not periods.empty:
+                periods["phase"] = periods.phase.map({"validation": "Подбор", "audit": "Контроль"})
+                parts.append("<h3>Устойчивость порога по периодам</h3>")
+                parts.append(
+                    _grid(
+                        periods,
+                        dict(
+                            phase="Этап", period="Период", rows="Строк", **rates, passed="Выполнено"
+                        ),
+                    )
+                )
+        if hasattr(s, "pricing_") and not s.pricing_.empty:
+            table = s.pricing_.copy()
+            table["status"] = table.status.map(
+                {"ok": "В бюджете", "over_budget": "Слишком дорого", "unpriced": "Цена неизвестна"}
+            )
+            parts.append(
+                "<h3>Стоимость расчёта признаков</h3><p>Общие источники оплачиваются один раз на строку. Цены задаются при запуске.</p>"
+            )
+            parts.append(
+                _grid(
+                    table,
+                    dict(
+                        features="Набор",
+                        inputs="Исходные поля",
+                        computed="Производные",
+                        unpriced="Нет цены",
+                        feature_cost="Цена на строку",
+                        status="Статус",
+                    ),
+                )
+            )
         parts.append("""<p class="small">Доли даны от 0 до 1. Ограничения проверяются на наблюдаемых данных.
         Порог относится к модели отбора. После переобучения оцените новый порог отдельно.</p>""")
     parts.append(f"</article><article><h2>Контроль · {metric}</h2>")
@@ -341,7 +398,7 @@ def _comparison(s, metric):
         )
         if not s.signal_report_.empty:
             parts.append(
-                "<h3>Сигнал на ранних данных</h3><p>Выигрыш в сумме логарифмов вероятностей. Это ориентир для поиска, а не проверка значимости.</p>"
+                "<h3>Сигнал на ранних данных</h3><p>Выигрыш в сумме логарифмов вероятностей помогает выбрать направления поиска. Статистическую значимость нужно проверять отдельно.</p>"
             )
             parts.append(
                 _grid(
@@ -354,6 +411,52 @@ def _comparison(s, metric):
                         extra_gain="Сверх одного",
                         supported="Есть сигнал",
                         trend="Устойчивый тренд",
+                    ),
+                )
+            )
+        if hasattr(s, "pair_report_") and not s.pair_report_.empty:
+            parts.append(
+                "<h3>Проверка взаимодействий</h3><p>Два условия, построенные на ранних строках, проверяются вместе и по отдельности на более поздних. Выигрыш измеряется в натах.</p>"
+            )
+            parts.append(
+                _grid(
+                    s.pair_report_,
+                    dict(
+                        left="Первый",
+                        right="Второй",
+                        joint_gain="Вместе",
+                        extra_gain="Сверх одного",
+                        supported="Приоритет",
+                    ),
+                )
+            )
+        if hasattr(s, "nonlinear_report_") and not s.nonlinear_report_.empty:
+            parts.append(
+                "<h3>Нелинейные зависимости</h3><p>Коэффициент Чаттерджи на двух частях истории. Устойчивые сигналы попадают в дополнительную проверку моделью.</p>"
+            )
+            parts.append(
+                _grid(
+                    s.nonlinear_report_,
+                    dict(
+                        feature="Поле",
+                        early_xi="ξ в начале",
+                        late_xi="ξ позднее",
+                        proposed="Предложено",
+                    ),
+                )
+            )
+        if hasattr(s, "previews_") and not s.previews_.empty:
+            parts.append(
+                "<h3>Предварительный отбор в тяжёлом режиме</h3><p>Итоговые оценки получают только наборы, прошедшие полное обучение.</p>"
+            )
+            parts.append(
+                _grid(
+                    s.previews_,
+                    dict(
+                        features="Набор",
+                        train_rows="Строк обучения",
+                        preview_score="Предварительная оценка",
+                        promoted="Проверен полностью",
                     ),
                 )
             )

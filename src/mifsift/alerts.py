@@ -1,0 +1,130 @@
+"""Hard limits on a finite scoring cohort, without looking at outcomes."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from numbers import Integral
+
+import numpy as np
+import pandas as pd
+
+from .memory_guard import guard
+from .operating import _aligned, _rate, _scores
+
+
+def _count(limit):
+    if isinstance(limit, (bool, np.bool_)) or not isinstance(limit, Integral) or limit < 0:
+        raise ValueError("max_alerts must be a non-negative integer")
+    return int(limit)
+
+
+def _threshold(value):
+    if (
+        isinstance(value, (bool, np.bool_))
+        or not isinstance(value, (int, float, np.integer, np.floating))
+        or np.isnan(value)
+    ):
+        raise ValueError("threshold must be a real scalar, possibly infinite")
+    return float(value)
+
+
+def _factorize(v, n, name, sort=False):
+    if np.ndim(v) != 1 or len(v) != n:
+        raise ValueError(f"{name} must have one value per score")
+    try:
+        labels, keys = pd.factorize(pd.Series(v, copy=False), sort=sort)
+    except (ValueError, TypeError) as e:
+        raise ValueError(f"{name} must contain comparable scalar keys") from e
+    if (labels < 0).any():
+        raise ValueError(f"Missing values in {name}")
+    return labels, keys
+
+
+def _limits(groups, keys, sizes, count, rate):
+    cap = sizes.copy()
+    if isinstance(count, Mapping):
+        if groups is None:
+            raise ValueError("Per-group max_alerts requires groups")
+        for value in count.values():
+            _count(value)
+        for i, k in enumerate(keys):
+            if k not in count:
+                raise ValueError("Missing max_alerts for an observed group")
+            cap[i] = min(cap[i], count[k])
+    elif count is not None:
+        cap = np.minimum(cap, min(_count(count), int(sizes.sum())))
+    if rate is not None:
+        rate = _rate(rate, "max_alert_rate", endpoints=True)
+        # 0.58 * 100 can round down to 57.999... . Compare the actual
+        # fraction, including limits immediately below an admissible rate.
+        m = np.floor(rate * sizes).astype(np.int64)
+        m += (m + 1) / sizes <= rate
+        m -= m / sizes > rate
+        cap = np.minimum(cap, m)
+    return cap
+
+
+def allocate_alerts(
+    score, *, max_alerts=None, max_alert_rate=None, threshold=-np.inf, groups=None, tie_breaker=None
+):
+    """Apply a hard queue capacity to the complete, currently known batch.
+
+    Sort descending within each group. Without a secondary key, reject the
+    entire score tie at the boundary and all lower scores. Supplying a
+    predeclared label-independent key resolves a tie in ascending key order.
+    Never use a future cohort to make an earlier online decision.
+    """
+    if max_alerts is None and max_alert_rate is None:
+        raise ValueError("Supply max_alerts or max_alert_rate")
+    if np.iscomplexobj(score):
+        raise ValueError("Require real scores")
+    _aligned(score, groups, tie_breaker)
+    threshold = _threshold(threshold)
+    s = _scores(score)
+    n = len(s)
+    guard("allocate_alerts", n * (224 if groups is not None or tie_breaker is not None else 168))
+    index = next((v.index for v in (score, groups, tie_breaker) if isinstance(v, pd.Series)), None)
+    if groups is not None:
+        group, keys = _factorize(groups, n, "groups")
+    else:
+        group, keys = np.zeros(n, dtype=np.intp), ()
+    sizes = np.bincount(group)
+    cap = _limits(groups, keys, sizes, max_alerts, max_alert_rate)
+    if tie_breaker is None:
+        order = np.lexsort((-s, group))
+    else:
+        tie, _ = _factorize(tie_breaker, n, "tie_breaker", sort=True)
+        order = np.lexsort((tie, -s, group))
+    v, g = s[order], group[order]
+    same = (v[1:] == v[:-1]) & (g[1:] == g[:-1])
+    if tie_breaker is not None and np.any(same & (tie[order[1:]] == tie[order[:-1]])):
+        raise ValueError("tie_breaker must be unique within equal-score groups")
+    ends = np.r_[0, np.flatnonzero(~same) + 1, n] if n else np.array([0], dtype=int)
+    width = np.diff(ends)
+    offsets = (np.cumsum(sizes) - sizes)[g]
+    first = np.repeat(ends[:-1], width) + 1 - offsets
+    last = np.repeat(ends[1:], width) - offsets
+    rank = first if tie_breaker is None else np.arange(1, n + 1) - offsets
+    limit = cap[g]
+    eligible = v >= threshold
+    accepted = eligible & ((last if tie_breaker is None else rank) <= limit)
+    # Store repeated reason strings only once, including on very large cohorts.
+    codes = np.where(~eligible, 1, np.where(accepted, 0, 2))
+    if tie_breaker is None:
+        codes[eligible & (first <= limit) & (last > limit)] = 3
+    inverse = np.empty(n, dtype=np.intp)
+    inverse[order] = np.arange(n)
+    return pd.DataFrame(
+        dict(
+            alert=accepted[inverse],
+            eligible=eligible[inverse],
+            rank=rank[inverse],
+            tie_size=(last - first + 1)[inverse],
+            limit=limit[inverse],
+            reason=pd.Categorical.from_codes(
+                codes[inverse],
+                categories=["selected", "below_threshold", "capacity", "boundary_tie"],
+            ),
+        ),
+        index=index,
+    )
