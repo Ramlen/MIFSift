@@ -170,13 +170,17 @@ class _Bank:
             self.profiles.copy(), self.pending.copy(), self.cursor, self.serial, self.aware
         )
 
-    def advance(self, now, scales):
+    def advance(self, now, scales, check):
         if self.cursor is not None and now < self.cursor:
             raise ValueError("Batches must be ordered by decision time")
         self.cursor = now
         while self.pending and self.pending[0][0] < now:
             _, _, key, t, items = heapq.heappop(self.pending)
             old = self.profiles.get(key)
+            if old is None:
+                # One decision can release an entire backlog. A profile for
+                # multiple time scales can be far larger than the queued row.
+                check(1)
             profile = list(old) if old is not None else [None] * (len(items) * len(scales))
             for j, x in enumerate(items):
                 if math.isfinite(x):
@@ -347,10 +351,10 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
 
         waiting = state.waiting if isinstance(state, _Batch) else 0
 
-        def check():
+        def check(extra_profiles=0):
             if (
                 buffers
-                + len(state.profiles) * cell_cost
+                + (len(state.profiles) + extra_profiles) * cell_cost
                 + (waiting + len(state.pending)) * pending_cost
                 > budget
             ):
@@ -372,7 +376,7 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
             now = int(clock[i])
             release = int(available[i])
             key = keys[i]
-            state.advance(now, self._scales)
+            state.advance(now, self._scales, check)
             items = tuple(float(v[i]) for v in columns)
             if emit:
                 old = state.profiles.get(key)
@@ -472,7 +476,10 @@ class DecayFeatures(TransformerMixin, BaseEstimator):
 
     def transform_batches(self, X):
         """Continue a private stream without changing the estimator."""
-        state = self._base().fork()
+        base = self._base()
+        if len(base.profiles) * 96 + len(base.pending) * 8 > memory_limit():
+            raise MemoryError("Insufficient memory for a private decay stream")
+        state = base.fork()
         for frame in [X] if isinstance(X, pd.DataFrame) else X:
             yield self._run(frame, state, True)
 

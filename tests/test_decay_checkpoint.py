@@ -165,3 +165,36 @@ def test_failed_writes_clean_up_and_restore_checks_memory(tmp_path, monkeypatch)
     monkeypatch.setattr("mifsift.memory_guard.resources.memory_budget", lambda: 1024)
     with pytest.raises(MemoryError, match="checkpoint"):
         clone(op).load_checkpoint(snapshot, position=750)
+
+
+def test_large_release_stops_before_materializing_the_backlog(monkeypatch):
+    import mifsift.decay as module
+
+    n = 1200
+    data = pd.DataFrame({"id": range(n), "at": pd.Timestamp("2024-01-01"), "x": 1.0, "y": 2.0})
+    op = ms.DecayFeatures("id", "at", ["x", "y"], half_lives=[f"{h}min" for h in range(1, 21)]).fit(
+        data
+    )
+    before = op.state_summary_.copy()
+    later = data.iloc[:1].assign(at=pd.Timestamp("2024-01-02"))
+    assert before["pending"] == n and before["entities"] == 0
+    updates = 0
+    original = module._update
+
+    def count(*args):
+        nonlocal updates
+        updates += 1
+        return original(*args)
+
+    with monkeypatch.context() as m:
+        m.setattr(module, "memory_limit", lambda: 1 << 20)
+        m.setattr(module, "_update", count)
+        with pytest.raises(MemoryError, match="budget"):
+            op.partial_fit_transform(later)
+        assert 0 < updates < n * 40 // 10
+        assert op.state_summary_ == before
+        m.setattr(module, "memory_limit", lambda: 1024)
+        with pytest.raises(MemoryError, match="private decay stream"):
+            next(op.transform_batches(later))
+    expected = clone(op).fit(data).transform(later)
+    pd.testing.assert_frame_equal(op.partial_fit_transform(later), expected, check_exact=True)

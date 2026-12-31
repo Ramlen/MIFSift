@@ -288,8 +288,8 @@ def test_rejected_late_batch_is_atomic_and_held_iterator_uses_a_snapshot(monkeyp
 
     advance = decay._Bank.advance
 
-    def fail(bank, now, scales):
-        advance(bank, now, scales)
+    def fail(bank, now, scales, check):
+        advance(bank, now, scales, check)
         if now >= x.decision.iloc[320].value:
             raise RuntimeError("deliberate interruption")
 
