@@ -171,3 +171,38 @@ def test_change_one_score_lipschitz_xi_including_ties():
         old = value(x)
         x[rng.integers(len(x))] = rng.integers(-2, 6)
         assert abs(old - value(x)) <= 31 / (6 * 25) + 1e-13
+
+
+@pytest.mark.parametrize(
+    "dtype,offset", [("uint64", 2**63 + 32), ("Int64", -(2**60)), ("UInt64", 2**63 + 32)]
+)
+@pytest.mark.parametrize("with_ties", [True, False])
+def test_large_integer_order_keeps_distinct_scores(dtype, offset, with_ties):
+    raw = [0, 1, 1, 2, 2, 3] * 160 if with_ties else list(range(960))
+    y = (np.asarray(raw) > np.mean(raw)).astype(int)
+    a = pd.Series([offset + i for i in raw], dtype=dtype)
+    b = pd.Series(raw, dtype=dtype)
+    if dtype[0].isupper():
+        a.iloc[::13] = pd.NA
+        b.iloc[::13] = pd.NA
+    methods = ["raw_roc_auc", "raw_ap", "ks", "xi", "cvm", "mi"]
+
+    def rank(series):
+        frame = pd.DataFrame({"n": series})
+        return ms.select(frame, y, method=methods, device="cpu").set_index("method")
+
+    expected = rank(b)
+    got = rank(a)
+    assert not got.constant.any()
+    np.testing.assert_array_equal(got.score, expected.score)
+    assert got.loc["raw_roc_auc", "score"] > 0.95
+
+
+def test_direct_median_avoids_overflow_at_large_scales():
+    x = pd.DataFrame({"x": [1e308, 1e308, 1.3e308, 1.3e308, np.nan, np.nan]})
+    y = [0, 0, 1, 1, 0, 1]
+    methods = ["raw_roc_auc", "ks", "xi", "cvm"]
+    with np.errstate(over="raise"):
+        actual = ms.select(x, y, method=methods)
+    expected = ms.select(x / 1e308, y, method=methods)
+    np.testing.assert_allclose(actual.score, expected.score)

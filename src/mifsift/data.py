@@ -549,12 +549,32 @@ class Data:
             s = s.iloc[rows]
         return self.numeric_values(col, s)
 
+    def ordered_numeric(self, col, rows=None):
+        """Preserve distinct 64-bit integer ranks on paths that use only order."""
+        s = self.frame[col]
+        if rows is not None:
+            s = s.iloc[rows]
+        if s.dtype.kind in "iu" and getattr(s.dtype, "itemsize", 8) >= 8:
+            lo, hi = s.min(), s.max()
+            if not pd.isna(lo) and (int(lo) < -(2**53) or int(hi) > 2**53):
+                # Dense ranks preserve ties, comparison to order statistics,
+                # and the position of a median between two successive values.
+                codes, _ = pd.factorize(s, sort=True)
+                out = codes.astype(np.float64)
+                out[codes < 0] = np.nan
+                return out
+        return self.numeric_values(col, s)
+
     def profile(self, col):
         if col not in self._profile:
             if col in self.cats:
                 s = self.frame[col]
                 missing = int(s.isna().sum())
                 constant = missing == self.n or (not missing and s.eq(s.iloc[0]).all())
+            elif self.frame[col].dtype.kind in "iu":
+                s = self.frame[col]
+                missing = int(s.isna().sum())
+                constant = missing == self.n or (not missing and s.min() == s.max())
             else:
                 a = self.numerical(col)
                 missing = int(np.isnan(a).sum())
@@ -601,7 +621,7 @@ class Data:
             np.dtype("uint8"),
         ):
             return self.cut(s.to_numpy(dtype=np.float32, na_value=np.nan), fit, rows)
-        return self.cut(self.numerical(col), fit, rows)
+        return self.cut(self.ordered_numeric(col), fit, rows)
 
     def cut(self, a, fit=None, rows=None):
         n = len(a) if fit is None else len(fit)

@@ -22,7 +22,7 @@ def _values(screen, name):
         return s.cat.codes.to_numpy()
     if name in d.cats and not is_bool_dtype(s.dtype):
         return None
-    x = d.numerical(name, screen.rows)
+    x = d.ordered_numeric(name, screen.rows)
     if np.isnan(x).any():
         x = np.where(np.isnan(x), -np.inf, x)
     return x

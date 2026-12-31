@@ -18,13 +18,20 @@ def _values(d, name, track_missing):
         x = s.cat.codes.to_numpy(dtype=float)
         x[x < 0] = np.nan
     elif name not in d.cats or is_bool_dtype(s.dtype):
-        x = d.numerical(name)
+        x = d.ordered_numeric(name)
     else:
         return None, None
     missing = np.isnan(x)
     restore = None
     if missing.any():
-        median = 0.0 if missing.all() else np.nanmedian(x)
+        if missing.all():
+            median = 0.0
+        else:
+            observed = x[~missing]
+            i, j = (len(observed) - 1) // 2, len(observed) // 2
+            observed.partition((i, j))
+            a, b = observed[i], observed[j]
+            median = a + (b - a) * 0.5 if np.signbit(a) == np.signbit(b) else (a + b) * 0.5
         if track_missing:
             # Direct ranks impute the median. Ordered filters place missing
             # first. Keep three counts so one sort can serve both conventions.
