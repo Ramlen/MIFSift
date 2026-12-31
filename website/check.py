@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
@@ -35,6 +36,23 @@ def check(folder):
     for file in folder.rglob("index.html"):
         url = file.relative_to(folder).as_posix().removesuffix("index.html")
         pages[url] = Page(file)
+    # These fragments restore a full set of filters, not static document headings.
+    explorer = "gallery/results-01011/"
+    paths = subprocess.run(
+        [
+            "node",
+            str(ROOT / "check_results.cjs"),
+            str(folder / explorer / "index.html"),
+            "--routes",
+        ],
+        text=True,
+        stdout=subprocess.PIPE,
+        check=True,
+        timeout=30,
+    )
+    routes = json.loads(paths.stdout)
+    pages[explorer].ids.update(routes)
+    print(f"Checked {len(routes)} comparison views and shareable URLs.")
     meta = json.loads((folder / "version.json").read_text())
     index = json.loads((folder / "search.json").read_text())
     for url, _, _, _, headings, fields, _ in index:

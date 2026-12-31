@@ -100,6 +100,9 @@ tr[id] td:last-child{min-width:15rem;overflow-wrap:anywhere}
 tr:hover td{background:var(--soft)}
 tr:target td{background:var(--active)}
 code,pre{font-family:var(--type)}
+.nb-output{background:var(--soft);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.nb-plot{display:block;width:100%;height:auto;border-radius:10px}
+.nb-table td,.nb-table th{min-width:auto;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 :not(pre)>code{background:var(--inline);border-radius:4px;font-size:.89em;padding:.14em .32em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 a code{color:var(--accent);background:var(--active)}
 pre{margin:0;padding:16px 19px 19px;overflow:auto;tab-size:4;line-height:1.68;font-size:.88rem;scrollbar-width:thin;scrollbar-color:#506577 transparent}

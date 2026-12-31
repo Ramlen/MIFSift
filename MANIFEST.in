@@ -3,3 +3,4 @@ recursive-include docs *.md *.py *.css *.js *.html
 recursive-include examples *.py *.html *.png *.svg
 recursive-include benchmarks *.py *.json
 recursive-include tests *.py
+include website/examples/production.ipynb

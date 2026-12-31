@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>MIFSift 0.10.11 · Сравнение версий</title>
+<style>
+:root{color-scheme:light dark;--ink:#112b3c;--fg:#34495b;--sub:#54697c;--accent:#00786e;--positive:#04705b;--old:#647fa5;--paper:#fff;--line:#d6e0e6;--soft:#f3f7f9;--tint:#e1f6ef;--warn:#994328;--warn-bg:#fff0e7}
+@media(prefers-color-scheme:dark){:root{--ink:#e7f2fa;--fg:#cedee9;--sub:#abc1d0;--accent:#53d9c3;--positive:#5ce7c7;--old:#a2b9ec;--paper:#0e1924;--line:#34485b;--soft:#172634;--tint:#143d39;--warn:#ffb487;--warn-bg:#462d23}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:var(--paper);font:16px/1.53 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer{max-width:1076px;margin:auto;padding-inline:clamp(16px,5vw,54px)}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-block:27px 18px;font-size:14px}
+header strong{letter-spacing:-.04em;font-size:22px;color:var(--ink)}
+.logo{display:inline-flex;align-items:center;gap:10px}
+.logo i{display:inline-block;width:25px;height:23px;background:var(--accent);clip-path:polygon(0 0,100% 0,100% 18%,0 18%,0 40%,80% 40%,80% 58%,0 58%,0 81%,56% 81%,56% 100%,0 100%)}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+h1,h2,h3{color:var(--ink);letter-spacing:-.036em;font-weight:660;line-height:1.2}
+h1{font-size:clamp(28px,4.6vw,46px);margin:22px 0 12px}
+h2{font-size:clamp(20px,3vw,26px);margin:27px 0 10px}
+p{margin:8px 0;max-width:84ch}
+small,.hint,footer{font-size:14px;color:var(--sub)}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:23px;padding-bottom:15px;border-bottom:1px solid var(--line)}
+button,select{font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px;max-width:100%;cursor:pointer}
+button{border-color:transparent;font-weight:550}
+nav button:hover{background:var(--soft)}
+@media(max-width:740px){nav{grid-template-columns:1fr 1fr}nav button{padding:7px}}
+button[aria-pressed=true]{background:var(--tint);color:var(--accent);text-decoration:underline;text-underline-offset:5px}
+button:hover,select:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:18px;margin-block:21px}
+label{display:grid;gap:6px;font-size:14px;font-weight:600;min-width:0}
+select{font-size:16px;font-weight:460;width:100%}
+.badge{font-size:13px;font-weight:570;background:var(--tint);color:var(--positive);padding:4px 10px;border-radius:20px;max-width:100%}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.results{margin-block:20px}
+.measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin-top:20px;gap:30px}
+.measures section{min-width:0}
+.measures h3{margin:0;font-size:17px}
+.delta{font-weight:550;font-size:14px;color:var(--sub)}
+.up{color:var(--positive)}.down{color:var(--warn)}
+.bar{display:grid;grid-template-columns:84px minmax(22px,1fr) 80px;gap:10px;align-items:center;font-size:14px;margin:12px 0}
+.bar i{height:13px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--old)}
+.bar.new b{background:var(--accent)}
+.bar em{text-align:right;font-style:normal;color:var(--ink)}
+.bar.new em{font-weight:650}
+.footnote{border-left:3px solid var(--accent);padding:4px 0 4px 14px;margin:24px 0;line-height:1.5}
+.table{overflow:auto;max-width:100%;margin-bottom:20px}
+.cell-label{display:none}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
+td,th{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:550;color:var(--sub)}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover{background:var(--soft)}
+tr.chosen{color:var(--accent);background:var(--tint);font-weight:630}
+details{margin-top:16px}
+summary{font-size:15px;color:var(--accent);font-weight:560;cursor:pointer}
+code{font:14px/1.65 ui-monospace,monospace;overflow-wrap:anywhere}
+.trace svg{display:block;width:100%;height:100px;margin:12px 0}
+.guide{color:var(--warn);font-size:13px}
+.key{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.key::before{content:"";width:20px;border-top:3px solid var(--accent)}
+.key.old::before{border-top:3px dashed var(--old)}
+.vals{display:grid;grid-template-columns:repeat(4,1fr);font-size:13px;text-align:center;gap:3px}
+.vals>span{display:grid;gap:1px}.vals b{color:var(--accent)}.vals em{font-style:normal;color:var(--sub)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px}
+.ranges{display:grid;grid-template-columns:auto minmax(72px,1fr) auto;align-items:center;gap:10px 20px;margin-block:22px;font-size:14px}
+.ranges i{position:relative;background:var(--soft);border-radius:4px;height:18px}
+.ranges b,.ranges em,.ranges u{display:block;position:absolute;top:3px;bottom:3px}
+.ranges b{min-width:2px;background:var(--accent);opacity:.6;border-radius:4px}
+.ranges em{border-left:1px dashed var(--sub);top:-4px;bottom:-4px}
+.ranges u{border-left:3px solid var(--ink);top:0;bottom:0}
+.ranges span{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:550px){.ranges{font-size:12px;column-gap:9px}}
+footer{padding-block:24px;margin-top:36px;border-top:1px solid var(--line);justify-content:flex-start;column-gap:24px}
+@media(max-width:550px){nav button{font-size:14px;padding:8px}.measures{gap:20px}header{padding-top:18px}td,th{padding:8px}.bar{grid-template-columns:76px 1fr 66px;gap:7px;font-size:13px}.hint{font-size:13px}}
+@media screen and (max-width:510px){
+  table,tbody{display:block}
+  thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block-start:1px solid var(--line);padding-block:6px}
+  td{display:grid;white-space:normal;text-align:left;overflow-wrap:anywhere;border:0;padding:5px 8px}
+  .cell-label{display:block;font-size:12px;font-weight:450;color:var(--sub)}
+  tr td:first-child:nth-last-child(odd){grid-column:1/-1}
+  table.path tr{grid-template-columns:repeat(3,minmax(0,1fr))}
+  table.path tr td:first-child{grid-column:auto}
+  table.path tr td:last-child{grid-column:span 2}
+}
+@media print{body{font-size:11pt}nav button:not([aria-pressed=true]),footer{display:none}.measures section,.trace,.table{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><span class="logo"><i aria-hidden="true"></i><strong>MIFSift</strong>0.10.11</span>
+<a href="https://ramlen.github.io/MIFSift/guides/benchmark-01011/">Методика и ограничения</a></header>
+<main>
+<h1>Что меняется при отборе</h1>
+<p>Сравните качество, скорость и память на одних и тех же данных. Для оценки качества использованы отдельные контрольные выборки.</p>
+<nav aria-label="Сценарий сравнения">
+<button type="button" aria-pressed="true" data-page="auto">Авторежим</button>
+<button type="button" aria-pressed="false" data-page="path">Полная модель</button>
+<button type="button" aria-pressed="false" data-page="serving">История операций</button>
+<button type="button" aria-pressed="false" data-page="drift">Дрейф и очередь</button>
+<button type="button" aria-pressed="false" data-page="guard">Предел FPR</button>
+<button type="button" aria-pressed="false" data-page="admission">Допуск модели</button>
+<button type="button" aria-pressed="false" data-page="shadow">Поздние метки</button>
+<button type="button" aria-pressed="false" data-page="perf">Скорость</button>
+</nav>
+<noscript>Для переключения сценариев нужен JavaScript. Все сводные таблицы доступны по ссылке на методику.</noscript>
+<div id="filters" class="filters"></div>
+<div class="results" aria-live="polite" id="results"></div>
+</main>
+<footer><span>CPU · Замеры 0.10.11</span><a href="https://ramlen.github.io/MIFSift/guides/production/">Рабочий пайплайн</a>
+<a href="https://github.com/Ramlen/MIFSift/releases/tag/v0.10.11">Таблицы CSV</a>
+<a href="https://github.com/Ramlen/MIFSift/tree/v0.10.11/benchmarks">Код и протоколы</a></footer>
+<script id="data" type="application/json">{{ results | tojson }}</script>
+<script>
+"use strict";
+const db = JSON.parse(document.getElementById("data").textContent);
+const panel = document.getElementById("results"), controls = document.getElementById("filters");
+const buttons = [...document.querySelectorAll("nav button")];
+const versions = ["0.10.10","0.10.11"];
+const datasets = {
+    creditcard:"Credit Card Fraud",electricity:"Electricity",handbook:"Fraud Handbook",bank:"Bank",ozone:"Ozone",
+    aps:"APS Failure",occupancy:"Occupancy",shoppers:"Online Shoppers",seismic:"Seismic Bumps",
+    wide_xor:"XOR в широкой таблице", categorical_xor_with_missing:"XOR с категориями и пропусками",
+    nonmonotone_with_correlated_decoys:"Нелинейность и коррелированные поля",
+    rare_conjunction:"Редкое сочетание",reversal:"Смена направления связи",null:"Случайные метки",
+    miniboone:"MiniBooNE",phishing:"Phishing Websites",musk:"Musk 2"
+};
+const scenarios = {score_shift:"Сдвиг скоров",prior_shift:"Изменение доли событий",weaker_signal:"Ослабление сигнала",stationary:"Стабильный поток"};
+const ceilingScenarios = {...scenarios,beyond_ceiling:"Доля событий выше предела и смена знака"};
+const shifts = {null:"Метки случайны",stable:"Устойчивая связь",reversed:"Связь поменяла знак"};
+const policies = {default:"Отбор по AP",priced:"Ограничение цены полей",periods:"Цена и три периода проверки",previous:"Отбор по AP в 0.10.10"};
+const labels = {confirmed:"Сокращение подтверждено",unconfirmed:"Контроль отклонил сокращение",reference:"Сохранён полный набор",insufficient:"Недостаточно данных"};
+const perfName = {marginal:"Пять одномерных оценок", ordered:"Три прямых метрики и KS", forward:"mRMR, JMI, CMIM", formulas:"Формулы",stream2:"Поток из 100 млн строк"};
+const format = (v,k=3) => v == null ? "—" : v.toLocaleString("ru-RU",{minimumFractionDigits:k,maximumFractionDigits:k});
+const signed = (v,k=3) => (v>0?"+":"")+format(v,k);
+const pct = v => format(v*100,2)+"%";
+const safe = v => String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+const hint = msg => '<p class="hint">'+msg+'</p>';
+const badge = (text,warn=false) => '<span class="badge'+(warn?' warn':'')+'">'+text+'</span>';
+const note = msg => '<p class="footnote">'+msg+'</p>';
+function table(header,rows,marked=[]){
+    return '<div class="table"><table role="table" class="'+(marked.length?'path':'')+'"><thead><tr>'+header.map(c=>'<th scope="col">'+safe(c)+'</th>').join("")+'</tr></thead><tbody role="rowgroup">'+
+        rows.map((row,i)=>'<tr role="row"'+(marked[i]?' class="chosen"':'')+'>'+row.map((c,j)=>'<td role="cell"><span aria-hidden="true" class="cell-label">'+safe(header[j])+'</span>'+safe(c)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+function bars(title,values,precision,direction=0,keys=versions,domain=0){
+    const high = domain || Math.max(...values) || 1;
+    const diff = values[1]-values[0];
+    const gain = Math.sign(diff)*direction;
+    const label = diff===0?"Без изменений":signed(diff,precision);
+    const change = '<span class="delta '+(gain>0?'up':gain<0?'down':'')+'">'+label+'</span>';
+    return '<section><div class="row"><h3>'+title+'</h3>'+change+'</div>'+
+        values.map((value,i)=>'<div class="bar'+(i?' new':'')+'"><span>'+keys[i]+'</span><i><b style="width:'+100*value/high+'%"></b></i><em>'+format(value,precision)+'</em></div>').join("")+'</section>';
+}
+const grid = pieces=>'<div class="measures">'+pieces.join("")+'</div>';
+function auto(name,effort){
+    const pair = versions.map(v=>db.pairs.find(r=>r.version===v && r.dataset===name && r.effort===effort));
+    const [a,b]=pair, sim=b.simulation, values=k=>[a[k],b[k]];
+    const count = sim?'Подтверждения на 8 повторах — '+a.passed+' → '+b.passed:
+        b.passed===b.count?'Внутренняя проверка пройдена':'Предварительный набор';
+    let html='<div class="row"><h2>'+datasets[name]+'</h2>'+badge(count,b.passed<b.count)+'</div>';
+    html+=hint('Контрольных строк '+format(b.audit,0)+', событий '+format(b.positives,sim?1:0)+(sim?' в среднем за один повтор.':' за один запуск.'));
+    html+=grid([bars("Average Precision",values("ap"),5,1,versions,1),bars("Признаки",values("width"),sim?2:0),
+        bars("Время, с",values("seconds"),3,-1),bars("Пик RSS, МиБ",values("rss"),1,-1)]);
+    html+=note(sim?'Синтетика. AP и число полей усреднены по восьми генерациям. Время и память показаны медианой. Повторы одних данных в разных режимах зависимы.':
+        'Внешняя AP измерена после отбора. Время и память охватывают отбор и преобразование данных до обучения внешнего классификатора. Указана медиана двух запусков.');
+    if(b.historical) html+=hint("Эта выборка уже использовалась для проверки предыдущих версий. Здесь мы проверяем воспроизводимость отбора.");
+    if(!sim){
+        html+='<details><summary>Состав набора</summary>';
+        pair.forEach(r=>{html+='<p><small>'+r.version+'</small><br><code>'+r.names.map(safe).join(", ")+'</code></p>';});
+        html+='</details>';
+    }
+    const compare=db.controls[name];
+    if(compare){
+        html+='<h2>Другие способы отбора</h2>'+hint("На той же задаче. Порог настроен на предыдущей выборке под FPR до 1%. Доли ошибок в таблице относятся к последующему аудиту.");
+        html+=table(["Метод","AP","Полей","FPR","Полнота"],compare.map(r=>[r.method==="all"?"Все поля":r.method,format(r.ap,5),r.fields,pct(r.fpr),pct(r.recall)]));
+    }
+    if(name==="null") html+=note("Все поля в этой задаче независимы от метки. Даже подтверждённая рекомендация может оказаться случайной.");
+    return html;
+}
+function path(name){
+    const p=db.paths[name], interval=p.interval;
+    let html='<div class="row"><h2>'+datasets[name]+'</h2>'+badge(labels[p.decision],p.decision==="unconfirmed")+'</div>';
+    html+=hint("Допуск потери AP 0,005. Внешняя оценка на "+format(p.audit,0)+" строках. Выполнено обучений в отборе "+p.n_fits+".");
+    html+=grid([bars("Внешняя AP",[p.reference,p.ap],5,1,["Все","Выбор"],1),bars("Признаки",[p.original,p.fields],0,0,["Все","Выбор"])]);
+    if(interval) html+=note("Парная разность AP "+signed(p.ap-p.reference,5)+". Описательный 95% интервал от "+signed(interval.lower,6)+" до "+signed(interval.upper,6)+". Повторная выборка учитывает "+format(p.units,0)+" единиц аудита и фиксированные прогнозы.");
+    else html+=note("APS уже использовался при разработке. Отдельная проверка сохранила все поля. Этот повтор иллюстрирует решение на знакомой задаче.");
+    if(name==="musk") html+=note("Набор из 83 полей оставлен только для анализа. Контроль не подтвердил его. Варианты одной молекулы не пересекали границы выборок.");
+    html+='<h2>Путь сокращения на подборе</h2>'+hint("На каждом шаге важности пересчитываются. Запас равен разности AP с полной моделью плюс допуск за вычетом одной парной стандартной ошибки.");
+    html+=table(["Полей","AP","Δ AP","Запас","Решение"],p.path.map(r=>[r.width,format(r.ap,5),signed(r.delta,5),signed(r.slack,5),r.selected?"Выбрано":r.eligible?"Допустимо":"Пропуск"]),p.path.map(r=>r.selected));
+    return html;
+}
+function chart(title,a,b,metric,limit=0,labels=["Порог","Порог с лимитом"]){
+    const A=a.map(r=>r[metric]), B=b.map(r=>r[metric]);
+    const high=Math.max(...A,...B,limit)*1.12||1;
+    const y=v=>95-88*v/high;
+    const line=values=>values.map((v,i)=>(i?"L":"M")+(i*100+50)+","+y(v)).join(" ");
+    let svg='<svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 400 100" fill="none">';
+    for(const n of [10,50,95]) svg+='<path d="M0 '+n+'h400" stroke="var(--line)"/>';
+    if(limit) svg+='<path d="M0 '+y(limit)+'h400" stroke="var(--warn)" stroke-dasharray="3 5"/>';
+    svg+='<path d="'+line(A)+'" stroke="var(--old)" stroke-width="2.8" stroke-dasharray="6 4"/><path d="'+line(B)+'" stroke="var(--accent)" stroke-width="2.3"/>';
+    svg+=B.map((v,i)=>'<circle cx="'+(100*i+50)+'" cy="'+y(v)+'" r="3.5" fill="var(--accent)"/>').join("")+'</svg>';
+    const f=metric==="cost_per_1000"?v=>format(v,0):pct;
+    const values=B.map((v,i)=>'<span><small>П'+(i+1)+'</small><em aria-label="'+labels[0]+' '+f(A[i])+'">'+f(A[i])+'</em><b aria-label="'+labels[1]+' '+f(v)+'">'+f(v)+'</b></span>').join("");
+    return '<section class="trace"><div class="row"><h3>'+title+'</h3>'+(limit?'<span class="guide">Цель '+pct(limit)+'</span>':'')+'</div>'+svg+'<div class="vals">'+values+'</div></section>';
+}
+function drift(name,branch){
+    const rows=strategy=>db.drift.filter(d=>d.scenario===name && d.branch===branch && d.strategy===strategy).sort((a,b)=>a.block-b.block);
+    const a=rows("fixed"),b=rows("capped");
+    let html='<h2>'+scenarios[name]+'</h2>'+hint("Четыре периода по 4 000 операций. Среднее по 12 генерациям. Цель FPR 1%, до 80 проверок на период. Шкала своя у каждого графика.");
+    html+='<div class="legend"><span class="key old">Замороженный порог</span><span class="key">Порог и лимит очереди</span></div>';
+    html+=grid([chart("Ложные тревоги",a,b,"fpr",.01),chart("Полнота",a,b,"recall"),
+        chart("Доля проверок",a,b,"alert_rate",.02),chart("Цена на 1 000 операций",a,b,"cost_per_1000")]);
+    html+=note("В четвёртом периоде FPR превысил цель в "+Math.round(a[3].fpr_breach*12)+" из 12 запусков с одним порогом и в "+Math.round(b[3].fpr_breach*12)+" из 12 при ограничении очереди. Соблюдение лимита проверок не гарантирует заданный FPR.");
+    html+=hint("Цены условные. Сравнение включает предварительные предложения. Порог каждой модели настроен один раз на отдельной калибровке.");
+    return html;
+}
+function guard(name){
+    const rows=mode=>db.guard.filter(d=>d.scenario===name && d.mode===mode).sort((a,b)=>a.block-b.block);
+    const a=rows("queue"), b=rows("guard"), labels=["До 80 проверок","До 36 проверок"];
+    const violations=r=>Math.round(r[3].fpr_breach*24);
+    const valid=b.every(r=>r.ceiling_holds===1);
+    let html='<div class="row"><h2>'+ceilingScenarios[name]+'</h2>'+badge(valid?"Условие соблюдено":"Условие нарушено",!valid)+'</div>';
+    html+=hint("Отдельная серия из 24 генераций. На 4 000 операций мы предполагаем не более 400 целевых событий. Тогда обычных операций не меньше 3 600. Чтобы удержать их долю ложных тревог в пределах 1%, достаточно проверить максимум 36 операций.");
+    html+='<div class="legend"><span class="key old">Очередь до 2% · 80 мест</span><span class="key">С пределом FPR · 36 мест</span></div>';
+    html+=grid([chart("Ложные тревоги",a,b,"fpr",.01,labels),chart("Полнота",a,b,"recall",0,labels),
+        chart("Полнота по сумме",a,b,"monetary_recall",0,labels),chart("Цена на 1 000 операций",a,b,"cost_per_1000",0,labels)]);
+    html+=note("В четвёртом периоде FPR превысил 1% в "+violations(a)+" из 24 запусков с 80 местами и в "+violations(b)+" из 24 с 36 местами. "+
+        (valid?"Более жёсткий лимит может привести к пропускам.":"Доля событий здесь около 30%. При такой доле 36 ложных тревог уже могут превысить 1% обычных операций."));
+    html+=hint("В каждом запуске оба правила используют одни и те же скоры и фиксированный порог. Предел нужен для каждой завершённой группы. Средняя доля событий на истории его не гарантирует.");
+    return html;
+}
+function admission(name){
+    const r=db.admission[name], m=r.means;
+    const judgment=v=>[v.hits+" из "+v.n,pct(v.rate),pct(v.lo)+" – "+pct(v.hi)];
+    let html='<h2>'+shifts[name]+'</h2>'+hint("256 повторов на синтетических данных. Для каждого обученного набора мы ранжируем 1 600 новых примеров и берём 80 первых. Доля событий в генераторе составляет 3%.");
+    html+=table(["Условие допуска","Прошло","Доля","95% интервал"],
+        [["Внутренняя проверка",...judgment(r.internal)],["Обе проверки",...judgment(r.accepted)]]);
+    html+=hint("На независимых данных требуем AP выше доли событий и больше событий в очереди, чем ожидалось бы при случайном отборе. Использован односторонний гипергеометрический тест с уровнем 0,05.");
+    html+=note(name==="stable"?"У первого признака сдвиг на 2,5 стандартного отклонения для целевого класса. Это пример сильного сигнала.":name==="reversed"?
+        "Исходная модель та же, что при устойчивой связи. Знак сигнала меняется только на внешней проверке. Одной внутренней проверки здесь недостаточно.":
+        "Признаки сгенерированы независимо от меток. Даже если ни один ложный сигнал не прошёл обе проверки, верхняя граница интервала остаётся положительной.");
+    html+='<h2>Очередь во всех повторах</h2>'+table(["AP","Precision","Recall","Среднее число полей"],[[format(m.ap,4),pct(m.precision),pct(m.recall),format(m.selected,2)]]);
+    html+=hint("Интервалы Клоппера — Пирсона относятся к долям допусков среди независимых генераций. Тест требует обменности меток при нулевой гипотезе и одной заранее заданной очереди.");
+    return html;
+}
+function serving(id){
+    const state=db.serving.restarts.find(r=>r.cohort===Number(id));
+    const rows=db.serving.results.filter(r=>r.cohort===Number(id));
+    const names={all_raw:"Текущие",light_raw:"Текущие · light",all_history:"С историей",light_history:"С историей · light"};
+    const pair=["light_raw","light_history"].map(arm=>rows.find(r=>r.arm===arm));
+    const ci=state.intervals.light, labels=["Текущие","С историей"];
+    let html='<div class="row"><h2>Группа '+state.cohort+' · '+format(rows[0].audit,0)+' операций</h2>'+badge("Симулятор")+'</div>';
+    html+=hint("Последние 56 дней, "+format(rows[0].positive,0)+" событий фрода. Сравнение двух вариантов light. Добавили 15 характеристик истории клиента с периодами полураспада 6 часов, 7 и 28 дней. Метки доступны через неделю, 3% сумм приходят с задержкой.");
+    html+=grid([bars("Average precision",pair.map(r=>r.ap),4,1,labels,1),
+        bars("Доля найденной суммы, %",pair.map(r=>100*r.queue_monetary_recall),2,1,labels,100)]);
+    html+=note("Разница AP с историей и без неё при парных повторах восьми недель, от "+signed(ci.lower,4)+" до "+signed(ci.upper,4)+" между квантилями 2,5% и 97,5%. Это оценка чувствительности к составу периода.");
+    html+='<h2>Очередь с дневным лимитом 2%</h2>'+table(["Вход","Полей","AP","FPR","Recall","Дней с FPR > 1%"],
+        rows.map(r=>[names[r.arm],r.fields,format(r.ap,4),pct(r.queue_fpr),pct(r.queue_recall),r.queue_fpr_days]));
+    html+=hint("Порог выбрали по созревшим меткам на предыдущем периоде. Очередь собирается за завершённый день. Лимит числа проверок соблюдён каждый день, при этом FPR отдельных дней мог превышать 1%.");
+    if(pair[0].decision!=="confirmed") html+=note("Отбор light на текущих полях дал предварительное предложение. Его измерили в теневом режиме, без автоматического допуска.");
+    html+='<h2>Проверка восстановления</h2>'+table(["Клиентов","Ожидали публикации","Снимок, КиБ","Запись и чтение, мс"],
+        [[state.entities,state.pending,format(state.bytes/1024,1),format(state.restart_seconds*1000,2)]]);
+    html+=note("Поток остановили между операциями с одинаковым временем и загрузили состояние с диска. С учётом калибровки проверили "+format(state.projection_rows,0)+" строк. Признаки и прогнозы полностью совпали с пакетным расчётом. Группы клиентов разделяют календарь и терминалы.");
+    return html;
+}
+const differences={total_cost:"Общие расходы",recall:"Recall",fpr:"FPR"};
+function shadow(name,metric){
+    const rows=db.shadow.filter(r=>r.dataset===name && r.metric===metric).sort((a,b)=>a.day-b.day);
+    const first=rows[0], cost=metric==="total_cost";
+    const label=v=>v==null?"—":signed(cost?v:v*100,cost?1:2);
+    const lo=Math.min(0,...rows.map(r=>r.delta_lower));
+    const hi=Math.max(0,...rows.map(r=>r.delta_upper));
+    const x=v=>lo===hi?50:3+94*(v-lo)/(hi-lo);
+    const unit=cost?"условных единиц":"п. п.";
+    const price=name==="aps"?"Ошибка FP стоит 10, FN стоит 500.":"Для примера ошибка FP стоит 1, FN стоит 50, каждая проверка стоит 0,5.";
+    let html='<div class="row"><h2>'+datasets[name]+' · '+differences[metric]+'</h2>'+badge("Имитация задержек")+'</div>';
+    html+=hint("Две модели на одних и тех же "+format(first.rows,0)+" объектах. Исходная использует все поля. Для второй отобрали признаки в light. Пороги выбраны до внешней проверки. Разница рассчитана как light минус полная модель. "+(cost?price:""));
+    html+='<h2>Как сужается диапазон возможных изменений</h2>';
+    html+=hint("Полоса соединяет минимальное и максимальное возможные изменения. Пунктир отмечает ноль, сплошная линия показывает результат после полной разметки.");
+    html+='<div class="ranges">'+rows.map(r=>
+        '<div>День '+r.day+'</div><i aria-hidden="true"><em style="left:'+x(0)+'%"></em><b style="left:'+x(r.delta_lower)+'%;width:'+(x(r.delta_upper)-x(r.delta_lower))+'%"></b><u style="left:'+x(r.complete)+'%"></u></i><span>'+
+        (r.delta_lower===r.delta_upper?label(r.delta_lower):label(r.delta_lower)+' … '+label(r.delta_upper))+'</span>'
+    ).join("")+'</div>';
+    html+=note("Итоговое изменение "+label(first.complete)+" "+unit+(cost?". ":" ")+(metric==="recall"?"Положительная разница означает рост полноты.":"Отрицательное значение означает снижение показателя.")+" Диапазон учитывает неизвестные ответы на этих строках. Он не оценивает погрешность на новых данных.");
+    html+='<h2>Какие ответы уже поступили</h2>'+table(["День","Известно","Ожидается","Из них решения различны","Только известные, "+unit],
+        rows.map(r=>[r.day,pct(r.known/r.rows),format(r.pending,0),r.changed_pending,label(r.known_only)]));
+    html+=hint("Сначала приходят ответы на проверки исходной модели. Для остальных объектов положительные метки запаздывают сильнее. Это специально заданный сценарий. Последний столбец показывает, что получилось бы при исключении всех ожидающих строк."+(cost?" Расходы этого столбца пересчитаны на размер всей группы.":" Если знаменатель на известной части равен нулю, в таблице стоит прочерк."));
+    if(rows.some(r=>r.status==="may_be_undefined")) html+=note("При некоторых вариантах разметки класс отсутствует. Границы показаны только для определённых значений.");
+    return html;
+}
+function performanceView(name){
+    const pair=versions.map(v=>db.perf.find(r=>r.version===v&&r.case===name));
+    const [a,b]=pair;
+    let html='<div class="row"><h2>'+perfName[name]+'</h2>'+badge('Ускорение ×'+format(a.seconds/b.seconds,2))+'</div>';
+    html+=hint(format(a.rows,0)+' строк × '+a.width+' полей. '+(a.repeats>1?'Медиана трёх запусков.':'Один запуск на версию.')+' Показатели процесса на CPU.');
+    html+=grid([bars("Время, с",[a.seconds,b.seconds],4,-1),bars("Пик RSS, МиБ",[a.peak_mib,b.peak_mib],1,-1)]);
+    if(name==="stream2") html+=note("Синтетический поток uint8. Время включает генерацию порций и расчёт MI и Хеллингера. Чтение диска и сети не измерялось.");
+    else html+=note("Сравнены вычисления на одинаковых входах. Время обучения внешнего классификатора не входит в этот замер.");
+    html+='<h2>Дополнительные расчёты в 0.10.11</h2>';
+    const more={mask:"Только решения",full_queue:"Вся очередь",history:"Затухающая история",stream8:"Поток, восемь оценок"};
+    html+=table(["Задача","Строк","Время, с","RSS, МиБ"],db.perf.filter(r=>more[r.case]).map(r=>[more[r.case],format(r.rows,0),format(r.seconds,4),format(r.peak_mib,1)]));
+    return html;
+}
+const choices = {
+    auto:[["Данные",Object.fromEntries(Object.entries(datasets).slice(0,15)),"creditcard"],["Усилие",{light:"Light",medium:"Medium",heavy:"Heavy"},"light"]],
+    path:[["Данные",{miniboone:datasets.miniboone,phishing:datasets.phishing,musk:datasets.musk,aps:datasets.aps+" · повторный разбор"},"miniboone"]],
+    serving:[["Клиенты симулятора",{3:"Группа 3",6:"Группа 6",9:"Группа 9"},"3"]],
+    drift:[["Сценарий",scenarios,"score_shift"],["Отбор",policies,"default"]],
+    guard:[["Сценарий",ceilingScenarios,"score_shift"]],
+    admission:[["Данные на проверке",shifts,"reversed"]],
+    shadow:[["Данные",Object.fromEntries(["aps","occupancy","shoppers","seismic"].map(k=>[k,datasets[k]])),"aps"],["Изменение",differences,"total_cost"]],
+    perf:[["Расчёт",perfName,"stream2"]]
+};
+const renderers={auto,path,serving,drift,guard,admission,shadow,perf:performanceView};
+let active="auto";
+function update(save=true){
+    const state=[...controls.querySelectorAll("select")].map(s=>s.value);
+    panel.innerHTML=renderers[active](...state);
+    if(save && typeof history!=="undefined"){
+        try{history.replaceState(null,"","#"+[active,...state].join("/"));}catch{}
+    }
+}
+function choose(next,initial=[],save=true){
+    active=next;
+    buttons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.page===active)));
+    controls.replaceChildren();
+    choices[active].forEach(([title,entries,current],i)=>{
+        if(Object.prototype.hasOwnProperty.call(entries,initial[i])) current=initial[i];
+        const label=document.createElement("label");
+        label.textContent=title;
+        const select=document.createElement("select");
+        Object.entries(entries).forEach(([value,text])=>select.add(new Option(text,value,false,value===current)));
+        select.addEventListener("change",update);
+        label.append(select);
+        controls.append(label);
+    });
+    update(save);
+}
+buttons.forEach(b=>b.addEventListener("click",()=>choose(b.dataset.page)));
+function restore(){
+    const [page,...state]=location.hash.slice(1).split("/");
+    choose(Object.prototype.hasOwnProperty.call(choices,page)?page:"auto",state,false);
+}
+window.addEventListener("hashchange",restore);
+restore();
+</script>
+</body>
+</html>

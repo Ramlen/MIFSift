@@ -16,10 +16,12 @@ from latex2mathml.converter import convert
 from layers import layers
 from markdown_it import MarkdownIt
 from mdit_py_plugins.dollarmath import dollarmath_plugin
+from notebook_view import render_notebook
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
 from pygments.util import ClassNotFound
+from results_01011 import load_results
 
 root = Path(__file__).resolve().parent
 repo = root.parent
@@ -111,20 +113,26 @@ def api(key):
 tasks = [
     ("quick_select", "Получить короткий список признаков для бинарной цели"),
     ("auto_select", "Подобрать признаки и обучить трансформер"),
+    ("reduction_path", "Проверить сокращение относительно полной модели"),
     ("select", "Сравнить методы и ранжировать столбцы"),
     ("clean_features", "Убрать пустые, постоянные и совпадающие колонки"),
     ("generate_features", "Построить формулы и расстояния до классов"),
     ("prune_redundancy", "Проверить, какие зависимые признаки можно исключить"),
     ("recommend", "Проверить набор на фоне готового прогноза"),
     ("select_sequences", "Выбрать окна и агрегаты истории"),
+    ("DecayFeatures", "Учесть задержки и дать больший вес недавним событиям"),
     ("discover_rules", "Найти комбинации условий"),
     ("discover_graphs", "Исследовать связи между объектами"),
     ("select_stream", "Рассчитать статистики по частям"),
+    ("FeaturePlan", "Воспроизвести формулы из JSON"),
+    ("allocate_alerts", "Распределить места в готовой очереди"),
+    ("compare_alerts", "Сравнить две очереди при неполной разметке"),
     ("visualize", "Построить графики и сохранить отчёт"),
 ]
 scripts = [
     ("quick", "Отбор за один вызов"),
     ("automatic", "Автоматический отбор"),
+    ("production", "Отбор, проверка входа, обучение и ограничение очереди"),
     ("tabular", "Табличные формулы и соседи из прошлого"),
     ("redundancy", "Проверка избыточности"),
     ("conditional", "Добавка к готовой модели"),
@@ -163,6 +171,8 @@ guides = [
         "Отбор признаков",
         [
             ("AUTO", "Авторежим", "magic"),
+            ("REDUCTION", "Сокращение полной модели", "select"),
+            ("PRODUCTION", "Перенос в пайплайн", "stack"),
             ("FAMILIES", "Турнир генераторов", "stack"),
             ("REVIEW", "Устойчивость и вклад", "chart"),
             ("EVIDENCE", "Статистический аудит", "chart"),
@@ -187,6 +197,7 @@ guides = [
         "Генерация признаков",
         [
             ("ADVANCED", "Время и эмбеддинги", "nodes"),
+            ("DECAY", "Затухающая история", "clock"),
             ("TABULAR", "Формулы и соседи", "nodes"),
             ("SEQUENCES", "Последовательности", "clock"),
             ("SEGMENTS", "Смешанные агрегаты", "stack"),
@@ -457,6 +468,7 @@ def page(url, raw, section, crumb, source, nav, title=None):
 shutil.copytree(root / "assets", out / "assets")
 shutil.copyfile(repo / "LICENSE", out / "license.txt")
 shutil.copyfile(root / "examples/demo.ipynb", out / "demo.ipynb")
+shutil.copyfile(root / "examples/production.ipynb", out / "production.ipynb")
 demo = (root / "examples/demo.html").read_text()
 demo_version = soup(demo).select_one(".brand .version").text
 notebook = json.loads((out / "demo.ipynb").read_text())
@@ -465,6 +477,10 @@ assert any(f"=={demo_version}" in "".join(c["source"]) for c in notebook["cells"
 )
 demo = re.sub(github + r"/blob/main/docs/(\w+\.md)", lambda match: url_for(match[1]), demo)
 write("/demo/", demo)
+write(
+    "/gallery/results-01011/",
+    env.get_template("results_01011.html").render(results=load_results(repo / "benchmarks")),
+)
 page(
     "/",
     env.get_template("home.html").render(layers=layers(), tasks=tasks, method_count=len(methods)),
@@ -474,24 +490,34 @@ page(
     guide_nav,
     "Отбор и генерация признаков",
 )
+example_nav = [
+    (
+        "Примеры",
+        [
+            (examples, "Обзор", "intro"),
+            ("/examples/production/", "От события до очереди", "code"),
+            ("/demo/", "Отбор на платежах", "code"),
+            (examples + "#reports", "Отчёты", "chart"),
+            (examples + "#scripts", "Сценарии", "file"),
+        ],
+    )
+] + guide_nav[1:]
 page(
     examples,
     env.get_template("examples.html").render(scripts=scripts, demo_version=demo_version),
     examples,
     "Сценарии",
     github + "/tree/main/examples",
-    [
-        (
-            "Примеры",
-            [
-                (examples, "Обзор", "intro"),
-                ("/demo/", "Ноутбук", "code"),
-                (examples + "#reports", "Отчёты", "chart"),
-                (examples + "#scripts", "Сценарии", "file"),
-            ],
-        )
-    ]
-    + guide_nav[1:],
+    example_nav,
+)
+page(
+    "/examples/production/",
+    render_notebook(out / "production.ipynb"),
+    examples,
+    "Ноутбук",
+    github + "/blob/main/website/examples/production.ipynb",
+    example_nav,
+    "От события до очереди проверок",
 )
 
 for key, article in articles.items():
@@ -562,7 +588,15 @@ for key, (name, label) in guide_labels.items():
 
 write(
     "/version.json",
-    json.dumps({"version": version, "commit": args.ref, "notebook": demo_version}) + "\n",
+    json.dumps(
+        {
+            "version": version,
+            "commit": args.ref,
+            "notebook": demo_version,
+            "notebooks": {"demo": demo_version, "production": "0.10.11"},
+        }
+    )
+    + "\n",
 )
 write("/search.json", json.dumps(search, ensure_ascii=False, separators=(",", ":")))
 bad = set()

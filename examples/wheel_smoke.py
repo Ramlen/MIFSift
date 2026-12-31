@@ -45,12 +45,40 @@ assert "loss" not in op.required_features_ and len(op.operating_audit_)==1
 assert op.operating_trials_.winner.sum()==1 and "Рабочий порог" in op.to_html()
 best=ms.optimize_cutoff([0,1],[0.,1.],max_fpr=0.)
 assert ms.decision_cost([0,1],[0.,1.],best.threshold.item()).total_cost.item()==0
+audit=ms.compare_alerts([1,0,None,None],[1]*4,[1,0,1,0],fn_cost=[20,2,1,9],
+                        review_cost=1,fp_cost=1).set_index("metric")
+assert audit.loc["total_cost",["delta_lower","delta_upper"]].tolist()==[-4,6]
 known=np.arange(len(clock))%2
 diag=ms.diagnose_drift(known,known,.5,time=clock,available_at=clock,
         cutoffs=clock[[500,750]],audit_at=clock[-1],max_fpr=.05,min_recall=.5)
 assert diag.action.tolist()==["keep","keep"]
 assert ms.information_loss([0,1],[0.,1.],independent_audit=True).bound.item()=="log"
+names = ["xi", "cvm", "balanced_js", "iv", "oof_bins"]
+ranking = ms.select(data, "y", method=names)
+assert set(ranking.method) == set(names) and len(ranking)==10
+stream = ms.select_stream(data, "y", method=["mi","binned_ap","binned_xi"])
+assert len(stream)==6 and set(stream.method) <= set(ms.STREAM_METHODS)
+events=pd.DataFrame({"client":[1,1,1],"t":clock[:3],"v":[1.,3.,5.]})
+decay=ms.DecayFeatures("client","t","v",half_lives=["1min"],statistics=["mass"])
+assert decay.fit_transform(events).iloc[:,0].tolist()==[0.,.5,.75]
+assert decay.fit(events[:1]).partial_fit_transform(events[1:]).iloc[:,0].tolist()==[.5,.75]
+from sklearn.base import clone
+decay.fit(events[:2]).save_checkpoint("history.jsonl",position=2)
+resumed=clone(decay).load_checkpoint("history.jsonl",position=2)
+pd.testing.assert_frame_equal(resumed.partial_fit_transform(events[2:]),decay.transform(events[2:]),check_exact=True)
+assert ms.allocate_alerts(range(1000),max_fpr=.01,max_prevalence=.1).alert.sum()==9
+assert ms.allocate_alerts([.8,.7,.7,.1],max_alerts=2,return_mask=True).tolist()==[True,False,False,False]
+fs=ms.auto_select(data,"y",generation="off",positive_label=1,effort="light")
+batch=data.drop(columns="y")
+fs.validate_input(batch, strict=True)
+plan=ms.FeaturePlan(fs.export_plan().to_json())
+pd.testing.assert_frame_equal(plan.transform(batch),fs.transform(batch))
+from sklearn.linear_model import LogisticRegression
+path=ms.reduction_path(data,"y",estimator=LogisticRegression(),max_ap_loss=.005)
+assert path.report_.selected.sum()==1 and len(path.audit_)==1
+assert list(path.transform(batch))==path.selected_features_
 data.to_csv("input.csv",index=False)
+batch.to_csv("future.csv",index=False)
 """
 
 
@@ -77,6 +105,7 @@ def main():
         run("-m", "pip", "install", str(wheel))
         run("-m", "pip", "check")
         run("-c", CHECK, wheel.name.split("-")[1])
+        run(str(Path(__file__).with_name("production.py").resolve(strict=True)))
         run("-m", "mifsift", "--version")
         run("-m", "mifsift", "input.csv", "--target", "y", "--output", "report.html")
         assert "card-choice" in (cwd / "report.html").read_text(encoding="utf-8")
@@ -92,6 +121,39 @@ def main():
             "controlled.html",
         )
         assert "Рабочий порог" in (cwd / "controlled.html").read_text(encoding="utf-8")
+        run(
+            "-m",
+            "mifsift",
+            "input.csv",
+            "--target",
+            "y",
+            "--positive-label",
+            "1",
+            "--generation",
+            "off",
+            "--export-plan",
+            "features.json",
+            "--output",
+            "fit.html",
+        )
+        run(
+            "-m",
+            "mifsift",
+            "future.csv",
+            "--apply-plan",
+            "features.json",
+            "--batch-size",
+            "97",
+            "--output",
+            "replay.csv",
+        )
+        run(
+            "-c",
+            "import pandas as pd, mifsift as ms\n"
+            "plan = ms.FeaturePlan.load('features.json')\n"
+            "want = plan.transform(pd.read_csv('future.csv'))\n"
+            "pd.testing.assert_frame_equal(want, pd.read_csv('replay.csv'))\n",
+        )
     if hashlib.sha256(wheel.read_bytes()).digest() != digest:
         raise RuntimeError("Distribution changed during validation")
     print("Wheel verified", digest.hex())

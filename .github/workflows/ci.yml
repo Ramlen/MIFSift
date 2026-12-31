@@ -54,3 +54,11 @@ jobs:
       - name: Run reference examples and validate result schemas
         if: matrix.extras == 'all'
         run: python docs/reference/verify.py
+      - name: Check documentation and interactive examples before release
+        if: matrix.extras == 'all'
+        run: |
+          python -m pip install -r website/requirements.txt
+          python docs/reference/build.py --output docs/reference/index.html
+          python website/build.py --ref "$(git rev-parse HEAD)" --out build/site
+          python website/check.py --out build/site
+          node --check website/assets/site.js
